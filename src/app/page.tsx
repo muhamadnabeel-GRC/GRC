@@ -1,5 +1,5 @@
-import GRCPlatform from "@/components/GRCPlatform";
+import App from "@/components/shell/App";
 
 export default function Home() {
-  return <GRCPlatform />;
+  return <App />;
 }

@@ -1,0 +1,36 @@
+// @ts-nocheck
+import React from "react";
+import { inherentRating } from "@/lib/methodology";
+
+/* ──────────────────── 5×5 Heatmap (additive scoring) ──────────────────── */
+const Heatmap = ({ risks, onCell }) => {
+  const cellColor = (L, I) => {
+    const r = inherentRating(L + I);
+    return { Low: "#cfe8dd", Moderate: "#f4e3b8", Significant: "#f3cfae", Extreme: "#efb7b3" }[r];
+  };
+  return (
+    <div>
+      <div className="grid gap-1" style={{ gridTemplateColumns: "auto repeat(5, 1fr)" }}>
+        {[5, 4, 3, 2, 1].map(I => (
+          <React.Fragment key={I}>
+            <div className="flex items-center justify-end pr-2 text-xs text-slate-400 font-medium">{I}</div>
+            {[1, 2, 3, 4, 5].map(L => {
+              const here = risks.filter(r => r.L === L && r.I === I);
+              return (
+                <button key={L} onClick={() => here.length && onCell?.(here)}
+                  className="aspect-square rounded-lg flex items-center justify-center text-sm font-semibold transition-transform hover:scale-105"
+                  style={{ background: cellColor(L, I), color: "#e2e8f0", minWidth: 0 }}
+                  title={here.map(r => r.id + " " + r.title).join("\n") || "No risks"}>
+                  {here.length || ""}
+                </button>
+              );
+            })}
+          </React.Fragment>
+        ))}
+        <div />
+        {[1, 2, 3, 4, 5].map(L => <div key={L} className="text-center text-xs text-slate-400 font-medium pt-1">{L}</div>)}
+      </div>
+      <div className="flex justify-between text-xs text-slate-400 mt-1 pl-6"><span>Likelihood →</span><span>Impact ↑</span></div>
+    </div>
+  );
+};

@@ -1,0 +1,14 @@
+// @ts-nocheck
+
+export const SectionTitle = ({ icon: Icon, title, sub, right }) => (
+  <div className="flex items-end justify-between mb-4">
+    <div>
+      <div className="flex items-center gap-2">
+        {Icon && <Icon size={18} className="text-teal-300" />}
+        <h2 className="text-lg font-semibold text-white">{title}</h2>
+      </div>
+      {sub && <p className="text-sm text-slate-500 mt-0.5">{sub}</p>}
+    </div>
+    {right}
+  </div>
+);
