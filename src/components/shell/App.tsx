@@ -53,6 +53,7 @@ export default function App() {
   const [ermTab, setErmTab] = useState("Journey");
   const [bcmTab, setBcmTab] = useState("Journey");
   const [isTab, setIsTab] = useState("Journey");
+  const [polTab, setPolTab] = useState("Document library");
   const [cmdOpen, setCmdOpen] = useState(false);
 
   const navigate = ({ module: m, tab }) => {
@@ -61,6 +62,7 @@ export default function App() {
       if (m === "Enterprise Risk") setErmTab(tab);
       if (m === "Business Continuity") setBcmTab(tab);
       if (m === "Information Security") setIsTab(tab);
+      if (m === "Policies & Procedures") setPolTab(tab);
     }
   };
 
@@ -145,7 +147,7 @@ export default function App() {
           {module === "Enterprise Risk" && <ERM navigate={navigate} risks={risks} openAsset={setSelAsset} addRisk={addRisk} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
           {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={addRisk} />}
           {module === "Information Security" && <InfoSec navigate={navigate} tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={addRisk} />}
-          {module === "Policies & Procedures" && <Policies risks={risks} deptScope={deptScope} navigate={navigate} openRisk={setSelRisk} />}
+          {module === "Policies & Procedures" && <Policies risks={risks} deptScope={deptScope} navigate={navigate} openRisk={setSelRisk} tab={polTab} setTab={setPolTab} />}
           {module === "Compliance Mapping" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Compliance mapping is managed centrally</div><p className="text-sm text-slate-500 mt-1.5">Clause-level mapping and evidence approval sit with the GRC Owner, CISO and BCM Specialist. Your department contributes through assigned corrective actions and evidence requests, which appear in your Corrective Actions module.</p></Card> : <Compliance />)}
           {module === "Incidents & Issues" && <Incidents navigate={navigate} deptScope={deptScope} />}
           {module === "Corrective Actions" && <NCCA deptScope={deptScope} risks={risks} />}

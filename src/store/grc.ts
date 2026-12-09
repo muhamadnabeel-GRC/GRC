@@ -11,11 +11,12 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { ACTIONS } from "@/data/actions";
 import { ASSETS, INFOSEC_RISKS } from "@/data/assets";
 import { ACTIVITY } from "@/data/constants";
-import { POLICY_DOCS, POLICY_SUGGESTIONS } from "@/data/policies";
+import { POLICY_DOCS, POLICY_DRAFTS, POLICY_SUGGESTIONS } from "@/data/policies";
 import { seedRisks } from "@/data/risks";
+import { decide, markPublished, submit, toPolicyDoc, withdraw } from "@/lib/policyDraft";
 import type { PolicyReviewResult } from "@/lib/policyReview";
 import { completeRisk, nextControlRef, nextTreatmentRef, withControls } from "@/lib/riskRegister";
-import type { ActivityEntry, Asset, CorrectiveAction, InfosecRisk, PolicyDoc, PolicyReviewEngine, PolicyRiskSuggestion, RatingOverride, Risk, RiskControl, RiskTreatment, Role, SuggestionStatus } from "@/types/domain";
+import type { ActivityEntry, Asset, CorrectiveAction, InfosecRisk, PolicyDoc, PolicyDraft, PolicyReviewEngine, PolicyRiskSuggestion, RatingOverride, Risk, RiskControl, RiskTreatment, Role, SuggestionStatus } from "@/types/domain";
 
 export interface CurrentUser {
   name: string;
@@ -58,6 +59,8 @@ interface GrcState {
   policies: PolicyDoc[];
   /** Risks proposed from those documents; offered on Identify a Risk per department. */
   policySuggestions: PolicyRiskSuggestion[];
+  /** Policies and procedures being drafted or going through approval. */
+  policyDrafts: PolicyDraft[];
   /** Suggestion the user chose to turn into a risk (carried into the Identify a Risk form; not saved). */
   draftSuggestionId: string | null;
 
@@ -86,12 +89,25 @@ interface GrcState {
   setPolicyReview: (docId: string, engine: PolicyReviewEngine, result: PolicyReviewResult) => void;
   setSuggestionStatus: (id: string, status: SuggestionStatus, riskId?: string) => void;
   setDraftSuggestion: (id: string | null) => void;
+  /** Add a draft, or replace the one with the same id. */
+  saveDraft: (d: PolicyDraft) => void;
+  removeDraft: (id: string) => void;
+  /** Send a finished draft for approval. Returns the draft as it now stands. */
+  submitDraft: (id: string) => PolicyDraft | undefined;
+  /** Take a draft back from approval to edit it. */
+  withdrawDraft: (id: string) => void;
+  /**
+   * Approve or send back at the current stage, as the current user. Final
+   * approval publishes the document to the library and returns it.
+   */
+  decideDraft: (id: string, decision: "approve" | "return", note: string) => { draft?: PolicyDraft; published?: PolicyDoc };
   resetDemo: () => void;
 }
 
 const initial = () => ({
   assets: ASSETS, ismsRisks: INFOSEC_RISKS, risks: seedRisks, overrides: [] as RatingOverride[], actions: ACTIONS, activity: ACTIVITY,
   policies: POLICY_DOCS, policySuggestions: POLICY_SUGGESTIONS, draftSuggestionId: null as string | null,
+  policyDrafts: POLICY_DRAFTS,
 });
 
 const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -166,12 +182,46 @@ export const useGrc = create<GrcState>()(
         }),
       setSuggestionStatus: (id, status, riskId) => set((s) => ({ policySuggestions: s.policySuggestions.map((x) => (x.id === id ? { ...x, status, riskId: status === "added" ? riskId : undefined } : x)) })),
       setDraftSuggestion: (draftSuggestionId) => set({ draftSuggestionId }),
+      saveDraft: (d) => set((s) => ({ policyDrafts: s.policyDrafts.some((x) => x.id === d.id) ? s.policyDrafts.map((x) => (x.id === d.id ? d : x)) : [d, ...s.policyDrafts] })),
+      removeDraft: (id) => set((s) => ({ policyDrafts: s.policyDrafts.filter((x) => x.id !== id) })),
+      submitDraft: (id) => {
+        const d = get().policyDrafts.find((x) => x.id === id);
+        if (!d) return undefined;
+        const next = submit(d, get().user, nowIso());
+        if (next !== d) get().saveDraft(next);
+        return next;
+      },
+      withdrawDraft: (id) => {
+        const d = get().policyDrafts.find((x) => x.id === id);
+        if (d) get().saveDraft(withdraw(d, get().user, nowIso()));
+      },
+      decideDraft: (id, decision, note) => {
+        const d = get().policyDrafts.find((x) => x.id === id);
+        if (!d) return {};
+        const u = get().user;
+        const now = nowIso();
+        const { draft, publish } = decide(d, decision, u, note, now);
+        if (draft === d) return { draft: d };
+        if (!publish) {
+          get().saveDraft(draft);
+          return { draft };
+        }
+        const doc = toPolicyDoc(draft, get().policies, u, now.slice(0, 10));
+        const done = markPublished(draft, doc.id, u, now);
+        set((s) => ({
+          // A revision takes the place of the document it revises; its open suggestions were about the old text.
+          policies: s.policies.some((p) => p.id === doc.id) ? s.policies.map((p) => (p.id === doc.id ? doc : p)) : [doc, ...s.policies],
+          policySuggestions: s.policySuggestions.filter((x) => x.docId !== doc.id || x.status !== "new"),
+          policyDrafts: s.policyDrafts.map((x) => (x.id === id ? done : x)),
+        }));
+        return { draft: done, published: doc };
+      },
       resetDemo: () => set(initial()),
     }),
     {
       name: "keystone-grc-v2",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, risks: s.risks, overrides: s.overrides, actions: s.actions, activity: s.activity, policies: s.policies, policySuggestions: s.policySuggestions }),
+      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, risks: s.risks, overrides: s.overrides, actions: s.actions, activity: s.activity, policies: s.policies, policySuggestions: s.policySuggestions, policyDrafts: s.policyDrafts }),
       // Rehydrated from App after mount, so server and first client render match.
       skipHydration: true,
     },

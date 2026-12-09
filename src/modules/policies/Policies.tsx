@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, FileText, Loader2, Plus, RefreshCw, ScrollText, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, CheckCircle2, ChevronDown, FileText, Loader2, PenLine, Plus, RefreshCw, ScrollText, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { SuggestionCard } from "@/components/policies/SuggestionCard";
 import { Card } from "@/components/ui/Card";
 import { GuideNote } from "@/components/ui/InfoTip";
 import { DEPTS } from "@/data/org";
 import { aiConnected, aiErrorText, extractDocumentText, reviewPolicy } from "@/lib/ai";
+import { bumpVersion, canSee, needsMe } from "@/lib/policyDraft";
 import { MAX_DOC_CHARS, MAX_STORED_CHARS, ORG_WIDE } from "@/lib/policyReview";
 import { toast } from "@/lib/toast";
+import { DraftStudio, type StudioView } from "@/modules/policies/DraftStudio";
 import { useGrc } from "@/store/grc";
 import type { DeptScope, Navigate, PolicyDoc, PolicyDocType, PolicyReviewEngine, Risk } from "@/types/domain";
 
@@ -17,7 +19,13 @@ interface Props {
   deptScope: DeptScope;
   navigate: Navigate;
   openRisk: (r: Risk) => void;
+  /** Which of the module's two areas is showing; kept by the app so links can open either. */
+  tab?: PolicyTab;
+  setTab?: (t: PolicyTab) => void;
 }
+
+export const POLICY_TABS = ["Document library", "Drafting & approvals"] as const;
+export type PolicyTab = (typeof POLICY_TABS)[number];
 
 const ENGINE_LABEL: Record<PolicyReviewEngine, { text: string; cls: string }> = {
   ai: { text: "Read by AI", cls: "bg-violet-500/15 text-violet-200" },
@@ -30,7 +38,13 @@ const label = "text-xs font-medium text-slate-400";
 const deptLabel = (d: string) => (d === ORG_WIDE ? "All departments" : d);
 const blank = (dept: string) => ({ title: "", type: "Policy" as PolicyDocType, dept, owner: "", version: "1.0", reviewDate: "", text: "", fileName: "" });
 
-export const Policies = ({ risks, deptScope, navigate, openRisk }: Props) => {
+export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, setTab: setTabProp }: Props) => {
+  const [ownTab, setOwnTab] = useState<PolicyTab>("Document library");
+  const tab = tabProp ?? ownTab;
+  const setTab = setTabProp ?? setOwnTab;
+  const [studio, setStudio] = useState<StudioView>({ kind: "list" });
+  const drafts = useGrc((s) => s.policyDrafts);
+  const user = useGrc((s) => s.user);
   const policies = useGrc((s) => s.policies);
   const suggestions = useGrc((s) => s.policySuggestions);
   const { addPolicy, removePolicy, setPolicyReview, setSuggestionStatus, setDraftSuggestion, log } = useGrc.getState();
@@ -127,6 +141,38 @@ export const Policies = ({ risks, deptScope, navigate, openRisk }: Props) => {
     void review(doc);
   };
 
+  // Drafts that need this person: approvals to give, and drafts sent back to them.
+  const waiting = drafts.filter((d) => needsMe(d, user)).length;
+  const inProgress = drafts.filter((d) => canSee(d, user) && d.status !== "Published").length;
+
+  const startDraft = (seed?: StudioView & { kind: "new" }) => {
+    setAdding(false);
+    setStudio(seed ?? { kind: "new" });
+    setTab("Drafting & approvals");
+  };
+  const revise = (d: PolicyDoc) =>
+    startDraft({
+      kind: "new",
+      seed: {
+        title: d.title,
+        type: d.type,
+        dept: d.dept,
+        owner: d.owner,
+        purpose: "Review and update this document: improve its structure and wording, and fill any gaps against good practice.",
+        standards: d.standards ?? [],
+        sourceName: d.fileName ?? `${d.id} · current version ${d.version}`,
+        sourceText: d.text,
+        replacesId: d.id,
+        version: bumpVersion(d.version),
+      },
+    });
+  const openInLibrary = (id: string) => {
+    setDept("All");
+    setQ("");
+    setOpen(id);
+    setTab("Document library");
+  };
+
   const takeSuggestion = (id: string) => {
     setDraftSuggestion(id);
     navigate({ module: "Enterprise Risk", tab: "Identify a Risk" });
@@ -139,7 +185,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk }: Props) => {
           <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(45,212,191,.12)", color: "#5eead4" }}><ScrollText size={20} /></div>
           <div>
             <h1 className="text-xl font-semibold text-slate-100">Policies &amp; Procedures</h1>
-            <p className="text-sm text-slate-400 mt-0.5 max-w-2xl">Keep your policies and procedures here. Each one is read for the risks it creates, and those risks are offered to the right department when it identifies risks.</p>
+            <p className="text-sm text-slate-400 mt-0.5 max-w-2xl">Draft, approve and keep your policies and procedures here. Each one is read for the risks it creates, and those risks are offered to the right department when it identifies risks.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -148,9 +194,29 @@ export const Policies = ({ risks, deptScope, navigate, openRisk }: Props) => {
               <Sparkles size={12} /> {connected ? "AI review is on" : "AI not connected · basic scan only"}
             </span>
           )}
-          <button onClick={() => { setAdding((v) => !v); setFormErr(""); }} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold transition-colors flex items-center gap-2"><Plus size={15} /> Add a document</button>
+          <button onClick={() => startDraft()} className="bg-gradient-to-b from-violet-500 to-violet-700 hover:from-violet-400 hover:to-violet-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold transition-colors flex items-center gap-2" data-draft-with-ai><Sparkles size={15} /> Draft with AI</button>
+          <button onClick={() => { setTab("Document library"); setAdding((v) => !v); setFormErr(""); }} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold transition-colors flex items-center gap-2"><Plus size={15} /> Add a document</button>
         </div>
       </div>
+
+      <div data-tabbar className="flex gap-1 flex-wrap rounded-xl p-1 w-fit max-w-full bg-[rgba(10,30,34,0.6)] border border-[rgba(125,211,212,0.12)]">
+        {POLICY_TABS.map((t) => {
+          const count = t === "Document library" ? policies.filter((d) => inScope(d.dept)).length : inProgress;
+          return (
+            <button key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === t ? "bg-tab-active text-teal-300" : "text-slate-400 hover:text-slate-200"}`}>
+              {t}
+              <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-white/10 text-slate-300">{count}</span>
+              {t === "Drafting & approvals" && waiting > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold" style={{ background: "#fbbf24", color: "#3a2a02" }}>{waiting} for you</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === "Drafting & approvals" && (
+        <DraftStudio deptScope={deptScope} connected={connected} view={studio} setView={setStudio} onPublished={(doc) => void review(doc)} openInLibrary={openInLibrary} />
+      )}
+
+      {tab === "Document library" && (<>
 
       <div className="grid md:grid-cols-3 gap-3">
         <GuideNote icon={<span className="w-5 h-5 rounded-full bg-teal-600 text-white text-[11px] font-bold flex items-center justify-center">1</span>} title="Add the document">Upload a PDF or Word file, or paste the text. Say which department it belongs to.</GuideNote>
@@ -266,6 +332,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk }: Props) => {
                       {deptLabel(d.dept)} · {d.owner} · v{d.version}
                       {d.reviewDate && <span className={overdue ? "text-rose-300 font-medium" : ""}> · {overdue ? "review overdue since" : "next review"} {d.reviewDate}</span>}
                     </div>
+                    {d.approvedOn && <div className="text-xs text-emerald-300 mt-0.5 flex items-center gap-1"><BadgeCheck size={12} /> Approved {d.approvedOn} by {d.approvedBy}{d.standards?.length ? ` · follows ${d.standards.join(", ")}` : ""}</div>}
                   </div>
                   <div className="flex items-center gap-3">
                     {isBusy ? (
@@ -332,6 +399,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk }: Props) => {
                       <button onClick={() => review(d)} disabled={isBusy} className="text-xs font-semibold text-violet-100 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 rounded-lg px-3 py-1.5 flex items-center gap-1.5 transition-colors">
                         {d.review ? <><RefreshCw size={13} /> Review again</> : <><Sparkles size={13} /> Review for risks</>}
                       </button>
+                      <button onClick={() => revise(d)} className="text-xs font-semibold text-slate-100 border border-slate-600 hover:border-violet-400 rounded-lg px-3 py-1.5 flex items-center gap-1.5 transition-colors" title="Draft a new version from this text, then send it for approval"><PenLine size={13} /> Revise with AI</button>
                       {confirmRemove === d.id ? (
                         <span className="text-xs text-slate-300 flex items-center gap-2">
                           Remove this document and its open suggestions?
@@ -350,6 +418,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk }: Props) => {
           })}
         </div>
       </Card>
+      </>)}
     </div>
   );
 };

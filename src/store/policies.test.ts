@@ -45,3 +45,24 @@ test("removing a document drops its open suggestions but keeps the record of acc
   assert.equal(useGrc.getState().policies.some((d) => d.id === "POL-001"), false);
   assert.deepEqual(forDoc("POL-001").map((s) => s.id), [first.id]);
 });
+
+test("final approval publishes the draft to the library and closes it", () => {
+  const st = useGrc.getState();
+  const before = st.policies.length;
+  // DRF-001 is an organization-wide sample waiting for final approval; the default user is the GRC administrator.
+  const { draft, published } = st.decideDraft("DRF-001", "approve", "");
+  assert.equal(draft?.status, "Published");
+  assert.equal(published?.title, "Business Continuity Policy");
+  assert.equal(draft?.publishedId, published?.id);
+  assert.equal(useGrc.getState().policies.length, before + 1);
+  assert.equal(useGrc.getState().policies[0].approvedBy, "Amira Hassan, GRC Director");
+});
+
+test("a draft with open points cannot be sent; once settled it follows the approval route", () => {
+  const st = useGrc.getState();
+  assert.equal(st.submitDraft("DRF-003")?.status, "Drafting");
+  const d = useGrc.getState().policyDrafts.find((x) => x.id === "DRF-003")!;
+  st.saveDraft({ ...d, checks: d.checks.map((c) => ({ ...c, done: true })) });
+  assert.equal(st.submitDraft("DRF-003")?.status, "Department review");
+  assert.equal(st.decideDraft("DRF-003", "return", "Define serious.").draft?.status, "Changes requested");
+});

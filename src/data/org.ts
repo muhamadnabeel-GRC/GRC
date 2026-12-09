@@ -137,6 +137,9 @@ export const ORG: OrgNode[] = [
 ];
 export const allStaff = (): StaffMember[] => { const out: StaffMember[] = []; const walk = (n: OrgNode) => { (n.staff || []).forEach(s => out.push(s)); (n.children || []).forEach(walk); }; ORG.forEach(walk); return out; };
 
+/** The person who heads a department, by the department name used on records. */
+export const deptHead = (dept: string): string | undefined => ORG.flatMap((d) => d.children ?? []).find((n) => n.dept === dept)?.head;
+
 export const DEPTS: string[] = ["Operations", "Finance", "Information Technology", "Human Capital", "Quality Assurance", "Licensing & Accreditation", "Legal"];
 
 /** Sections within each department (the register's "Section" column) and the short code used in risk and control references. */

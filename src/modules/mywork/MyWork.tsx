@@ -5,10 +5,12 @@ import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { Stat } from "@/components/ui/Stat";
 import { buildMyWork } from "@/lib/mywork";
+import { useGrc } from "@/store/grc";
 
 export const MyWork = ({ role, deptScope, navigate }) => {
   const [tab, setTab] = useState("All");
-  const items = buildMyWork(role, deptScope);
+  const drafts = useGrc(s => s.policyDrafts);
+  const items = buildMyWork(role, deptScope, drafts);
   const kinds = ["All", ...Array.from(new Set(items.map(i => i.kind)))];
   const shown = items.filter(i => tab === "All" || i.kind === tab);
   const sevDot = { high: "#f87171", med: "#fb923c", low: "#fbbf24" };

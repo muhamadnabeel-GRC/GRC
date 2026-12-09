@@ -2,11 +2,13 @@
 import { useState } from "react";
 import { ArrowRight, Bell } from "lucide-react";
 import { buildMyWork } from "@/lib/mywork";
+import { useGrc } from "@/store/grc";
 
 /* ════════════════════ NOTIFICATION BELL ════════════════════ */
 export const NotificationBell = ({ role, deptScope, navigate, onOpenAll }) => {
   const [open, setOpen] = useState(false);
-  const items = buildMyWork(role, deptScope);
+  const drafts = useGrc(s => s.policyDrafts);
+  const items = buildMyWork(role, deptScope, drafts);
   const high = items.filter(i => i.sev === "high");
   const sevDot = { high: "#f87171", med: "#fb923c", low: "#fbbf24" };
   return (

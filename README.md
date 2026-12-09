@@ -4,9 +4,9 @@ Integrated governance, risk and compliance: enterprise risk (ISO 31000:2018), in
 
 ## AI features
 
-Policies & Procedures review, risk-statement drafting, the assistant panel and the board narrative call the Claude API from server routes under `src/app/api/ai`. The browser never sees the key.
+Policies & Procedures review and drafting, risk-statement drafting, the assistant panel and the board narrative call the Claude API from server routes under `src/app/api/ai`. The browser never sees the key.
 
-To switch them on, add an environment variable named `ANTHROPIC_API_KEY` in the hosting project's settings (Vercel: Project → Settings → Environment Variables) and redeploy. Without it the app still runs: the Policies & Procedures review falls back to a basic keyword scan, clearly labelled, and the other AI buttons say that the service is not connected.
+To switch them on, add an environment variable named `ANTHROPIC_API_KEY` in the hosting project's settings (Vercel: Project → Settings → Environment Variables) and redeploy. Without it the app still runs: the Policies & Procedures review falls back to a basic keyword scan and policy drafting starts from a template to fill in, both clearly labelled, and the other AI buttons say that the service is not connected.
 
 Never commit the key to the repository.
 

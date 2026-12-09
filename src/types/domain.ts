@@ -541,6 +541,77 @@ export interface PolicyDoc {
   chars: number;
   added: string;
   review?: PolicyReviewInfo;
+  /** Set when the document came through the drafting and approval workflow. */
+  approvedBy?: string;
+  approvedOn?: string;
+  draftId?: string;
+  standards?: string[];
+}
+
+/** Where a draft is in its life: being written, with an approver, sent back, or published to the library. */
+export type PolicyDraftStatus = "Drafting" | "Department review" | "Final approval" | "Changes requested" | "Published";
+/** "ai" = written by the AI service · "template" = starter template (AI not connected) · "sample" = illustrative demo data. */
+export type PolicyDraftEngine = "ai" | "template" | "sample";
+
+export interface PolicyDraftSection {
+  id: string;
+  heading: string;
+  body: string;
+}
+
+/** Something the owner must check or decide before the draft goes for approval. */
+export interface PolicyDraftCheck {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface PolicyDraftReference {
+  standard: string;
+  clause: string;
+  covers: string;
+}
+
+export interface PolicyDraftEvent {
+  at: string;
+  by: string;
+  role: string;
+  action: string;
+  note?: string;
+}
+
+export interface PolicyDraft {
+  id: string;
+  title: string;
+  type: PolicyDocType;
+  /** Owning department, or "Organization-wide". */
+  dept: string;
+  owner: string;
+  /** What the document should achieve or cover, in the requester's words. */
+  purpose: string;
+  standards: string[];
+  /** Notes for the writer: how things work today, limits, tools. */
+  context: string;
+  /** An existing document to build on. */
+  sourceName?: string;
+  sourceText?: string;
+  /** The library document this draft revises, if any. */
+  replacesId?: string;
+  /** How the current text was produced; unset until a draft exists. */
+  engine?: PolicyDraftEngine;
+  summary?: string;
+  sections: PolicyDraftSection[];
+  checks: PolicyDraftCheck[];
+  references: PolicyDraftReference[];
+  version: string;
+  reviewDate: string;
+  status: PolicyDraftStatus;
+  requestedBy: string;
+  created: string;
+  updated: string;
+  history: PolicyDraftEvent[];
+  /** The library document created when it was published. */
+  publishedId?: string;
 }
 
 export type SuggestionStatus = "new" | "added" | "dismissed";
