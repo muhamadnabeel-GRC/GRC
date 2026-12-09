@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import { ArrowUp, ChevronDown, ChevronRight, Layers, Lock, Plus, Send, Sparkles } from "lucide-react";
 import { GuideNote, InfoTip } from "@/components/ui/InfoTip";
 import { TierBadge } from "@/components/ui/TierBadge";
+import { CiaChips } from "@/components/ui/ScoreChip";
 import { toast } from "@/lib/toast";
 import { IsmsRiskComposer } from "@/components/ai/IsmsRiskComposer";
 import { OrangeLanding } from "@/components/pdca/OrangeLanding";
@@ -22,7 +23,7 @@ import { DEPTS } from "@/data/org";
 import { inherentRating, residualClass } from "@/lib/methodology";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 
-export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, addRisk }) => {
+export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, addRisk, navigate }) => {
   const tabs = ["Journey", "Asset Inventory", "Risk Assessment", "Statement of Applicability", "How It Links"];
   if (tab === "Two-Layer Model") tab = "How It Links";
   const ALL_IS = useGrc(s => s.ismsRisks);
@@ -72,8 +73,8 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Lock} title={deptScope ? `Information Security — ${deptScope}` : "Information Security"}
-      sub="ISO 27001 as a continual cycle. Enter any stage; asset-level work always rolls up to the enterprise risk register."
-      wedges={IS_WEDGES()} onPick={setTab} viz="hud"
+      sub="Information security as a continual cycle (ISO/IEC 27001). Follow the numbered steps; asset risks always roll up to the enterprise risk register."
+      wedges={IS_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[{ label: "Assets", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical`, tone: "#2dd4bf" }, { label: "InfoSec risks", value: isRisks.length }, { label: "SoA implemented", value: `${SOA.filter(s => s.impl === "Implemented").length}/${SOA.length}` }, { label: "High availability", value: assets.filter(a => a.A >= 5).length, sub: "→ BCM" }]} />;
   }
 
@@ -93,7 +94,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
           {showForm && (
             <Card className="p-6">
               <div className="font-semibold text-slate-100 mb-1">Register information asset</div>
-              <p className="text-sm text-slate-500 mb-4">ISO 27001 asset record — owners, classification and CIA drive criticality and the risk assessment. (Form modelled on SAP GRC / ServiceNow asset intake.)</p>
+              <p className="text-sm text-slate-500 mb-4">ISO 27001 asset record — owners, classification and CIA drive criticality and the risk assessment.</p>
               <div className="grid md:grid-cols-3 gap-3">
                 <div><label className="text-xs font-medium text-slate-500">Asset name</label><input value={af.name} onChange={e => setAf(f => ({ ...f, name: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400" placeholder="e.g. Payments Gateway" /></div>
                 <div><label className="text-xs font-medium text-slate-500">Asset type</label>
@@ -163,7 +164,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                   <tr key={a.id} onClick={() => openAsset(a)} className="border-t border-slate-700 hover:bg-violet-900/30 cursor-pointer transition-colors" title="Open asset record">
                     <td className="px-4 py-3"><div className="font-medium text-slate-100 flex items-center gap-1.5">{a.name}{open.length ? <span title="Rated below the minimum its links require" className="text-rose-300"><ShieldAlert size={13} /></span> : v.length ? <span title="Override logged" className="text-amber-300"><ShieldAlert size={13} /></span> : null}</div><div className="text-xs text-slate-500"><span className="font-mono">{a.id}</span> · {a.type}</div></td>
                     <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{a.owner}</td>
-                    <td className="px-4 py-3 whitespace-nowrap">{[a.C, a.I, a.A].map((x, i) => <span key={i} className={`w-6 h-6 mr-1 rounded-md inline-flex items-center justify-center text-xs font-semibold ${x >= 5 ? "bg-rose-500/20 text-rose-200" : x === 4 ? "bg-orange-500/20 text-orange-200" : "bg-white/5 text-slate-300"}`}>{x}</span>)}</td>
+                    <td className="px-4 py-2.5 whitespace-nowrap"><CiaChips C={a.C} I={a.I} A={a.A} /></td>
                     <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 font-medium ${a.crit === "Critical" ? "bg-rose-500/15 text-rose-300" : a.crit === "High" ? "bg-amber-500/15 text-amber-300" : "bg-white/5 text-slate-300"}`}>{a.crit}</span></td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">{ps.length ? (() => { const f = ps.reduce((x, y) => y.rto < x.rto ? y : x); const t = rtoPriority(f.rto); return <span className="text-slate-300" title={ps.map(p => p.process).join(", ")}>{ps.length} process{ps.length > 1 ? "es" : ""} · <span style={{ color: t.c }}>back within {tfLabel(f.rto)}</span></span>; })() : <span className="text-slate-500">—</span>}</td>
                     <td className="px-4 py-3 text-xs text-teal-300 font-medium whitespace-nowrap">{er.map(r => r.id).join(", ") || <span className="text-slate-500">—</span>}</td>

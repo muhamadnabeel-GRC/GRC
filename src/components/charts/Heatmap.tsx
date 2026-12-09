@@ -1,12 +1,13 @@
 // @ts-nocheck
 import React from "react";
 import { inherentRating } from "@/lib/methodology";
+import { SCORE_CHIP } from "@/styles/theme";
 
 /* ──────────────────── 5×5 Heatmap (additive scoring) ──────────────────── */
 const Heatmap = ({ risks, onCell }) => {
   const cellColor = (L, I) => {
     const r = inherentRating(L + I);
-    return { Low: "#cfe8dd", Moderate: "#f4e3b8", Significant: "#f3cfae", Extreme: "#efb7b3" }[r];
+    return SCORE_CHIP[{ Low: "low", Moderate: "mid", Significant: "high", Extreme: "severe" }[r]];
   };
   return (
     <div>
@@ -18,8 +19,8 @@ const Heatmap = ({ risks, onCell }) => {
               const here = risks.filter(r => r.L === L && r.I === I);
               return (
                 <button key={L} onClick={() => here.length && onCell?.(here)}
-                  className="aspect-square rounded-lg flex items-center justify-center text-sm font-semibold transition-transform hover:scale-105"
-                  style={{ background: cellColor(L, I), color: "#e2e8f0", minWidth: 0 }}
+                  className="aspect-square rounded-lg flex items-center justify-center text-base font-bold transition-transform hover:scale-105"
+                  style={{ background: cellColor(L, I).bg, color: cellColor(L, I).fg, opacity: here.length ? 1 : 0.22, minWidth: 0 }}
                   title={here.map(r => r.id + " " + r.title).join("\n") || "No risks"}>
                   {here.length || ""}
                 </button>

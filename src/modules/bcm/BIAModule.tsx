@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { SCORE_CHIP, impactLevel } from "@/styles/theme";
 import React, { useState } from "react";
 import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight, Clock, FileText, PenLine, Plus, Sparkles } from "lucide-react";
 import { AiTextAssist } from "@/components/ai/AiTextAssist";
@@ -7,7 +8,7 @@ import { Pill } from "@/components/ui/Pill";
 import { TabBar } from "@/components/ui/TabBar";
 import { BIA_FULL } from "@/data/bia";
 import { DEPTS } from "@/data/org";
-import { AI_MODEL, parseJSON } from "@/lib/ai";
+import { callAI, parseJSON } from "@/lib/ai";
 import { BIA_IMPACT_CATS, BIA_MATRIX_DEFS, BIA_TF, EMPTY_IMPACTS, RTO_PRIORITIZATION, calcMTPD, calcRTO, catMTPD, catRTO, critFromRTO, inherentRating, rtoPriority, tfLabel } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
 import { RATE_COLORS } from "@/styles/theme";
@@ -53,13 +54,11 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
         const txt = (await readAs(file, "text")).slice(0, 60000);
         content = [{ type: "text", text: prompt + "\n\nDOCUMENT:\n" + txt }];
       }
-      const res = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: AI_MODEL, max_tokens: 1500, messages: [{ role: "user", content }] }) });
-      const data = await res.json();
-      const text = (data.content || []).map(c => c.text || "").join("").trim();
+      const text = await callAI(content, 1500);
       const j = parseJSON(text);
       if (j && Array.isArray(j.processes) && j.processes.length) setExtracted(j.processes);
       else setExtractErr("Couldn't identify processes in that document — try a clearer functional document, or add processes manually.");
-    } catch (e) { setExtractErr("Couldn't read or analyze that file. Supported: PDF, image, or text. You can also add processes manually."); }
+    } catch (e) { setExtractErr(e?.code === "not_configured" ? "The AI service is not connected yet, so documents can't be read automatically. Add processes manually for now." : "Couldn't read or analyze that file. Supported: PDF, image, or text. You can also add processes manually."); }
     setExtracting(false);
   };
   const loadExtractedIntoForm = (p) => {
@@ -71,7 +70,8 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
   const list = docs.filter(b => !deptScope || b.control.department === deptScope);
   const sel = docs.find(b => b.id === selId);
   const statusTone = (s) => s === "Approved" ? "bg-emerald-900 text-emerald-300" : s === "Under Review" ? "bg-amber-900 text-amber-300" : s === "Not Started" ? "bg-slate-700 text-slate-500" : "bg-cyan-900 text-cyan-300";
-  const impColor = (v) => v === 3 ? "#efb7b3" : v === 2 ? "#f4e3b8" : v === 1 ? "#cfe8dd" : "#f8fafc";
+  const impColor = (v) => SCORE_CHIP[impactLevel(v)].bg;
+  const impText = (v) => SCORE_CHIP[impactLevel(v)].fg;
   const critTone = (c) => c === "Critical" ? "bg-rose-900 text-rose-300" : c === "High" ? "bg-orange-900 text-orange-300" : "bg-slate-700 text-slate-300";
 
   const createBia = () => {
@@ -111,7 +111,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
 
   const ImpactMatrixCard = () => (
     <Card className="overflow-hidden border-teal-700">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-teal-50/40">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 bg-teal-500/[0.06]">
         <div className="flex items-center gap-2">
           <BookOpen size={15} className="text-teal-300" />
           <span className="text-sm font-semibold text-slate-100">Impact rating guide</span>
@@ -119,11 +119,11 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 text-xs">
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ background: "#cfe8dd" }} /> 1 Low</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ background: "#f4e3b8" }} /> 2 Medium</span>
-            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ background: "#efb7b3" }} /> 3 High</span>
+            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ background: SCORE_CHIP.low.bg }} /> 1 Low</span>
+            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ background: SCORE_CHIP.mid.bg }} /> 2 Medium</span>
+            <span className="flex items-center gap-1"><span className="w-3 h-3 rounded" style={{ background: SCORE_CHIP.severe.bg }} /> 3 High</span>
           </div>
-          <button onClick={() => setShowMatrix(v => !v)} className="text-xs font-semibold text-teal-300 hover:text-teal-900 flex items-center gap-1 whitespace-nowrap">{showMatrix ? "Hide" : "View"} definitions <ChevronDown size={13} className={`transition-transform ${showMatrix ? "rotate-180" : ""}`} /></button>
+          <button onClick={() => setShowMatrix(v => !v)} className="text-xs font-semibold text-teal-300 hover:text-teal-200 flex items-center gap-1 whitespace-nowrap">{showMatrix ? "Hide" : "View"} definitions <ChevronDown size={13} className={`transition-transform ${showMatrix ? "rotate-180" : ""}`} /></button>
         </div>
       </div>
       {showMatrix && (
@@ -133,7 +133,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
               <th className="px-4 py-2.5 font-medium">Impact Category</th>
               <th className="px-4 py-2.5 font-medium" style={{ color: "#34d399" }}>1 · Low</th>
               <th className="px-4 py-2.5 font-medium" style={{ color: "#a16207" }}>2 · Medium</th>
-              <th className="px-4 py-2.5 font-medium" style={{ color: "#b02a26" }}>3 · High</th>
+              <th className="px-4 py-2.5 font-medium" style={{ color: "#f87171" }}>3 · High</th>
             </tr></thead>
             <tbody>
               {BIA_IMPACT_CATS.map(cat => (
@@ -287,7 +287,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Extracted from {docName} — {extracted.length} process(es). Add the ones you want to assess.</div>
                 <div className="grid md:grid-cols-2 gap-2">
                   {extracted.map((p, i) => (
-                    <div key={i} className="rounded-xl border border-violet-800 bg-violet-50/50 p-3 flex items-start justify-between gap-2">
+                    <div key={i} className="rounded-xl border border-violet-800 bg-violet-500/[0.07] p-3 flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-sm font-medium text-slate-100">{p.title}</div>
                         <div className="text-xs text-slate-500">{p.desc}</div>
@@ -337,7 +337,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                               const v = vals[t];
                               return <td key={t} className="px-2 py-1">
                                 <button onClick={() => setProc(p => { const nv = v == null ? 1 : v === 3 ? null : v + 1; const imp = { ...p.impacts, [cat]: { ...p.impacts[cat] } }; if (nv == null) delete imp[cat][t]; else imp[cat][t] = nv; return { ...p, impacts: imp }; })}
-                                  className="w-9 h-7 rounded-md mx-auto flex items-center justify-center font-semibold text-slate-200 border border-transparent hover:border-teal-500 transition-colors" style={{ background: impColor(v) }}>{v || "NA"}</button>
+                                  className="w-9 h-7 rounded-md mx-auto flex items-center justify-center font-bold border border-transparent hover:border-teal-300 transition-colors" style={{ background: impColor(v), color: impText(v) }}>{v || "NA"}</button>
                               </td>;
                             })}
                             <td className="px-2 py-1 text-center font-semibold text-slate-200">{catRTO(vals) ? tfLabel(catRTO(vals)) : "NIL"}</td>
@@ -352,7 +352,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 <div className="grid grid-cols-4 gap-2 mt-4">
                   <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Calculated RTO</div><div className="text-sm font-semibold text-slate-100">{rto ? tfLabel(rto) : "—"}</div></div>
                   <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">MTPD</div><div className="text-sm font-semibold text-slate-100">{mtpd ? tfLabel(mtpd) : "—"}</div></div>
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#b02a26" : crit === "High" ? "#fb923c" : "#475569" }}>{crit}</div></div>
+                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#f87171" : crit === "High" ? "#fb923c" : "#475569" }}>{crit}</div></div>
                   <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">RTO prioritization</div><div className="text-sm font-semibold" style={{ color: tier?.c }}>{tier?.t || "—"}</div></div>
                 </div>
                 {(crit === "Critical" || crit === "High") && (
@@ -395,7 +395,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                         return (
                           <tr key={cat}>
                             <td className="pr-4 py-1 text-slate-300 whitespace-nowrap">{cat}</td>
-                            {BIA_TF.map(t => { const v = vals[t]; return <td key={t} className="px-2 py-1"><div className="w-9 h-7 rounded-md mx-auto flex items-center justify-center font-semibold text-slate-200" style={{ background: impColor(v) }}>{v || "NA"}</div></td>; })}
+                            {BIA_TF.map(t => { const v = vals[t]; return <td key={t} className="px-2 py-1"><div className="w-9 h-7 rounded-md mx-auto flex items-center justify-center font-bold" style={{ background: impColor(v), color: impText(v) }}>{v || "NA"}</div></td>; })}
                             <td className="px-2 py-1 text-center font-semibold text-slate-200">{catRTO(vals) ? tfLabel(catRTO(vals)) : "NIL"}</td>
                             <td className="px-2 py-1 text-center font-semibold text-slate-200">{catMTPD(vals) ? tfLabel(catMTPD(vals)) : "NIL"}</td>
                           </tr>
@@ -407,7 +407,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 <div className="grid grid-cols-4 gap-2 mt-3">
                   <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Calculated RTO</div><div className="text-sm font-semibold text-slate-100">{rto ? tfLabel(rto) : "—"}</div></div>
                   <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">MTPD</div><div className="text-sm font-semibold text-slate-100">{mtpd ? tfLabel(mtpd) : "—"}</div></div>
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#b02a26" : crit === "High" ? "#fb923c" : "#475569" }}>{crit}</div></div>
+                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#f87171" : crit === "High" ? "#fb923c" : "#475569" }}>{crit}</div></div>
                   <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">RTO prioritization</div><div className="text-sm font-semibold" style={{ color: tier?.c }}>{tier?.t || "—"}</div></div>
                 </div>
                 {p.justification && <div className="mt-2 text-xs text-slate-500 bg-slate-700 rounded-lg px-3 py-2"><strong>RTO justification:</strong> {p.justification}</div>}

@@ -18,8 +18,8 @@ export const MyWork = ({ role, deptScope, navigate }) => {
       <SectionTitle icon={ListChecks} title="My Work" sub="Everything assigned to you across risk, continuity, security, compliance and actions — one prioritized queue, highest-severity first. No more hunting across modules." />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
         <Stat label="Open items" value={counts.total} tone="#2dd4bf" />
-        <Stat label="High priority" value={counts.high} tone={counts.high ? "#b02a26" : "#0f172a"} />
-        <Stat label="Overdue" value={items.filter(i => i.status === "Overdue").length} tone={items.filter(i => i.status === "Overdue").length ? "#b02a26" : "#0f172a"} />
+        <Stat label="High priority" value={counts.high} tone={counts.high ? "#f87171" : "#94a3b8"} />
+        <Stat label="Overdue" value={items.filter(i => i.status === "Overdue").length} tone={items.filter(i => i.status === "Overdue").length ? "#f87171" : "#94a3b8"} />
         <Stat label="Categories" value={kinds.length - 1} />
       </div>
       <div className="flex flex-wrap gap-2 mb-4">

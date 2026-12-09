@@ -1,3 +1,27 @@
+# Keystone GRC
+
+Integrated governance, risk and compliance: enterprise risk (ISO 31000:2018), information security (ISO/IEC 27001:2022) and business continuity (ISO 22301:2019, NCEMA 7000:2021) in one place, with each risk linked across all three.
+
+## AI features
+
+Policies & Procedures review, risk-statement drafting, the assistant panel and the board narrative call the Claude API from server routes under `src/app/api/ai`. The browser never sees the key.
+
+To switch them on, add an environment variable named `ANTHROPIC_API_KEY` in the hosting project's settings (Vercel: Project → Settings → Environment Variables) and redeploy. Without it the app still runs: the Policies & Procedures review falls back to a basic keyword scan, clearly labelled, and the other AI buttons say that the service is not connected.
+
+Never commit the key to the repository.
+
+## Checks
+
+```bash
+npm test
+```
+
+```bash
+npm run build
+```
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started

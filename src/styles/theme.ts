@@ -105,3 +105,21 @@ export const chart = {
 
 /** PDCA palette: Plan teal · Do cyan · Check blue-teal · Act sea-green. */
 export const PDCA_COLORS = { Plan: "#1f9e8f", Do: "#1aa3bd", Check: "#2f80b0", Act: "#2fa07f" } as const;
+
+/**
+ * Score chips for the dark theme: a saturated fill with dark text, so the
+ * number is always readable. Used for CIA ratings, BIA impact levels and the heatmap.
+ */
+export const SCORE_CHIP = {
+  none: { bg: "rgba(148,163,184,0.14)", fg: "#94a3b8" },
+  low: { bg: "#34d399", fg: "#04261c" },
+  mid: { bg: "#fbbf24", fg: "#3a2a02" },
+  high: { bg: "#fb923c", fg: "#3d1a02" },
+  severe: { bg: "#f87171", fg: "#3f0a0a" },
+} as const;
+export type ScoreLevel = keyof typeof SCORE_CHIP;
+
+/** CIA rating 1–5 → chip level. */
+export const ciaLevel = (v: number): ScoreLevel => (v >= 5 ? "severe" : v === 4 ? "high" : v === 3 ? "mid" : "low");
+/** BIA impact 0–3 → chip level. */
+export const impactLevel = (v: number): ScoreLevel => (v === 3 ? "severe" : v === 2 ? "mid" : v === 1 ? "low" : "none");

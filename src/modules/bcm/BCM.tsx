@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { SCORE_CHIP, impactLevel } from "@/styles/theme";
 import React, { useState } from "react";
 import { Activity, CheckCircle2, ChevronRight, CircleDot, Users, Wrench } from "lucide-react";
 import { OrangeLanding } from "@/components/pdca/OrangeLanding";
@@ -19,20 +20,21 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
   const biaRows = BIA_ROWS.filter(b => !deptScope || b.dept === deptScope);
   const bcps = BCPS.filter(b => !deptScope || b.dept === deptScope);
   const TF = [2, 4, 8, 24, 48, 168];
-  const impColor = (v) => (v === 3 ? "#efb7b3" : v === 2 ? "#f4e3b8" : v === 1 ? "#cfe8dd" : "#f8fafc");
+  const impColor = (v) => SCORE_CHIP[impactLevel(v)].bg;
+  const impText = (v) => SCORE_CHIP[impactLevel(v)].fg;
   const [openBia, setOpenBia] = useState(null);
 
   const bcmPhases = [
     { phase: "Plan", label: "Business Impact Analysis", d: "Analyse each process: impact over time, MTPD, RTO, RPO, dependencies.", color: "#2dd4bf", tab: "Business Impact Analysis", badge: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length} approved`, badgeColor: "#2dd4bf" },
-    { phase: "Plan", label: "Critical Processes", d: "Prioritise by RTO/MTPD into Platinum / Gold / Silver / Bronze tiers.", color: "#3b82c4", tab: "Critical Processes", badge: `${biaRows.filter(b => b.critical).length} critical`, badgeColor: "#b02a26" },
+    { phase: "Plan", label: "Critical Processes", d: "Prioritise by RTO/MTPD into Platinum / Gold / Silver / Bronze tiers.", color: "#3b82c4", tab: "Critical Processes", badge: `${biaRows.filter(b => b.critical).length} critical`, badgeColor: "#f87171" },
     { phase: "Do", label: "Continuity Plans", d: "Recovery strategies & step-by-step BCPs for people, premise, tech, vendors.", color: "#fbbf24", tab: "Business Continuity Plans", badge: `${bcps.filter(b => b.status === "Approved").length}/${bcps.length} approved`, badgeColor: "#fbbf24" },
-    { phase: "Check / Act", label: "Testing & Exercises", d: "Exercise the plans; gaps become corrective actions and register risks.", color: "#fb923c", tab: "Testing & Exercises", badge: "1 test overdue", badgeColor: "#b02a26" },
+    { phase: "Check / Act", label: "Testing & Exercises", d: "Exercise the plans; gaps become corrective actions and register risks.", color: "#fb923c", tab: "Testing & Exercises", badge: "1 test overdue", badgeColor: "#f87171" },
   ];
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Activity} title={deptScope ? `Business Continuity — ${deptScope}` : "Business Continuity Management"}
-      sub="ISO 22301 / NCEMA — a continual cycle. Pick a stage to enter; you can move between stages freely."
-      wedges={BCM_WEDGES()} onPick={setTab} viz="hud"
+      sub="Business continuity as a continual cycle (ISO 22301 · NCEMA 7000). Follow the numbered steps, or jump straight to the one you need."
+      wedges={BCM_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[{ label: "BCM readiness", value: "71%", tone: "#2dd4bf" }, { label: "BIA approved", value: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length}` }, { label: "Critical processes", value: biaRows.filter(b => b.critical).length }, { label: "RTO/RPO gaps", value: 2, sub: "linked to ERM", tone: "#fb923c" }]} />;
   }
 

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { DomainChips } from "@/components/linkage/DomainChips";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -12,6 +12,8 @@ import { AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock, Plus, Sen
 import { Bar, BarChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AiRiskFramer } from "@/components/ai/AiRiskFramer";
 import { AiTextAssist } from "@/components/ai/AiTextAssist";
+import { PolicyRiskSuggestions } from "@/components/policies/PolicyRiskSuggestions";
+import { ORG_WIDE, RISK_CATEGORIES } from "@/lib/policyReview";
 import { OrangeLanding } from "@/components/pdca/OrangeLanding";
 import { RM_WEDGES } from "@/components/pdca/wedges";
 import { Card } from "@/components/ui/Card";
@@ -25,7 +27,7 @@ import { controlAdequacy, inherentRating, isSharedView, residualClass, riskVisib
 import { toast } from "@/lib/toast";
 import { LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 
-export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope }) => {
+export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope, navigate }) => {
   const linkCtx = useLinkageContext(risks);
   const [expanded, setExpanded] = useState(null);
   const tabs = ["Journey", "Overview", "Identify a Risk", "Assessment Workshop", "Controls & Reassessment", "Treatment", "Risk Register", "KRI Monitoring", "Methodology"];
@@ -38,7 +40,14 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   const goRegister = (patch) => { setFilt({ dept: "All", res: "All", rating: "All", tier: "All", isms: false, ...patch }); setTab("Risk Register"); };
 
   /* — identification form — */
-  const [form, setForm] = useState({ title: "", cause: "", event: "", impact: "", dept: deptScope || DEPTS[0], category: "Operational Risk", process: "", owner: "", tier: 2 });
+  const emptyForm = () => ({ title: "", cause: "", event: "", impact: "", dept: deptScope || DEPTS[0], category: "Operational Risk", process: "", owner: "", tier: 2 });
+  /* A risk suggested from a policy or procedure fills the form; the user still checks and submits it. */
+  const fromSuggestion = (s, f) => ({ ...f, title: s.title, cause: s.cause, event: s.event, impact: s.impact, category: s.category, tier: s.tier, dept: deptScope || (s.dept === ORG_WIDE ? f.dept : s.dept) });
+  // Arriving from Policies & Procedures with a suggestion chosen: start with it filled in.
+  const [startWith] = useState(() => { const st = useGrc.getState(); return st.policySuggestions.find(x => x.id === st.draftSuggestionId) || null; });
+  useEffect(() => { useGrc.getState().setDraftSuggestion(null); }, []);
+  const [form, setForm] = useState(() => (startWith ? fromSuggestion(startWith, emptyForm()) : emptyForm()));
+  const [usedSuggestion, setUsedSuggestion] = useState(startWith);
   const [submitted, setSubmitted] = useState(false);
   /* — AI-assisted control & treatment composers — */
   const [addedControls, setAddedControls] = useState({});
@@ -47,8 +56,9 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   const [treatForm, setTreatForm] = useState({ risk: "", strategy: "Reduce", action: "", owner: "", target: "" });
   const submit = () => {
     if (!form.title || !form.event) return;
+    const newId = `ERM-${String(Math.max(0, ...risks.map(x => parseInt(x.id.replace(/\D/g, ""), 10) || 0)) + 1).padStart(3, "0")}`;
     addRisk({
-      id: `ERM-${String(Math.max(0, ...risks.map(x => parseInt(x.id.replace(/\D/g, ""), 10) || 0)) + 1).padStart(3, "0")}`,
+      id: newId,
       title: form.title,
       statement: `Because ${form.cause || "…"}, ${form.event} may occur, resulting in ${form.impact || "…"}.`,
       dept: form.dept, process: form.process || "—", category: form.category,
@@ -56,8 +66,14 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       L: 3, I: 3, ctrl: 5, lifecycle: "Submitted", treatment: "—", kri: "—", tier: form.tier, sharedWith: form.tier === 1 ? ["All"] : [],
       links: { incidents: 0, bia: null, assets: 0, assetIds: [], infosec: [] }, review: "—",
     });
+    if (usedSuggestion) {
+      const st = useGrc.getState();
+      st.setSuggestionStatus(usedSuggestion.id, "added", newId);
+      st.log({ action: "accepted", object: newId, module: "Enterprise Risk", category: "Record created", dept: form.dept, detail: `Risk raised from a suggestion on "${st.policies.find(d => d.id === usedSuggestion.docId)?.title || "a policy document"}"` });
+      setUsedSuggestion(null);
+    }
     setSubmitted(true);
-    setForm({ title: "", cause: "", event: "", impact: "", dept: deptScope || DEPTS[0], category: "Operational Risk", process: "", owner: "", tier: 2 });
+    setForm(emptyForm());
   };
 
   /* — assessment session state: one demo session in voting stage — */
@@ -87,15 +103,15 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   const rmPhases = [
     { phase: "Plan", label: "Identify", d: "Capture risks in plain cause → event → impact language, tag owner, category and process.", color: "#2dd4bf", tab: "Identify a Risk", badge: `${enriched.length} on register`, badgeColor: "#2dd4bf" },
     { phase: "Do", label: "Assess & Control", d: "SMEs vote likelihood × impact; capture controls; reassess to a residual class.", color: "#3b82c4", tab: "Assessment Workshop", badge: noCtrl.length ? `${noCtrl.length} need controls` : "controls captured", badgeColor: noCtrl.length ? "#fb923c" : "#34d399" },
-    { phase: "Check", label: "Monitor", d: "Track KRIs and the live register; breaches and trend shifts trigger escalation.", color: "#fbbf24", tab: "KRI Monitoring", badge: `${scopedKris.filter(k => k.status === "Red").length} KRI red`, badgeColor: "#b02a26" },
-    { phase: "Act", label: "Treat", d: "Mandatory treatment for Active Management & Continuous Review; plans become corrective actions.", color: "#fb923c", tab: "Treatment", badge: `${am2.length} mandatory`, badgeColor: am2.length ? "#b02a26" : "#34d399" },
+    { phase: "Check", label: "Monitor", d: "Track KRIs and the live register; breaches and trend shifts trigger escalation.", color: "#fbbf24", tab: "KRI Monitoring", badge: `${scopedKris.filter(k => k.status === "Red").length} KRI red`, badgeColor: "#f87171" },
+    { phase: "Act", label: "Treat", d: "Mandatory treatment for Active Management & Continuous Review; plans become corrective actions.", color: "#fb923c", tab: "Treatment", badge: `${am2.length} mandatory`, badgeColor: am2.length ? "#f87171" : "#34d399" },
   ];
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Shield} title={deptScope ? `Enterprise Risk — ${deptScope}` : "Enterprise Risk Management"}
-      sub="ISO 31000 as a continual cycle. Hover a wedge of the cycle to peel it open and see its stages; click a stage to enter it. The register is the outcome of the journey, not the starting point."
-      wedges={RM_WEDGES()} onPick={setTab} viz="hud"
-      stats={[{ label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} Tier 1`, tone: "#2dd4bf" }, { label: "Active Management", value: am2.length, tone: am2.length ? "#b02a26" : "#0f172a" }, { label: "Needing controls", value: noCtrl.length, tone: noCtrl.length ? "#fb923c" : "#0f172a" }, { label: "KRI breaches", value: scopedKris.filter(k => k.status === "Red").length, tone: "#b02a26" }]} />;
+      sub="Risk management as a continual cycle (ISO 31000). Follow the numbered steps, or jump straight to the one you need."
+      wedges={RM_WEDGES()} onPick={setTab} navigate={navigate}
+      stats={[{ label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} Tier 1`, tone: "#2dd4bf" }, { label: "Active Management", value: am2.length, tone: am2.length ? "#f87171" : "#94a3b8" }, { label: "Needing controls", value: noCtrl.length, tone: noCtrl.length ? "#fb923c" : "#94a3b8" }, { label: "KRI breaches", value: scopedKris.filter(k => k.status === "Red").length, tone: "#f87171" }]} />;
   }
 
   return (
@@ -149,17 +165,17 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               <div className="space-y-2">
                 {pendingAssessment.length > 0 && (
                   <button onClick={() => setTab("Assessment Workshop")} className="w-full text-left rounded-xl border border-amber-700 bg-amber-900 px-3 py-2.5 hover:border-amber-400 transition-colors">
-                    <div className="text-sm font-medium text-amber-900">{pendingAssessment.length} risk(s) awaiting assessment</div>
+                    <div className="text-sm font-medium text-amber-100">{pendingAssessment.length} risk(s) awaiting assessment</div>
                     <div className="text-xs text-amber-300 mt-0.5">Initiate a voting workshop → step 2</div>
                   </button>
                 )}
                 <button onClick={() => setTab("Treatment")} className="w-full text-left rounded-xl border border-orange-700 bg-orange-900 px-3 py-2.5 hover:border-orange-400 transition-colors">
-                  <div className="text-sm font-medium text-orange-900">{byRes[2].n + byRes[3].n} residual exposures need a treatment decision</div>
+                  <div className="text-sm font-medium text-orange-100">{byRes[2].n + byRes[3].n} residual exposures need a treatment decision</div>
                   <div className="text-xs text-orange-300 mt-0.5">Reduce, accept, transfer or avoid → step 4</div>
                 </button>
                 {scopedKris.filter(k => k.status === "Red").length > 0 && (
                   <button onClick={() => setTab("KRI Monitoring")} className="w-full text-left rounded-xl border border-rose-700 bg-rose-900 px-3 py-2.5 hover:border-rose-400 transition-colors">
-                    <div className="text-sm font-medium text-rose-900">{scopedKris.filter(k => k.status === "Red").length} KRI(s) in breach</div>
+                    <div className="text-sm font-medium text-rose-100">{scopedKris.filter(k => k.status === "Red").length} KRI(s) in breach</div>
                     <div className="text-xs text-rose-300 mt-0.5">Escalation fired, mitigation required → step 5</div>
                   </button>
                 )}
@@ -176,10 +192,18 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       {/* ═══ STEP 1 — IDENTIFY: form on top, then workflow, then what you've submitted ═══ */}
       {tab === "Identify a Risk" && (
         <div className="space-y-4">
+          <PolicyRiskSuggestions dept={form.dept} lockedDept={!!deptScope} activeId={usedSuggestion?.id} navigate={navigate}
+            onUse={(s) => { setForm(f => fromSuggestion(s, f)); setUsedSuggestion(s); setSubmitted(false); }} />
           <Card className="p-6">
             <div className="flex items-center gap-2 mb-1"><span className="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-semibold flex items-center justify-center">1</span><span className="font-semibold text-slate-100">Capture the risk</span></div>
             <p className="text-sm text-slate-500 mb-5">Write it as cause → event → impact. The assistant can draft this for you. Nothing reaches the register without approval.</p>
             <div className="space-y-4">
+              {usedSuggestion && (
+                <div className="rounded-xl border border-violet-400/30 bg-violet-500/[0.07] px-3 py-2.5 text-sm text-violet-100 flex flex-wrap items-center gap-2">
+                  <Sparkles size={14} /> Filled in from a suggestion on your policies and procedures. Check the wording, complete the rest, then submit.
+                  <button onClick={() => { setUsedSuggestion(null); setForm(emptyForm()); }} className="ml-auto text-xs text-violet-200 underline underline-offset-2 hover:text-white">Clear and start blank</button>
+                </div>
+              )}
               <div>
                 <label className="text-xs font-medium text-slate-500">Risk title</label>
                 <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400" placeholder="e.g. Loss of key supplier for exam logistics" />
@@ -198,7 +222,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                   <select value={form.dept} disabled={!!deptScope} onChange={e => setForm(f => ({ ...f, dept: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800 disabled:bg-slate-700 disabled:text-slate-500">{(deptScope ? [deptScope] : DEPTS).map(d => <option key={d}>{d}</option>)}</select></div>
                 <div><label className="text-xs font-medium text-slate-500">Category</label>
                   <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">
-                    {["Strategic Risk", "Operational Risk", "Financial Risk", "Compliance Risk", "Reputational Risk", "Business Continuity Risk", "Information Security Risk", "Third-Party Risk", "Technology Risk", "Health & Safety Risk", "Legal Risk"].map(c => <option key={c}>{c}</option>)}
+                    {RISK_CATEGORIES.map(c => <option key={c}>{c}</option>)}
                   </select></div>
                 <div><label className="text-xs font-medium text-slate-500">Process / service</label>
                   <input value={form.process} onChange={e => setForm(f => ({ ...f, process: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>

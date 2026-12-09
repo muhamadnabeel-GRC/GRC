@@ -33,11 +33,11 @@ export const NCCA = ({ deptScope, risks }) => {
 
   return (
     <div>
-      <SectionTitle icon={Wrench} title="Corrective Actions (NCCA)" sub="One tracker for every finding source — audit, RCA, BCP tests, KRI breaches, control failures, compliance gaps. Update findings, owners, due dates and status; closure needs evidence and independent validation." />
+      <SectionTitle icon={Wrench} title="Corrective Actions" sub="Non-conformities and corrective actions (NCCA). One tracker for every finding source — audit, RCA, BCP tests, KRI breaches, control failures, compliance gaps. Update findings, owners, due dates and status; closure needs evidence and independent validation." />
       <div className="flex items-center justify-between mb-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1 mr-4">
           <Stat label="Open actions" value={acts.filter(a => a.status !== "Closed").length} />
-          <Stat label="Overdue" value={acts.filter(a => a.status === "Overdue").length} tone="#b02a26" />
+          <Stat label="Overdue" value={acts.filter(a => a.status === "Overdue").length} tone="#f87171" />
           <Stat label="Critical priority" value={acts.filter(a => a.priority === "Critical").length} tone="#fb923c" />
           <Stat label="Pending validation" value={acts.filter(a => a.status === "Pending Validation").length} tone="#22d3ee" />
         </div>

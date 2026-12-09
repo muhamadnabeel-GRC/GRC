@@ -11,7 +11,9 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { ACTIONS } from "@/data/actions";
 import { ASSETS, INFOSEC_RISKS } from "@/data/assets";
 import { ACTIVITY } from "@/data/constants";
-import type { ActivityEntry, Asset, CorrectiveAction, InfosecRisk, RatingOverride, Risk, Role } from "@/types/domain";
+import { POLICY_DOCS, POLICY_SUGGESTIONS } from "@/data/policies";
+import type { PolicyReviewResult } from "@/lib/policyReview";
+import type { ActivityEntry, Asset, CorrectiveAction, InfosecRisk, PolicyDoc, PolicyReviewEngine, PolicyRiskSuggestion, RatingOverride, Risk, Role, SuggestionStatus } from "@/types/domain";
 
 export interface CurrentUser {
   name: string;
@@ -50,6 +52,12 @@ interface GrcState {
   overrides: RatingOverride[];
   actions: CorrectiveAction[];
   activity: ActivityEntry[];
+  /** Policies and procedures added for review. */
+  policies: PolicyDoc[];
+  /** Risks proposed from those documents; offered on Identify a Risk per department. */
+  policySuggestions: PolicyRiskSuggestion[];
+  /** Suggestion the user chose to turn into a risk (carried into the Identify a Risk form; not saved). */
+  draftSuggestionId: string | null;
 
   setUser: (u: CurrentUser) => void;
   /** Append to the audit trail. Entries are never edited or removed. */
@@ -62,10 +70,21 @@ interface GrcState {
   recordOverride: (o: Omit<RatingOverride, "id" | "ts" | "actor" | "role">) => RatingOverride;
   addAction: (a: CorrectiveAction) => void;
   setActions: (fn: (rows: CorrectiveAction[]) => CorrectiveAction[]) => void;
+  addPolicy: (d: PolicyDoc) => void;
+  removePolicy: (id: string) => void;
+  /** Store a review and replace the document's untouched suggestions with the new ones. */
+  setPolicyReview: (docId: string, engine: PolicyReviewEngine, result: PolicyReviewResult) => void;
+  setSuggestionStatus: (id: string, status: SuggestionStatus, riskId?: string) => void;
+  setDraftSuggestion: (id: string | null) => void;
   resetDemo: () => void;
 }
 
-const initial = () => ({ assets: ASSETS, ismsRisks: INFOSEC_RISKS, addedRisks: [] as Risk[], overrides: [] as RatingOverride[], actions: ACTIONS, activity: ACTIVITY });
+const initial = () => ({
+  assets: ASSETS, ismsRisks: INFOSEC_RISKS, addedRisks: [] as Risk[], overrides: [] as RatingOverride[], actions: ACTIONS, activity: ACTIVITY,
+  policies: POLICY_DOCS, policySuggestions: POLICY_SUGGESTIONS, draftSuggestionId: null as string | null,
+});
+
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 export const useGrc = create<GrcState>()(
   persist(
@@ -92,12 +111,33 @@ export const useGrc = create<GrcState>()(
       },
       addAction: (a) => set((s) => ({ actions: [a, ...s.actions] })),
       setActions: (fn) => set((s) => ({ actions: fn(s.actions) })),
+      addPolicy: (d) => set((s) => ({ policies: [d, ...s.policies] })),
+      // Suggestions already turned into risks stay as a record; the rest go with the document.
+      removePolicy: (id) => set((s) => ({ policies: s.policies.filter((d) => d.id !== id), policySuggestions: s.policySuggestions.filter((x) => x.docId !== id || x.status === "added") })),
+      setPolicyReview: (docId, engine, result) =>
+        set((s) => {
+          const decided = s.policySuggestions.filter((x) => x.docId === docId && x.status !== "new");
+          const seen = new Set(decided.map((x) => norm(x.title)));
+          const fresh: PolicyRiskSuggestion[] = [];
+          for (const r of result.risks) {
+            const key = norm(r.title);
+            if (!key || seen.has(key)) continue; // don't re-offer what was already added or dismissed
+            seen.add(key);
+            fresh.push({ ...r, id: uid("SUG"), docId, status: "new" });
+          }
+          return {
+            policies: s.policies.map((d) => (d.id === docId ? { ...d, review: { at: nowIso(), engine, summary: result.summary, gaps: result.gaps } } : d)),
+            policySuggestions: [...s.policySuggestions.filter((x) => x.docId !== docId || x.status !== "new"), ...fresh],
+          };
+        }),
+      setSuggestionStatus: (id, status, riskId) => set((s) => ({ policySuggestions: s.policySuggestions.map((x) => (x.id === id ? { ...x, status, riskId: status === "added" ? riskId : undefined } : x)) })),
+      setDraftSuggestion: (draftSuggestionId) => set({ draftSuggestionId }),
       resetDemo: () => set(initial()),
     }),
     {
       name: "keystone-grc-v1",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, addedRisks: s.addedRisks, overrides: s.overrides, actions: s.actions, activity: s.activity }),
+      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, addedRisks: s.addedRisks, overrides: s.overrides, actions: s.actions, activity: s.activity, policies: s.policies, policySuggestions: s.policySuggestions }),
       // Rehydrated from App after mount, so server and first client render match.
       skipHydration: true,
     },

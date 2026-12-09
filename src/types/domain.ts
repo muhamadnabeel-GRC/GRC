@@ -18,6 +18,7 @@ export type ModuleName =
   | "Business Continuity"
   | "Information Security"
   | "Relationship Graph"
+  | "Policies & Procedures"
   | "Compliance Mapping"
   | "Incidents & Issues"
   | "Corrective Actions"
@@ -447,4 +448,57 @@ export interface RatingOverride {
   actor: string;
   role: string;
   ts: string;
+}
+
+/* ─────────────────────────── Policies & procedures ─────────────────────────── */
+
+export type PolicyDocType = "Policy" | "Procedure";
+/** "ai" = read by the AI service · "basic" = keyword scan (AI not connected) · "sample" = illustrative demo data. */
+export type PolicyReviewEngine = "ai" | "basic" | "sample";
+
+export interface PolicyReviewInfo {
+  at: string;
+  engine: PolicyReviewEngine;
+  summary: string;
+  /** Weaknesses in the document itself. */
+  gaps: string[];
+}
+
+export interface PolicyDoc {
+  id: string;
+  title: string;
+  type: PolicyDocType;
+  /** Owning department, or "Organization-wide". */
+  dept: string;
+  owner: string;
+  version: string;
+  reviewDate: string;
+  fileName?: string;
+  /** Document text (capped) so it can be reviewed again. */
+  text: string;
+  /** Length of the original text, before capping. */
+  chars: number;
+  added: string;
+  review?: PolicyReviewInfo;
+}
+
+export type SuggestionStatus = "new" | "added" | "dismissed";
+
+/** A risk proposed from a policy or procedure, waiting for someone to accept or dismiss it. */
+export interface PolicyRiskSuggestion {
+  id: string;
+  docId: string;
+  /** Department it is offered to on Identify a Risk, or "Organization-wide". */
+  dept: string;
+  title: string;
+  cause: string;
+  event: string;
+  impact: string;
+  category: string;
+  tier: RiskTier;
+  source: string;
+  why: string;
+  status: SuggestionStatus;
+  /** The register entry created from it, once added. */
+  riskId?: string;
 }

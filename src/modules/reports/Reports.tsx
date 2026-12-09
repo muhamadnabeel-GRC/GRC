@@ -32,7 +32,7 @@ export const Reports = ({ risks, navigate }) => {
   const genNarrative = async () => {
     setBusy(true); setNarrative("");
     const prompt = `You are a Chief Risk Officer writing the executive summary for a board risk & resilience committee pack. Write 3 short paragraphs (max ~140 words total), measured and professional, no markdown headings. Cover: overall posture, the most pressing exposures and what is being done, and assurance/forward look. Use these figures: Risk management score ${rmScore}%, ${am.length} risks under Active Management, ${cr.length} under Continuous Review; compliance average ${compAvg}% (ISO 31000 ${STANDARDS[0].score}%, ISO 22301 ${STANDARDS[1].score}%, ISO 27001 ${STANDARDS[2].score}%); ${critProc.length} time-critical processes, BCM readiness 71%; ${overdue.length} overdue corrective actions; top risk: ${top[0].id} ${top[0].title} (${top[0].rating}). Refer to the organization generically as "the organization".`;
-    try { setNarrative(await callAI(prompt, 500)); } catch { setNarrative("Could not generate the narrative — the AI service was unreachable. The figures in the pack remain accurate; you can write the summary manually."); }
+    try { setNarrative(await callAI(prompt, 500)); } catch (e) { setNarrative(`Could not generate the narrative — ${e?.code === "not_configured" ? "the AI service is not connected yet" : "the AI service was unreachable"}. The figures in the pack remain accurate; you can write the summary manually.`); }
     setBusy(false);
   };
 

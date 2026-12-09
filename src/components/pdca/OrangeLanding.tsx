@@ -1,20 +1,59 @@
-// @ts-nocheck
-import { PdcaHud } from "@/components/pdca/PdcaHud";
-import { PdcaOrange3D } from "@/components/pdca/PdcaOrange3D";
+"use client";
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { PdcaCycle } from "@/components/pdca/PdcaCycle";
+import type { PdcaPhase, PdcaStage } from "@/components/pdca/wedges";
 import { ScoreTile } from "@/components/ui/ScoreTile";
 
-export const OrangeLanding = ({ title, sub, icon: Icon, wedges, onPick, stats, viz }) => (
-  <div className="rounded-3xl p-6 md:p-8" style={{ background: "linear-gradient(160deg,#0e2a2f 0%,#08161b 62%,#0a2024 100%)", border: "1px solid rgba(255,255,255,.07)", boxShadow: "0 20px 60px rgba(2,6,23,.4)" }}>
-    <style>{`@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');@keyframes o3pop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}`}</style>
-    <div className="flex items-center gap-3 mb-1">
-      <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(45,212,191,.14)", boxShadow: "0 0 18px rgba(45,212,191,.25)" }}>{Icon && <Icon size={19} className="text-teal-300" />}</div>
-      <div><h2 className="text-lg font-semibold text-white leading-tight">{title}</h2><p className="text-sm text-slate-400 max-w-2xl">{sub}</p></div>
+interface LandingStat {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  tone?: string;
+}
+
+interface OrangeLandingProps {
+  title: string;
+  sub: string;
+  icon?: LucideIcon;
+  wedges: PdcaPhase[];
+  /** Open a tab in this module. */
+  onPick: (tab: string) => void;
+  /** Jump to another module (used by stages that live elsewhere, e.g. Corrective Actions). */
+  navigate?: (to: { module: string; tab?: string }) => void;
+  stats?: LandingStat[];
+  /** Kept for callers; there is a single cycle design now. */
+  viz?: string;
+}
+
+/** Module landing page: headline numbers, then the module's journey as a PDCA cycle. */
+export const OrangeLanding = ({ title, sub, icon: Icon, wedges, onPick, navigate, stats }: OrangeLandingProps) => {
+  const pick = (s: PdcaStage) => {
+    if (s.module && navigate) navigate({ module: s.module, tab: s.tab });
+    else if (s.tab) onPick(s.tab);
+  };
+  const mx = stats ? Math.max(...stats.map((s) => Number(s.value) || 0), 1) : 1;
+  return (
+    <div className="rounded-3xl p-6 md:p-8" style={{ background: "linear-gradient(160deg,#0e2a2f 0%,#08161b 62%,#0a2024 100%)", border: "1px solid rgba(255,255,255,.07)", boxShadow: "0 20px 60px rgba(2,6,23,.4)" }}>
+      <div className="flex items-center gap-3 mb-1">
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(45,212,191,.14)", boxShadow: "0 0 18px rgba(45,212,191,.25)" }}>
+          {Icon && <Icon size={19} className="text-teal-300" />}
+        </div>
+        <div>
+          <h2 className="text-lg font-semibold text-white leading-tight">{title}</h2>
+          <p className="text-sm text-slate-400 max-w-2xl">{sub}</p>
+        </div>
+      </div>
+      {stats && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-5">
+          {stats.map((s, i) => (
+            <ScoreTile key={s.label} label={s.label} value={s.value} sub={s.sub} tone={s.tone || "#2dd4bf"} pct={((Number(s.value) || 0) / mx) * 100} delay={i * 90} />
+          ))}
+        </div>
+      )}
+      <div className="rounded-2xl md:p-2" style={{ background: "radial-gradient(520px 420px at 50% 50%, rgba(45,212,191,.08), transparent 70%)" }}>
+        <PdcaCycle phases={wedges} onPick={pick} />
+      </div>
     </div>
-    {stats && (() => { const mx = Math.max(...stats.map(s => Number(s.value) || 0), 1); return (
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-5">{stats.map((s, i) => <ScoreTile key={s.label} label={s.label} value={s.value} sub={s.sub} tone={s.tone || "#2dd4bf"} pct={(Number(s.value) || 0) / mx * 100} delay={i * 90} />)}</div>
-    ); })()}
-    <div className="flex justify-center">
-      <div className="rounded-2xl p-4 overflow-visible w-full max-w-2xl" style={{ background: "radial-gradient(460px 460px at 50% 46%, rgba(45,212,191,.10), transparent 70%)" }}>{viz === "hud" ? <PdcaHud wedges={wedges} onPick={onPick} /> : <PdcaOrange3D wedges={wedges} onPick={onPick} />}</div>
-    </div>
-  </div>
-);
+  );
+};

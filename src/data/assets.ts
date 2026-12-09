@@ -18,9 +18,9 @@ export const INFOSEC_RISKS: InfosecRisk[] = [
 
 export const SOA: SoaControl[] = [
   { clause: "A.5.16", name: "Identity management", status: "Partially Applicable", impl: "In Progress", owner: "Omar Velasquez", risks: ["IS-02"], evidence: "Pending" },
-  { clause: "A.5.19", name: "Supplier relationships security", status: "Applicable", impl: "Implemented", owner: "Jin Park", risks: ["IS-04"], evidence: "Current" },
+  { clause: "A.5.19", name: "Information security in supplier relationships", status: "Applicable", impl: "Implemented", owner: "Jin Park", risks: ["IS-04"], evidence: "Current" },
   { clause: "A.8.5", name: "Secure authentication", status: "Applicable", impl: "In Progress", owner: "Omar Velasquez", risks: ["IS-02"], evidence: "Pending" },
   { clause: "A.8.7", name: "Protection against malware", status: "Applicable", impl: "Implemented", owner: "Jin Park", risks: ["IS-01"], evidence: "Current" },
-  { clause: "A.8.8", name: "Technical vulnerability management", status: "Applicable", impl: "Partially", owner: "Jin Park", risks: ["IS-01"], evidence: "Expired" },
+  { clause: "A.8.8", name: "Management of technical vulnerabilities", status: "Applicable", impl: "Partially", owner: "Jin Park", risks: ["IS-01"], evidence: "Expired" },
   { clause: "A.8.13", name: "Information backup", status: "Applicable", impl: "Implemented", owner: "Jin Park", risks: ["IS-01"], evidence: "Current" },
 ];

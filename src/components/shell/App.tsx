@@ -30,6 +30,7 @@ import { InfoSec } from "@/modules/isms/InfoSec";
 import { Learning } from "@/modules/learning/Learning";
 import { MyWork } from "@/modules/mywork/MyWork";
 import { NCCA } from "@/modules/ncca/NCCA";
+import { Policies } from "@/modules/policies/Policies";
 import { Reports } from "@/modules/reports/Reports";
 
 export default function App() {
@@ -166,9 +167,10 @@ export default function App() {
           {module === "Learning & Development" && <Learning navigate={navigate} />}
           {module === "Activity Log" && <ActivityLog deptScope={deptScope} />}
           {module === "Relationship Graph" && <RelationshipGraph risks={risks} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} />}
-          {module === "Enterprise Risk" && <ERM risks={risks} openAsset={setSelAsset} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
+          {module === "Enterprise Risk" && <ERM navigate={navigate} risks={risks} openAsset={setSelAsset} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
           {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} />}
-          {module === "Information Security" && <InfoSec tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} />}
+          {module === "Information Security" && <InfoSec navigate={navigate} tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} />}
+          {module === "Policies & Procedures" && <Policies risks={risks} deptScope={deptScope} navigate={navigate} openRisk={setSelRisk} />}
           {module === "Compliance Mapping" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Compliance mapping is managed centrally</div><p className="text-sm text-slate-500 mt-1.5">Clause-level mapping and evidence approval sit with the GRC Owner, CISO and BCM Specialist. Your department contributes through assigned corrective actions and evidence requests, which appear in your Corrective Actions module.</p></Card> : <Compliance />)}
           {module === "Incidents & Issues" && <Incidents navigate={navigate} deptScope={deptScope} />}
           {module === "Corrective Actions" && <NCCA deptScope={deptScope} risks={risks} />}

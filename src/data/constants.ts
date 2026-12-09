@@ -1,29 +1,29 @@
 import type { ActivityEntry, LearnGuide, ModuleDef, NavTarget, Role, Standard } from "@/types/domain";
 import type { LucideIcon } from "lucide-react";
-import { Activity, AlertTriangle, BarChart3, BookOpen, FileText, GitBranch, GraduationCap, ListChecks, Lock, Network, Settings, Shield, Target, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, BookOpen, FileText, GitBranch, GraduationCap, ListChecks, Lock, Network, ScrollText, Settings, Shield, Target, Wrench } from "lucide-react";
 
 export const STANDARDS: Standard[] = [
-  { id: "iso31000", name: "ISO 31000", scope: "Enterprise Risk Management", score: 78, clauses: [
+  { id: "iso31000", name: "ISO 31000:2018", scope: "Enterprise Risk Management", score: 78, clauses: [
     { ref: "5.4.2", req: "Articulating risk management commitment", linked: "ERM Policy · Governance module", role: "GRC Owner", status: "Compliant", evidence: "Current", next: "2026-12-01" },
-    { ref: "6.3.2", req: "Defining risk criteria", linked: "ERM Settings · scoring methodology", role: "GRC Owner", status: "Compliant", evidence: "Current", next: "2026-12-01" },
+    { ref: "6.3.4", req: "Defining risk criteria", linked: "ERM Settings · scoring methodology", role: "GRC Owner", status: "Compliant", evidence: "Current", next: "2026-12-01" },
     { ref: "6.4", req: "Risk assessment (identification, analysis, evaluation)", linked: "ERM · Assessment workflow", role: "GRC Owner", status: "Compliant", evidence: "Current", next: "2026-09-01" },
     { ref: "6.5", req: "Risk treatment", linked: "ERM · Treatment plans", role: "Dept Heads", status: "Partial", evidence: "Pending", next: "2026-07-15" },
     { ref: "6.6", req: "Monitoring and review", linked: "KRI Monitoring · review cycles", role: "GRC Owner", status: "Partial", evidence: "Pending", next: "2026-07-01" },
   ]},
-  { id: "iso22301", name: "ISO 22301", scope: "Business Continuity", score: 71, clauses: [
+  { id: "iso22301", name: "ISO 22301:2019", scope: "Business Continuity", score: 71, clauses: [
     { ref: "8.2.2", req: "Business impact analysis", linked: "BCM · BIA module", role: "BCM Specialist", status: "Compliant", evidence: "Current", next: "2026-10-01" },
     { ref: "8.2.3", req: "Risk assessment (continuity)", linked: "BCM ↔ ERM integration", role: "BCM Specialist", status: "Compliant", evidence: "Current", next: "2026-10-01" },
     { ref: "8.3", req: "Business continuity strategies and solutions", linked: "BCM · Recovery strategies", role: "BCM Specialist", status: "Partial", evidence: "Pending", next: "2026-08-01" },
     { ref: "8.4.4", req: "Business continuity plans", linked: "BCM · BCP module", role: "Dept Heads", status: "Partial", evidence: "Pending", next: "2026-08-01" },
     { ref: "8.5", req: "Exercise programme", linked: "BCM · Testing & exercises", role: "BCM Specialist", status: "Gap", evidence: "Missing", next: "2026-06-20" },
   ]},
-  { id: "iso27001", name: "ISO 27001", scope: "Information Security", score: 66, clauses: [
+  { id: "iso27001", name: "ISO/IEC 27001:2022", scope: "Information Security", score: 66, clauses: [
     { ref: "6.1.2", req: "Information security risk assessment", linked: "InfoSec · Risk assessment", role: "CISO", status: "Compliant", evidence: "Current", next: "2026-09-01" },
     { ref: "6.1.3", req: "Risk treatment & Statement of Applicability", linked: "InfoSec · SoA", role: "CISO", status: "Partial", evidence: "Pending", next: "2026-07-01" },
     { ref: "8.1", req: "Operational planning and control", linked: "InfoSec controls library", role: "CISO", status: "Partial", evidence: "Pending", next: "2026-08-15" },
-    { ref: "A.8.8", req: "Technical vulnerability management", linked: "IS-01 treatment plan", role: "IT Champion", status: "Gap", evidence: "Expired", next: "2026-06-25" },
+    { ref: "A.8.8", req: "Management of technical vulnerabilities", linked: "IS-01 treatment plan", role: "IT Champion", status: "Gap", evidence: "Expired", next: "2026-06-25" },
   ]},
-  { id: "ncema", name: "NCEMA 7000", scope: "National BCM Standard", score: 74, clauses: [
+  { id: "ncema", name: "NCEMA 7000:2021", scope: "National BCM Standard", score: 74, clauses: [
     { ref: "6.2", req: "BCM programme management", linked: "BCM annual plan", role: "BCM Specialist", status: "Compliant", evidence: "Current", next: "2026-11-01" },
     { ref: "7.4", req: "Communication during disruption", linked: "BCP · Communication flows", role: "BCM Specialist", status: "Partial", evidence: "Pending", next: "2026-08-01" },
   ]},
@@ -53,7 +53,7 @@ export const ERM_STEPS: { n: number; label: string; tab: string; d: string }[] =
 
 /* ════════════════════ LANDING HUB ════════════════════ */
 export const LEARN: Record<string, LearnGuide> = {
-  bia: { title: "Business Impact Analysis", steps: ["Identify each process and its business-as-usual profile", "Rate impact (1 Low – 3 High) across the 6 categories over time (2h → 1wk)", "Derive MTPD, then set RTO inside it; the system assigns Platinum/Gold/Silver/Bronze", "Capture IT and resource dependencies with their own recovery requirements", "Log any continuity risks — they auto-link to the enterprise register"], go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
+  bia: { title: "Business Impact Analysis", steps: ["Identify each process and its business-as-usual profile", "Rate impact (1 Low – 3 High) across the 5 impact categories over time (2h → 1wk)", "Derive MTPD, then set RTO inside it; the system assigns Platinum/Gold/Silver/Bronze", "Capture IT and resource dependencies with their own recovery requirements", "Log any continuity risks — they auto-link to the enterprise register"], go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
   risk: { title: "Enterprise Risk (ISO 31000)", steps: ["Identify the risk as cause → event → impact", "Assess likelihood and impact with an SME voting workshop", "Capture controls and rate adequacy (1–10) to derive residual class", "Treat where residual is Continuous Review or Active Management", "Monitor with KRIs and scheduled reviews"], go: { module: "Enterprise Risk", tab: "Overview" } },
   bcp: { title: "Business Continuity Plans", steps: ["Start from an approved BIA and its critical processes", "Define recovery strategies for people, premise, technology, vendors", "Document step-by-step recovery actions with owners and timings", "Validate cumulative recovery time against the RTO", "Test through exercises; feed gaps to corrective actions"], go: { module: "Business Continuity", tab: "Business Continuity Plans" } },
   infosec: { title: "Information Security (ISO 27001)", steps: ["Inventory assets and rate Confidentiality, Integrity, Availability", "Assess risk as asset × threat × vulnerability × CIA", "Map Annex A controls and maintain the Statement of Applicability", "Treat residual risk and track evidence", "Roll asset-level risk up into the enterprise register"], go: { module: "Information Security", tab: "Asset Inventory" } },
@@ -84,6 +84,7 @@ export const MODULES: ModuleDef[] = [
   { name: "Business Continuity", icon: Activity },
   { name: "Information Security", icon: Lock },
   { name: "Relationship Graph", icon: GitBranch },
+  { name: "Policies & Procedures", icon: ScrollText },
   { name: "Compliance Mapping", icon: BookOpen },
   { name: "Incidents & Issues", icon: AlertTriangle },
   { name: "Corrective Actions", icon: Wrench },
@@ -101,7 +102,7 @@ export const ACTIVITY: ActivityEntry[] = [
   { ts: "2026-06-13T17:30", actor: "System", role: "KRI engine", dept: "Quality Assurance", action: "breached", object: "ERM-002", module: "Enterprise Risk", category: "Alert", detail: "Complaint SLA KRI crossed amber threshold — escalation fired" },
   { ts: "2026-06-13T15:05", actor: "Jin Park", role: "IT BCM Champion", dept: "Information Technology", action: "submitted", object: "CA-029", module: "Corrective Actions", category: "Submission", detail: "Middleware patching evidence submitted for review" },
   { ts: "2026-06-13T11:22", actor: "Sara Lin", role: "Finance Champion", dept: "Finance", action: "created", object: "BIA-FIN-01", module: "Business Continuity", category: "Record created", detail: "Initiated Payroll Business Impact Analysis (draft)" },
-  { ts: "2026-06-12T16:40", actor: "Lena Kovac", role: "BCM Specialist", dept: "GRC", action: "assessed", object: "ERM-007", module: "Enterprise Risk", category: "Assessment", detail: "Consolidated workshop rating — inherent Extreme, residual Active Management" },
+  { ts: "2026-06-12T16:40", actor: "Lena Kovac", role: "BCM Specialist", dept: "GRC", action: "assessed", object: "ERM-007", module: "Enterprise Risk", category: "Assessment", detail: "Consolidated workshop rating — inherent Significant, residual Active Management" },
   { ts: "2026-06-12T14:18", actor: "Khalid Rahman", role: "Head of Operations", dept: "Operations", action: "accepted", object: "ERM-008", module: "Enterprise Risk", category: "Approval", detail: "Documented risk acceptance with interim workload controls" },
   { ts: "2026-06-12T10:03", actor: "Amira Hassan", role: "GRC Director", dept: "GRC", action: "added", object: "ERM-010", module: "Enterprise Risk", category: "Record created", detail: "Added DR failover risk to enterprise register from BIA-IT-01" },
   { ts: "2026-06-11T16:55", actor: "Omar Velasquez", role: "CISO", dept: "Information Technology", action: "logged", object: "INC-014", module: "Incidents & Issues", category: "Record created", detail: "Phishing incident logged, classified Silver, RCA opened" },
@@ -111,5 +112,5 @@ export const ACTIVITY: ActivityEntry[] = [
   { ts: "2026-06-09T15:02", actor: "Layla Ahmed", role: "Head of QA", dept: "Quality Assurance", action: "created", object: "CA-026", module: "Corrective Actions", category: "Record created", detail: "Raised corrective action for complaint-handling SLA gap" },
   { ts: "2026-06-09T11:40", actor: "Lena Kovac", role: "BCM Specialist", dept: "GRC", action: "scheduled", object: "BCP-OPS-01", module: "Business Continuity", category: "Exercise", detail: "Scheduled tabletop exercise for Customer Service Delivery" },
   { ts: "2026-05-30T16:20", actor: "Hana Yusuf", role: "Head of HC", dept: "Human Capital", action: "created", object: "BIA-HC-01", module: "Business Continuity", category: "Record created", detail: "Human Capital BIA registered (not started)" },
-  { ts: "2026-05-28T10:10", actor: "Omar Velasquez", role: "CISO", dept: "Information Technology", action: "added", object: "AST-04", module: "Information Security", category: "Record created", detail: "Registered new information asset — Identity & Access Service" },
+  { ts: "2026-05-28T10:10", actor: "Omar Velasquez", role: "CISO", dept: "Information Technology", action: "added", object: "AST-04", module: "Information Security", category: "Record created", detail: "Registered new information asset — Primary Data Centre" },
 ];

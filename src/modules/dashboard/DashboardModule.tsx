@@ -19,6 +19,7 @@ import { KRIS } from "@/data/risks";
 import { residualClass, riskVisible, rtoPriority } from "@/lib/methodology";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import { useLinkageContext } from "@/store/useLinkage";
+import { CriticalServices } from "@/modules/dashboard/CriticalServices";
 import { IntegratedRiskTab } from "@/modules/dashboard/IntegratedRiskTab";
 
 export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, deptScope }) => {
@@ -103,8 +104,8 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
           ["BCM readiness", bcmReadiness, { module: "Business Continuity", tab: "Journey" }, "BIA coverage, plan approval and test currency"],
           ["InfoSec posture", soaImpl, { module: "Information Security", tab: "Statement of Applicability" }, "Annex A controls implemented"],
         ];
-        const compSpider = STANDARDS.map(s => ({ dim: s.name.replace("ISO ", "").replace("NCEMA ", "N "), v: s.score }));
-        const finalBands = [["Extreme", "Active Management", "#f87171"], ["Significant", "Continuous Review", "#fb923c"], ["Moderate", "Periodic Monitoring", "#fbbf24"], ["Low", "No Major Concern", "#34d399"]];
+        const compSpider = STANDARDS.map(s => ({ dim: s.name.replace("ISO/IEC ", "").replace("ISO ", "").replace("NCEMA ", "N ").replace(/:\d{4}$/, ""), v: s.score }));
+        const finalBands = [["Active Management", "Active Management", "#f87171"], ["Continuous Review", "Continuous Review", "#fb923c"], ["Periodic Monitoring", "Periodic Monitoring", "#fbbf24"], ["No Major Concern", "No Major Concern", "#34d399"]];
         const finalDist = finalBands.map(([name, cls, color]) => ({ name, color, count: scoped.filter(r => r.res === cls).length }));
         const catPie = byCat.map(c => ({ name: c.name, value: c.count }));
         const CATC = ["#2dd4bf", "#3b82c4", "#fbbf24", "#fb923c", "#a16207", "#22d3ee", "#2dd4bf", "#fb923c", "#64748b", "#34d399", "#f87171"];
@@ -149,11 +150,14 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               <ScoreTile label="InfoSec Posture" value={`${soaImpl}%`} tone="#67e8f9" pct={soaImpl} delay={320} />
             </div>
 
+            {/* Critical services & systems — what the organization cannot be without */}
+            <CriticalServices ctx={linkCtx} dept={effDept} openRisk={openRisk} openAsset={openAsset} navigate={navigate} />
+
             {/* Row 2 — hero donut · compliance radar · category mix */}
             <div className="grid lg:grid-cols-12 gap-4">
               <Card className="p-5 lg:col-span-4">
                 <div className="font-semibold text-slate-100 text-sm">Risk posture</div>
-                <div className="text-xs text-slate-400 mb-1">Final rating across the register</div>
+                <div className="text-xs text-slate-400 mb-1">Residual risk across the register (after controls)</div>
                 <div className="relative" style={{ filter: "drop-shadow(0 0 10px rgba(45,212,191,.20))" }}>
                   <ResponsiveContainer width="100%" height={216}>
                     <PieChart>
@@ -268,7 +272,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             <Stat label="Tier 1 · Organizational" value={tier1.length} sub="Executive ownership · committee oversight" tone="#2dd4bf" />
             <Stat label="Tier 2 · Departmental" value={tier2.length} sub="Managed within the department or section" tone="#3b82c4" />
             <Stat label="Requiring treatment" value={am.length + cr.length} sub="Cont. Review + Active Mgmt" tone="#fb923c" />
-            <Stat label="KRI breaches" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} amber`} tone="#b02a26" />
+            <Stat label="KRI breaches" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} amber`} tone="#f87171" />
           </div>
           {(() => {
             const ratingDist = ["Extreme", "Significant", "Moderate", "Low"].map(k => ({ name: k, count: scoped.filter(r => r.rating === k).length }));

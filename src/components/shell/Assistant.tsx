@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CircleDot, Send, Sparkles, X, Zap } from "lucide-react";
 import { INTENTS } from "@/data/constants";
+import { callAI } from "@/lib/ai";
 
 export const Assistant = ({ open, setOpen, navigate, context }) => {
   const [q, setQ] = useState("");
@@ -19,27 +20,18 @@ export const Assistant = ({ open, setOpen, navigate, context }) => {
     setQ(""); setBusy(true);
     const intent = INTENTS.find(i => i.match.test(userQ));
     try {
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
-          messages: [{ role: "user", content:
+      const answer = await callAI(
 `You are the embedded assistant inside an integrated GRC platform (ERM per ISO 31000, BCM per ISO 22301, InfoSec per ISO 27001, compliance mapping, incidents, corrective actions). Methodology: Likelihood 1–5 + Impact 1–5 = inherent score 2–10 (≤5 Low, 6 Moderate, 7–8 Significant, 9–10 Extreme). Control rating 1–10 where 1–4 is Adequate and 5–10 Inadequate. Residual classes: No Major Concern, Periodic Monitoring, Continuous Review, Active Management — the last two require a treatment plan with owner, target date and approval. You may suggest, draft and explain, but never approve or modify records yourself.
 
 Current platform snapshot: ${context}
 
 User (currently on this platform) asks: "${userQ}"
 
-Reply in under 150 words, plain language, no markdown headers. If they want to draft something (risk statement, cause, consequence, control, treatment), produce a concrete draft using cause–event–impact structure. If they ask about a standard, explain it simply.` }],
-        }),
-      });
-      const data = await response.json();
-      const text = (data.content || []).map(c => c.text || "").join("\n").trim() || "I couldn't generate a response — please try again.";
+Reply in under 150 words, plain language, no markdown headers. If they want to draft something (risk statement, cause, consequence, control, treatment), produce a concrete draft using cause–event–impact structure. If they ask about a standard, explain it simply.`, 1000);
+      const text = answer || "I couldn't generate a response — please try again.";
       setMsgs(m => [...m, { role: "assistant", text, action: intent?.action, actionLabel: intent?.label }]);
     } catch (e) {
-      setMsgs(m => [...m, { role: "assistant", text: "I couldn't reach the AI service just now, but I can still route you.", action: intent?.action, actionLabel: intent?.label }]);
+      setMsgs(m => [...m, { role: "assistant", text: e?.code === "not_configured" ? "The AI service is not connected yet, so I can't answer questions — but I can still take you to the right place." : "I couldn't reach the AI service just now, but I can still route you.", action: intent?.action, actionLabel: intent?.label }]);
     }
     setBusy(false);
   };

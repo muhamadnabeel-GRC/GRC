@@ -8,7 +8,7 @@ export const Toaster = () => {
     const h = (e) => { const it = e.detail; setItems(s => [...s, it]); setTimeout(() => setItems(s => s.filter(x => x.id !== it.id)), 3600); };
     window.addEventListener("ks-toast", h); return () => window.removeEventListener("ks-toast", h);
   }, []);
-  const tone = { success: ["#34d399", CheckCircle2], info: ["#2dd4bf", CircleDot], warning: ["#fb923c", AlertTriangle], error: ["#b02a26", AlertTriangle] };
+  const tone = { success: ["#34d399", CheckCircle2], info: ["#2dd4bf", CircleDot], warning: ["#fb923c", AlertTriangle], error: ["#f87171", AlertTriangle] };
   return (
     <div className="fixed bottom-5 right-5 z-[100] space-y-2 w-80 max-w-[calc(100vw-2.5rem)]">
       {items.map(it => { const [c, Icon] = tone[it.type] || tone.success; return (

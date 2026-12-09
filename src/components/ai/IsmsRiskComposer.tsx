@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { useState } from "react";
 import { CheckCircle2, Clock, Sparkles } from "lucide-react";
-import { callAI, parseJSON } from "@/lib/ai";
+import { aiErrorText, callAI, parseJSON } from "@/lib/ai";
 
 /* ISMS risk register entry composer with AI framing (threat × vulnerability × asset → CIA) */
 export const IsmsRiskComposer = ({ assets }) => {
@@ -19,7 +19,7 @@ Draft:
 - Vulnerability: ${f.vuln || "(none)"}
 - CIA emphasis: C${f.C} I${f.I} A${f.A}
 Return ONLY JSON, no markdown, keys: "threat" (concise threat phrase), "vuln" (concise vulnerability phrase), "statement" (full polished risk statement), "annex" (the most relevant ISO 27001 Annex A control reference, e.g. "A.8.8"), "tip" (one short best-practice tip).`;
-    try { const t = await callAI(prompt); const j = parseJSON(t); if (j) setOut(j); else setErr(true); } catch { setErr(true); } setBusy(false);
+    try { const t = await callAI(prompt); const j = parseJSON(t); if (j) setOut(j); else setErr(true); } catch (e) { setErr(aiErrorText(e)); } setBusy(false);
   };
   return (
     <div>
@@ -38,7 +38,7 @@ Return ONLY JSON, no markdown, keys: "threat" (concise threat phrase), "vuln" (c
         <button onClick={run} disabled={busy || !f.asset} className="text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 rounded-lg px-3 py-1.5 transition-colors flex items-center gap-1.5">
           {busy ? <><Clock size={12} className="animate-spin" /> Thinking…</> : <><Sparkles size={12} /> Suggest best-practice framing</>}
         </button>
-        {err && <div className="text-xs text-rose-300 mt-2">Couldn't reach the AI service — please try again.</div>}
+        {err && <div className="text-xs text-rose-300 mt-2">{err === true ? "The AI gave an answer that couldn't be used — please try again." : err}</div>}
         {out && (
           <div className="mt-3 bg-violet-900 rounded-xl border border-violet-800 p-3">
             <div className="text-sm text-slate-100">{out.statement}</div>
