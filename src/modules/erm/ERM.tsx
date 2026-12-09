@@ -1,17 +1,11 @@
 // @ts-nocheck
-import { Fragment, useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { DomainChips } from "@/components/linkage/DomainChips";
+import { useEffect, useMemo, useState } from "react";
 import { InfoTip } from "@/components/ui/InfoTip";
-import { TierBadge } from "@/components/ui/TierBadge";
 import { useGrc } from "@/store/grc";
-import { RiskLinkagePanel } from "@/components/linkage/RiskLinkagePanel";
-import { riskLinkage } from "@/lib/linkage";
 import { useLinkageContext } from "@/store/useLinkage";
 import { AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock, Plus, Send, Shield, Sparkles } from "lucide-react";
 import { Bar, BarChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AiRiskFramer } from "@/components/ai/AiRiskFramer";
-import { AiTextAssist } from "@/components/ai/AiTextAssist";
 import { PolicyRiskSuggestions } from "@/components/policies/PolicyRiskSuggestions";
 import { ORG_WIDE, RISK_CATEGORIES } from "@/lib/policyReview";
 import { OrangeLanding } from "@/components/pdca/OrangeLanding";
@@ -21,49 +15,58 @@ import { Dot, Pill } from "@/components/ui/Pill";
 import { Stepper } from "@/components/ui/Stepper";
 import { TabBar } from "@/components/ui/TabBar";
 import { ERM_STEPS } from "@/data/constants";
-import { DEPTS } from "@/data/org";
-import { KRIS, RISK_CONTROLS, VOTES } from "@/data/risks";
-import { controlAdequacy, inherentRating, isSharedView, residualClass, riskVisible } from "@/lib/methodology";
+import { DEPTS, SECTIONS } from "@/data/org";
+import { KRIS, VOTES } from "@/data/risks";
+import { matrixRating, riskVisible } from "@/lib/methodology";
+import { nextRiskId, nextRiskRef, registerRows } from "@/lib/riskRegister";
+import { CATEGORY_GROUPS, categoryGroup } from "@/lib/riskTaxonomy";
+import { AssessRisk } from "./AssessRisk";
+import { ControlsPanel } from "./ControlsPanel";
+import { MethodologyPanel } from "./MethodologyPanel";
+import { RiskPortfolio } from "./RiskPortfolio";
+import { RiskRegister } from "./RiskRegister";
+import { TreatmentPanel } from "./TreatmentPanel";
+import { StepHeader } from "./parts";
 import { toast } from "@/lib/toast";
 import { LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 
 export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope, navigate }) => {
   const linkCtx = useLinkageContext(risks);
-  const [expanded, setExpanded] = useState(null);
-  const tabs = ["Journey", "Overview", "Identify a Risk", "Assessment Workshop", "Controls & Reassessment", "Treatment", "Risk Register", "KRI Monitoring", "Methodology"];
-  const [filt, setFilt] = useState({ dept: "All", res: "All", rating: "All", tier: "All", isms: false });
+  const tabs = ["Journey", "Overview", "Identify a Risk", "Assessment Workshop", "Controls & Reassessment", "Treatment", "Risk Register", "Risk Portfolio", "KRI Monitoring", "Methodology"];
+  /* Filter of the consolidated register; set from the overview, the portfolio charts and the heat map. */
+  const [regFilter, setRegFilter] = useState({});
+  /* Risk to open first when moving between the working steps. */
+  const [focus, setFocus] = useState(null);
+  const goStep = (t, id) => { setFocus(id); setTab(t); };
   const ismsRisks = useGrc(s => s.ismsRisks);
   const ismsCount = (id) => ismsRisks.filter(x => x.erm === id).length;
-  const enriched = risks.filter(r => riskVisible(r, deptScope)).map(r => ({ ...r, score: r.L + r.I, res: residualClass(r.L + r.I, r.ctrl), rating: inherentRating(r.L + r.I) }));
-  const visible = enriched.filter(r => (filt.dept === "All" || r.dept === filt.dept) && (filt.res === "All" || r.res === filt.res) && (filt.rating === "All" || r.rating === filt.rating) && (filt.tier === "All" || r.tier === filt.tier) && (!filt.isms || ismsCount(r.id) > 0)).sort((a, b) => a.tier - b.tier);
+  const allRows = useMemo(() => registerRows(risks), [risks]);
+  /* Every visible risk with its calculated register fields. `res` and `rating` are the names older panels use. */
+  const enriched = useMemo(() => allRows.filter(r => riskVisible(r, deptScope)).map(r => ({ ...r, res: r.residual, rating: r.inherent })), [allRows, deptScope]);
   const scopedKris = KRIS.filter(k => enriched.some(r => r.id === k.risk));
-  const goRegister = (patch) => { setFilt({ dept: "All", res: "All", rating: "All", tier: "All", isms: false, ...patch }); setTab("Risk Register"); };
+  const goRegister = (patch) => { setRegFilter(patch || {}); setTab("Risk Register"); };
 
   /* — identification form — */
-  const emptyForm = () => ({ title: "", cause: "", event: "", impact: "", dept: deptScope || DEPTS[0], category: "Operational Risk", process: "", owner: "", tier: 2 });
+  const emptyForm = () => ({ title: "", cause: "", event: "", impact: "", dept: deptScope || DEPTS[0], section: SECTIONS[deptScope || DEPTS[0]][0], category: "Operational - Process", process: "", owner: "", tier: 2 });
+  const deptAndSection = (dept, f) => ({ dept, section: (SECTIONS[dept] || []).includes(f.section) ? f.section : (SECTIONS[dept] || ["General"])[0] });
   /* A risk suggested from a policy or procedure fills the form; the user still checks and submits it. */
-  const fromSuggestion = (s, f) => ({ ...f, title: s.title, cause: s.cause, event: s.event, impact: s.impact, category: s.category, tier: s.tier, dept: deptScope || (s.dept === ORG_WIDE ? f.dept : s.dept) });
+  const fromSuggestion = (s, f) => ({ ...f, title: s.title, cause: s.cause, event: s.event, impact: s.impact, category: s.category, tier: s.tier, ...deptAndSection(deptScope || (s.dept === ORG_WIDE ? f.dept : s.dept), f) });
   // Arriving from Policies & Procedures with a suggestion chosen: start with it filled in.
   const [startWith] = useState(() => { const st = useGrc.getState(); return st.policySuggestions.find(x => x.id === st.draftSuggestionId) || null; });
   useEffect(() => { useGrc.getState().setDraftSuggestion(null); }, []);
   const [form, setForm] = useState(() => (startWith ? fromSuggestion(startWith, emptyForm()) : emptyForm()));
   const [usedSuggestion, setUsedSuggestion] = useState(startWith);
   const [submitted, setSubmitted] = useState(false);
-  /* — AI-assisted control & treatment composers — */
-  const [addedControls, setAddedControls] = useState({});
-  const [addedTreatments, setAddedTreatments] = useState([]);
-  const [ctrlForm, setCtrlForm] = useState({ risk: "", n: "", type: "Preventive", nature: "Manual", owner: "", rating: 4, freq: "Quarterly" });
-  const [treatForm, setTreatForm] = useState({ risk: "", strategy: "Reduce", action: "", owner: "", target: "" });
   const submit = () => {
     if (!form.title || !form.event) return;
-    const newId = `ERM-${String(Math.max(0, ...risks.map(x => parseInt(x.id.replace(/\D/g, ""), 10) || 0)) + 1).padStart(3, "0")}`;
+    const newId = nextRiskId(risks);
     addRisk({
       id: newId,
       title: form.title,
       statement: `Because ${form.cause || "…"}, ${form.event} may occur, resulting in ${form.impact || "…"}.`,
-      dept: form.dept, process: form.process || "—", category: form.category,
+      dept: form.dept, section: form.section, ref: nextRiskRef(risks, form.section), process: form.process || "—", category: form.category,
       owner: form.owner || "To be assigned", controlOwner: "To be assigned", mitOwner: "To be assigned",
-      L: 3, I: 3, ctrl: 5, lifecycle: "Submitted", treatment: "—", kri: "—", tier: form.tier, sharedWith: form.tier === 1 ? ["All"] : [],
+      L: 3, I: 3, controls: [], treatments: [], lifecycle: "Submitted", treatment: "—", kri: "—", tier: form.tier, sharedWith: form.tier === 1 ? ["All"] : [],
       links: { incidents: 0, bia: null, assets: 0, assetIds: [], infosec: [] }, review: "—",
     });
     if (usedSuggestion) {
@@ -72,7 +75,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       st.log({ action: "accepted", object: newId, module: "Enterprise Risk", category: "Record created", dept: form.dept, detail: `Risk raised from a suggestion on "${st.policies.find(d => d.id === usedSuggestion.docId)?.title || "a policy document"}"` });
       setUsedSuggestion(null);
     }
-    setSubmitted(true);
+    setSubmitted(newId);
     setForm(emptyForm());
   };
 
@@ -99,7 +102,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   const maxLife = Math.max(...byLife.map(x => x.n), 1);
 
   const am2 = enriched.filter(r => r.res === "Active Management");
-  const noCtrl = enriched.filter(r => !(RISK_CONTROLS[r.id] && RISK_CONTROLS[r.id].length));
+  const noCtrl = enriched.filter(r => !r.hasControls);
   const rmPhases = [
     { phase: "Plan", label: "Identify", d: "Capture risks in plain cause → event → impact language, tag owner, category and process.", color: "#2dd4bf", tab: "Identify a Risk", badge: `${enriched.length} on register`, badgeColor: "#2dd4bf" },
     { phase: "Do", label: "Assess & Control", d: "SMEs vote likelihood × impact; capture controls; reassess to a residual class.", color: "#3b82c4", tab: "Assessment Workshop", badge: noCtrl.length ? `${noCtrl.length} need controls` : "controls captured", badgeColor: noCtrl.length ? "#fb923c" : "#34d399" },
@@ -130,7 +133,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               <div className="text-xs text-slate-400 mt-0.5">{enriched.filter(r => r.tier === 1).length} Tier 1 · {enriched.filter(r => r.tier === 2).length} Tier 2 → open register</div>
             </Card>
             {byRating.map(b => (
-              <Card key={b.k} className="p-4" onClick={() => goRegister({ rating: b.k })}>
+              <Card key={b.k} className="p-4" onClick={() => goRegister({ inherent: b.k })}>
                 <div className="text-xs font-medium uppercase tracking-wide" style={{ color: RATE_COLORS[b.k].text }}>{b.k}</div>
                 <div className="mt-1 text-3xl font-semibold" style={{ color: RATE_COLORS[b.k].text }}>{b.n}</div>
                 <div className="h-1 rounded-full mt-2" style={{ background: RATE_COLORS[b.k].bg }}><div className="h-full rounded-full" style={{ width: `${enriched.length ? (b.n / enriched.length) * 100 : 0}%`, background: RATE_COLORS[b.k].text }} /></div>
@@ -141,7 +144,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
             <Card className="p-5">
               <div className="font-semibold text-slate-100 text-sm mb-3">Residual classes <span className="text-slate-400 font-normal">— click to filter</span></div>
               {byRes.map(b => (
-                <button key={b.k} onClick={() => goRegister({ res: b.k })} className="w-full flex items-center gap-3 mb-2.5 group">
+                <button key={b.k} onClick={() => goRegister({ level: { "Active Management": "Extreme", "Continuous Review": "Significant", "Periodic Monitoring": "Moderate", "No Major Concern": "Low" }[b.k] })} className="w-full flex items-center gap-3 mb-2.5 group">
                   <Dot color={RES_COLORS[b.k].dot} />
                   <span className="text-sm text-slate-300 flex-1 text-left group-hover:text-teal-300">{b.k}</span>
                   <div className="w-28 h-2 bg-slate-700 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${enriched.length ? (b.n / enriched.length) * 100 : 0}%`, background: RES_COLORS[b.k].dot }} /></div>
@@ -192,11 +195,12 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       {/* ═══ STEP 1 — IDENTIFY: form on top, then workflow, then what you've submitted ═══ */}
       {tab === "Identify a Risk" && (
         <div className="space-y-4">
+          <StepHeader n={1} title="Identify the risk — what could go wrong, and where" captured="Identify a Risk">
+            Describe the risk as cause → event → impact, then say where it belongs. The assistant can draft the wording. The Risk ID and the department reference are given automatically. Scoring comes in the next step.
+          </StepHeader>
           <PolicyRiskSuggestions dept={form.dept} lockedDept={!!deptScope} activeId={usedSuggestion?.id} navigate={navigate}
             onUse={(s) => { setForm(f => fromSuggestion(s, f)); setUsedSuggestion(s); setSubmitted(false); }} />
           <Card className="p-6">
-            <div className="flex items-center gap-2 mb-1"><span className="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-semibold flex items-center justify-center">1</span><span className="font-semibold text-slate-100">Capture the risk</span></div>
-            <p className="text-sm text-slate-500 mb-5">Write it as cause → event → impact. The assistant can draft this for you. Nothing reaches the register without approval.</p>
             <div className="space-y-4">
               {usedSuggestion && (
                 <div className="rounded-xl border border-violet-400/30 bg-violet-500/[0.07] px-3 py-2.5 text-sm text-violet-100 flex flex-wrap items-center gap-2">
@@ -217,17 +221,24 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 ))}
               </div>
               <AiRiskFramer form={form} category={form.category} onApply={(o) => setForm(f => ({ ...f, title: o.title || f.title, cause: o.cause || f.cause, event: o.event || f.event, impact: o.impact || f.impact }))} />
-              <div className="grid md:grid-cols-4 gap-3">
-                <div><label className="text-xs font-medium text-slate-500">Department</label>
-                  <select value={form.dept} disabled={!!deptScope} onChange={e => setForm(f => ({ ...f, dept: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800 disabled:bg-slate-700 disabled:text-slate-500">{(deptScope ? [deptScope] : DEPTS).map(d => <option key={d}>{d}</option>)}</select></div>
-                <div><label className="text-xs font-medium text-slate-500">Category</label>
-                  <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">
-                    {RISK_CATEGORIES.map(c => <option key={c}>{c}</option>)}
-                  </select></div>
-                <div><label className="text-xs font-medium text-slate-500">Process / service</label>
-                  <input value={form.process} onChange={e => setForm(f => ({ ...f, process: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
-                <div><label className="text-xs font-medium text-slate-500">Suggested risk owner</label>
-                  <input value={form.owner} onChange={e => setForm(f => ({ ...f, owner: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
+              <div className="rounded-2xl border border-white/[0.07] bg-black/15 p-4">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-3">Where it belongs</div>
+                <div className="grid md:grid-cols-3 gap-3 items-end">
+                  <div><label className="text-xs font-medium text-slate-500">Department</label>
+                    <select value={form.dept} disabled={!!deptScope} onChange={e => setForm(f => ({ ...f, ...deptAndSection(e.target.value, f) }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800 disabled:bg-slate-700 disabled:text-slate-500">{(deptScope ? [deptScope] : DEPTS).map(d => <option key={d}>{d}</option>)}</select></div>
+                  <div><label className="text-xs font-medium text-slate-500 flex items-center gap-1">Section <InfoTip term="Section" text="The team inside the department that owns the process. It also sets the short code used in the department risk reference." /></label>
+                    <select value={form.section} onChange={e => setForm(f => ({ ...f, section: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">{(SECTIONS[form.dept] || ["General"]).map(d => <option key={d}>{d}</option>)}</select></div>
+                  <div><label className="text-xs font-medium text-slate-500">Process</label>
+                    <input value={form.process} onChange={e => setForm(f => ({ ...f, process: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" placeholder="e.g. Supplier payments" /></div>
+                  <div><label className="text-xs font-medium text-slate-500 flex items-center gap-1">Risk category <InfoTip term="Risk category" text="Where the risk comes from. Categories are grouped as Strategic, Operational, Financial, Compliance, Reputational and Artificial Intelligence. The full guide is under Methodology." /></label>
+                    <select value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">
+                      {CATEGORY_GROUPS.map(g => { const subs = RISK_CATEGORIES.filter(c => c !== g && categoryGroup(c) === g); return subs.length ? <optgroup key={g} label={g}>{subs.map(c => <option key={c} value={c}>{c}</option>)}</optgroup> : <option key={g} value={g}>{g}</option>; })}
+                    </select></div>
+                  <div><label className="text-xs font-medium text-slate-500">Risk owner</label>
+                    <input value={form.owner} onChange={e => setForm(f => ({ ...f, owner: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" placeholder="Who is accountable" /></div>
+                  <div><label className="text-xs font-medium text-slate-500 flex items-center gap-1">References <InfoTip term="References" text="Given automatically when you submit: a register-wide Risk ID and a department risk reference built from the section code." /></label>
+                    <div className="mt-1 rounded-xl border border-dashed border-slate-600 px-3 py-2 text-sm text-slate-300 font-mono">{nextRiskId(risks)} · {nextRiskRef(risks, form.section)}</div></div>
+                </div>
               </div>
               <div>
                 <label className="text-xs font-medium text-slate-500 flex items-center gap-1">Risk level <InfoTip k="tier" /></label>
@@ -239,10 +250,10 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                     </button>
                   ))}
                 </div>
-                {form.tier === 2 && (form.category === "Information Security Risk" || form.category === "Technology Risk") && <div className="text-xs text-violet-300 mt-1.5">Tip: detailed asset-level security risks are recorded in Information Security → Risk Assessment and roll up to a risk like this one.</div>}
+                {form.tier === 2 && form.category === "Operational - Information Technology" && <div className="text-xs text-violet-300 mt-1.5">Tip: detailed asset-level security risks are recorded in Information Security → Risk Assessment and roll up to a risk like this one.</div>}
               </div>
               <button onClick={submit} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors flex items-center gap-2"><Send size={14} /> Submit for approval</button>
-              {submitted && <div className="text-sm text-emerald-300 bg-emerald-900 rounded-xl px-3 py-2 flex items-center gap-2"><CheckCircle2 size={15} /> Submitted — it now sits with your line manager and appears below with lifecycle "Submitted".</div>}
+              {submitted && <div className="text-sm text-emerald-300 bg-emerald-900 rounded-xl px-3 py-2 flex items-center gap-2"><CheckCircle2 size={15} /> <span><b className="font-mono">{submitted}</b> submitted. It now sits with your line manager and appears below. Next step: <button onClick={() => goStep("Assessment Workshop", submitted)} className="underline underline-offset-2 hover:text-white">assess its impact and likelihood</button>.</span></div>}
             </div>
           </Card>
           <div className="grid lg:grid-cols-3 gap-4">
@@ -273,10 +284,12 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       {/* ═══ STEP 2 — ASSESS: pending queue → assign assessors → votes (horizontal) → consolidation ═══ */}
       {tab === "Assessment Workshop" && (
         <div className="space-y-4">
+          <AssessRisk rows={enriched} deptScope={deptScope} preferred={focus} onNext={(id) => goStep("Controls & Reassessment", id)} />
+          <div className="flex items-center gap-3 pt-2"><div className="h-px flex-1 bg-slate-700" /><span className="text-xs uppercase tracking-wide text-slate-500">Or agree the scores together in a workshop</span><div className="h-px flex-1 bg-slate-700" /></div>
           <Card className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2 mb-1"><span className="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-semibold flex items-center justify-center">2</span><span className="font-semibold text-slate-100">Assessment workshops — by department</span></div>
+                <div className="flex items-center gap-2 mb-1"><span className="font-semibold text-slate-100">Assessment workshops — by department</span></div>
                 <p className="text-sm text-slate-500 max-w-2xl">Risks are assessed department by department. {deptScope ? "Your department's queue is shown below." : "Select a department to see what's to be initiated, in progress or already assessed, then run its workshop."}</p>
               </div>
               <div>
@@ -467,154 +480,23 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                   </div>
                   <div className="rounded-xl bg-slate-700 p-3 text-center">
                     <div className="text-xs text-slate-400">Proposed final</div>
-                    <div className="text-lg font-semibold text-slate-100 mt-0.5">L4 + I5 = 9</div>
-                    <Pill map={RATE_COLORS} label="Extreme" />
-                    <button className="mt-3 w-full bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl py-2 text-xs font-semibold transition-colors">Send for owner approval</button>
+                    <div className="text-lg font-semibold text-slate-100 mt-0.5">Impact {Math.round(avgI)} · Likelihood {Math.round(avgL)}</div>
+                    <Pill map={RATE_COLORS} label={matrixRating(Math.round(avgL), Math.round(avgI))} />
+                    <button onClick={() => { if (!sessionRisk) return; const st = useGrc.getState(); st.updateRisk(sessionRisk.id, { L: Math.round(avgL), I: Math.round(avgI) }); st.log({ action: "assessed", object: sessionRisk.id, module: "Enterprise Risk", category: "Assessment", dept: sessionRisk.dept, detail: `Workshop consensus: impact ${Math.round(avgI)}, likelihood ${Math.round(avgL)}` }); toast(`${sessionRisk.id} updated from the workshop`, "success"); }} className="mt-3 w-full bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl py-2 text-xs font-semibold transition-colors">Save to the register</button>
                   </div>
                 </div>
-                <div className="text-xs text-slate-400 mt-3 border-t border-slate-700 pt-2.5">Once the risk owner, department head and GRC owner approve the rating, the risk moves to step 3 — capture and rate its controls.</div>
+                <div className="text-xs text-slate-400 mt-3 border-t border-slate-700 pt-2.5">The agreed scores are read off the matrix and saved to the risk. Next is step 3: capture and rate its controls.</div>
               </Card>
             </>
           )}
         </div>
       )}
 
-      {/* ═══ STEP 3 — CONTROLS & REASSESSMENT: per-risk flow inherent → controls → residual ═══ */}
-      {tab === "Controls & Reassessment" && (
-        <div className="space-y-4">
-          <Card className="p-5">
-            <div className="flex items-center gap-2 mb-1"><span className="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-semibold flex items-center justify-center">3</span><span className="font-semibold text-slate-100">Capture controls, rate adequacy, derive residual</span></div>
-            <p className="text-sm text-slate-500">Controls belong to a risk — they're captured after the inherent rating is agreed. Each is rated 1–10 (lower = stronger); the average drives the residual class, which decides whether step 4 (treatment) is mandatory.</p>
-          </Card>
-
-          <Card className="p-5">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-100 mb-3"><Sparkles size={15} className="text-violet-300" /> Add a control — with AI assistance</div>
-            <div className="grid md:grid-cols-2 gap-3">
-              <div><label className="text-xs font-medium text-slate-500">Risk</label>
-                <select value={ctrlForm.risk} onChange={e => setCtrlForm(f => ({ ...f, risk: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800"><option value="">Select risk…</option>{enriched.filter(r => r.lifecycle !== "Submitted").map(r => <option key={r.id} value={r.id}>{r.id} · {r.title}</option>)}</select></div>
-              <div><label className="text-xs font-medium text-slate-500">Control owner</label><input value={ctrlForm.owner} onChange={e => setCtrlForm(f => ({ ...f, owner: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
-            </div>
-            <div className="mt-3"><label className="text-xs font-medium text-slate-500">Control description</label>
-              <textarea value={ctrlForm.n} onChange={e => setCtrlForm(f => ({ ...f, n: e.target.value }))} rows={2} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400" placeholder="Describe the control in plain language — AI can refine it to best practice" />
-              <AiTextAssist kind="control" draft={ctrlForm.n} context={(enriched.find(r => r.id === ctrlForm.risk) || {}).statement || (enriched.find(r => r.id === ctrlForm.risk) || {}).title || "a risk"} onApply={t => setCtrlForm(f => ({ ...f, n: t }))} />
-            </div>
-            <div className="grid md:grid-cols-4 gap-3 mt-3">
-              <div><label className="text-xs font-medium text-slate-500">Type</label><select value={ctrlForm.type} onChange={e => setCtrlForm(f => ({ ...f, type: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">{["Preventive", "Detective", "Corrective"].map(t => <option key={t}>{t}</option>)}</select></div>
-              <div><label className="text-xs font-medium text-slate-500">Nature</label><select value={ctrlForm.nature} onChange={e => setCtrlForm(f => ({ ...f, nature: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">{["Manual", "Automated", "Hybrid"].map(t => <option key={t}>{t}</option>)}</select></div>
-              <div><label className="text-xs font-medium text-slate-500">Adequacy (1–10)</label><input type="number" min={1} max={10} value={ctrlForm.rating} onChange={e => setCtrlForm(f => ({ ...f, rating: +e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
-              <div><label className="text-xs font-medium text-slate-500">Test frequency</label><select value={ctrlForm.freq} onChange={e => setCtrlForm(f => ({ ...f, freq: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">{["Monthly", "Quarterly", "Bi-annually", "Annually"].map(t => <option key={t}>{t}</option>)}</select></div>
-            </div>
-            <button onClick={() => { if (!ctrlForm.risk || !ctrlForm.n) return; setAddedControls(m => ({ ...m, [ctrlForm.risk]: [...(m[ctrlForm.risk] || []), { id: "C-" + Date.now(), n: ctrlForm.n, type: ctrlForm.type, nature: ctrlForm.nature, owner: ctrlForm.owner || "TBD", rating: ctrlForm.rating, std: "Internal control", next: "scheduled" }] })); setCtrlForm({ risk: "", n: "", type: "Preventive", nature: "Manual", owner: "", rating: 4, freq: "Quarterly" }); }}
-              disabled={!ctrlForm.risk || !ctrlForm.n} className="mt-4 bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> Add control</button>
-          </Card>
-
-          {enriched.filter(r => r.lifecycle !== "Submitted").map(r => {
-            const ctrls = [...(RISK_CONTROLS[r.id] || []), ...(addedControls[r.id] || [])];
-            const avg = ctrls.length ? Math.round(ctrls.reduce((s, c) => s + c.rating, 0) / ctrls.length) : null;
-            return (
-              <Card key={r.id} className="p-5">
-                <div className="flex flex-wrap items-center gap-3">
-                  <button onClick={() => openRisk(r)} className="flex items-center gap-2 min-w-0 flex-1 text-left group">
-                    <span className="font-mono text-xs text-slate-400">{r.id}</span>
-                    <span className="font-medium text-slate-100 text-sm truncate group-hover:text-teal-300">{r.title}</span>
-                  </button>
-                  <div className="flex items-center gap-2 text-xs flex-shrink-0">
-                    <span className="rounded-full px-2 py-0.5 font-medium" style={{ background: RATE_COLORS[r.rating].bg, color: RATE_COLORS[r.rating].text }}>Inherent {r.score} · {r.rating}</span>
-                    <ChevronRight size={13} className="text-slate-300" />
-                    <span className="bg-slate-700 rounded-full px-2 py-0.5 text-slate-300">{ctrls.length} control(s){avg ? ` · avg ${avg} (${controlAdequacy(avg).split(" · ")[0]})` : ""}</span>
-                    <ChevronRight size={13} className="text-slate-300" />
-                    <Pill map={RES_COLORS} label={r.res} />
-                  </div>
-                </div>
-                {ctrls.length > 0 ? (
-                  <div className="grid md:grid-cols-3 gap-2 mt-3">
-                    {ctrls.map(c => (
-                      <div key={c.id} className="rounded-xl bg-slate-700 p-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-slate-200 truncate">{c.n}</span>
-                          <span className={`text-xs font-semibold rounded-full px-1.5 ${c.rating <= 4 ? "bg-emerald-900 text-emerald-300" : "bg-orange-900 text-orange-300"}`}>{c.rating}</span>
-                        </div>
-                        <div className="text-xs text-slate-400 mt-1">{c.type} · {c.nature} · owner {c.owner}</div>
-                        <div className="text-xs text-violet-300 mt-0.5">{c.std} · next test {c.next}</div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="mt-3 text-xs text-slate-400 bg-slate-700 rounded-lg px-3 py-2 flex items-center justify-between">
-                    <span>No controls captured yet — capture them to reassess and derive the residual class.</span>
-                    <button className="text-teal-300 font-semibold whitespace-nowrap ml-3">+ Add control</button>
-                  </div>
-                )}
-                {(r.res === "Continuous Review" || r.res === "Active Management") && (
-                  <div className="mt-3 text-xs text-orange-300 bg-orange-900 rounded-lg px-3 py-2 flex items-center gap-1.5"><AlertTriangle size={12} /> Residual "{r.res}" → treatment is mandatory. <button onClick={() => setTab("Treatment")} className="font-semibold underline ml-1">Go to step 4</button></div>
-                )}
-              </Card>
-            );
-          })}
-        </div>
-      )}
+      {/* ═══ STEP 3 — CONTROLS & REASSESSMENT ═══ */}
+      {tab === "Controls & Reassessment" && <ControlsPanel rows={enriched} deptScope={deptScope} preferred={focus} onNext={(id) => goStep("Treatment", id)} />}
 
       {/* ═══ STEP 4 — TREAT ═══ */}
-      {tab === "Treatment" && (
-        <div className="space-y-4">
-          <Card className="p-5">
-            <div className="flex items-center gap-2 mb-1"><span className="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-semibold flex items-center justify-center">4</span><span className="font-semibold text-slate-100">Decide & plan treatment</span></div>
-            <p className="text-sm text-slate-500">Every Continuous Review / Active Management residual needs a decision: reduce, accept, transfer or avoid — with a mitigation owner, target date, resources and an approval route. Acceptance of higher residuals escalates up the governance structure.</p>
-            <div className="flex flex-wrap gap-2 mt-3">
-              {enriched.filter(r => ["Continuous Review", "Active Management"].includes(r.res)).map(r => (
-                <button key={r.id} onClick={() => openRisk(r)} className="text-xs rounded-full px-2.5 py-1 font-medium hover:opacity-80 transition-opacity" style={{ background: RES_COLORS[r.res].bg, color: RES_COLORS[r.res].text }}>{r.id} · {r.res}</button>
-              ))}
-            </div>
-          </Card>
-
-          <Card className="p-5">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-100 mb-3"><Sparkles size={15} className="text-violet-300" /> Plan a treatment — with AI assistance</div>
-            <div className="grid md:grid-cols-3 gap-3">
-              <div><label className="text-xs font-medium text-slate-500">Risk</label>
-                <select value={treatForm.risk} onChange={e => setTreatForm(f => ({ ...f, risk: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800"><option value="">Select risk…</option>{enriched.map(r => <option key={r.id} value={r.id}>{r.id} · {r.title}</option>)}</select></div>
-              <div><label className="text-xs font-medium text-slate-500">Strategy</label><select value={treatForm.strategy} onChange={e => setTreatForm(f => ({ ...f, strategy: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">{["Reduce", "Accept", "Transfer", "Avoid"].map(t => <option key={t}>{t}</option>)}</select></div>
-              <div><label className="text-xs font-medium text-slate-500">Mitigation owner</label><input value={treatForm.owner} onChange={e => setTreatForm(f => ({ ...f, owner: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
-            </div>
-            <div className="mt-3"><label className="text-xs font-medium text-slate-500">Treatment / mitigation action</label>
-              <textarea value={treatForm.action} onChange={e => setTreatForm(f => ({ ...f, action: e.target.value }))} rows={2} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400" placeholder="Describe the action — AI can sharpen it into a best-practice treatment" />
-              <AiTextAssist kind="treatment" draft={treatForm.action} context={(enriched.find(r => r.id === treatForm.risk) || {}).statement || (enriched.find(r => r.id === treatForm.risk) || {}).title || "a risk"} onApply={t => setTreatForm(f => ({ ...f, action: t }))} />
-            </div>
-            <div className="flex items-end gap-3 mt-3">
-              <div className="w-48"><label className="text-xs font-medium text-slate-500">Target date</label><input type="date" value={treatForm.target} onChange={e => setTreatForm(f => ({ ...f, target: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
-              <button onClick={() => { if (!treatForm.risk || !treatForm.action) return; setAddedTreatments(a => [...a, { r: treatForm.risk, s: treatForm.strategy, a: treatForm.action, o: treatForm.owner || "TBD", t: treatForm.target || "—", ap: "Dept Head → GRC Owner", st: treatForm.strategy === "Accept" ? "Accepted" : "Planned" }]); setTreatForm({ risk: "", strategy: "Reduce", action: "", owner: "", target: "" }); }}
-                disabled={!treatForm.risk || !treatForm.action} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> Add treatment</button>
-            </div>
-          </Card>
-
-          <Card className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">
-                {["Risk", "Strategy", "Action", "Mitigation owner", "Target", "Approval route", "Status"].map(h => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}
-              </tr></thead>
-              <tbody>
-                {[...[
-                  { r: "ERM-001", s: "Reduce", a: "MFA enforcement + middleware patching + SOC use-case expansion", o: "Jin Park", t: "2026-08-15", ap: "Dept Head → CISO → GRC Owner", st: "In Progress" },
-                  { r: "ERM-007", s: "Reduce", a: "Secondary vendor qualification & tested exit plan", o: "Jin Park", t: "2026-08-01", ap: "Dept Head → GRC Owner", st: "In Progress" },
-                  { r: "ERM-010", s: "Reduce", a: "Quarterly DR failover tests for 2 critical apps", o: "Jin Park", t: "2026-07-30", ap: "CISO → BCM Specialist", st: "In Progress" },
-                  { r: "ERM-004", s: "Reduce", a: "Finalize & approve departmental procedures", o: "Head of L&A", t: "2026-05-30", ap: "Dept Head → GRC Owner", st: "Overdue" },
-                  { r: "ERM-008", s: "Accept", a: "Documented acceptance — interim workload controls", o: "Head of HC", t: "—", ap: "Dept Head → DG (acceptance)", st: "Accepted" },
-                ], ...addedTreatments].filter(t => enriched.some(r => r.id === t.r)).map(t => (
-                  <tr key={t.r + t.a} className="border-t border-slate-700">
-                    <td className="px-4 py-3 font-mono text-xs text-slate-400">{t.r}</td>
-                    <td className="px-4 py-3"><span className="text-xs bg-slate-700 rounded-full px-2 py-0.5 text-slate-300">{t.s}</span></td>
-                    <td className="px-4 py-3 text-slate-200 max-w-sm">{t.a}</td>
-                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{t.o}</td>
-                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{t.t}</td>
-                    <td className="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">{t.ap}</td>
-                    <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 font-medium ${t.st === "Overdue" ? "bg-rose-900 text-rose-300" : t.st === "Accepted" ? "bg-slate-700 text-slate-300" : t.st === "Planned" ? "bg-cyan-900 text-cyan-300" : "bg-amber-900 text-amber-300"}`}>{t.st}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div className="px-4 py-3 text-xs text-slate-400 border-t border-slate-700">Treatments link to the corrective action tracker; closure requires evidence and validation, after which the risk is reassessed and moves to step 5 — monitoring.</div>
-          </Card>
-        </div>
-      )}
+      {tab === "Treatment" && <TreatmentPanel rows={enriched} deptScope={deptScope} preferred={focus} />}
 
       {/* ═══ STEP 5 — MONITOR ═══ */}
       {tab === "KRI Monitoring" && (
@@ -645,127 +527,14 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
         </div>
       )}
 
-      {/* ═══ OUTCOME — RISK REGISTER ═══ */}
-      {tab === "Risk Register" && (
-        <Card className="overflow-hidden">
-          <div className="flex flex-wrap items-center gap-2 p-4 border-b border-slate-700">
-            <div className="inline-flex rounded-xl bg-black/20 p-1" role="group" aria-label="Filter by tier">
-              {[["All", "All tiers"], [1, "Tier 1 · Organizational"], [2, "Tier 2 · Departmental"]].map(([v, l]) => (
-                <button key={v} onClick={() => setFilt(f => ({ ...f, tier: v }))} className={`text-xs rounded-lg px-3 py-1.5 font-medium transition-colors ${filt.tier === v ? "bg-teal-500/20 text-teal-200" : "text-slate-400 hover:text-slate-200"}`}>
-                  {l} <span className="text-slate-500">{v === "All" ? enriched.length : enriched.filter(r => r.tier === v).length}</span>
-                </button>
-              ))}
-            </div>
-            <InfoTip k="tier" />
-            {!deptScope && (
-              <select value={filt.dept} onChange={e => setFilt(f => ({ ...f, dept: e.target.value }))} className="glass-field text-xs rounded-lg px-2.5 py-1.5">
-                <option value="All">All departments</option>{DEPTS.map(d => <option key={d}>{d}</option>)}
-              </select>
-            )}
-            <select value={filt.res} onChange={e => setFilt(f => ({ ...f, res: e.target.value }))} className="glass-field text-xs rounded-lg px-2.5 py-1.5">
-              <option value="All">All residual classes</option>{Object.keys(RES_COLORS).map(d => <option key={d}>{d}</option>)}
-            </select>
-            <label className="text-xs text-slate-300 flex items-center gap-1.5 cursor-pointer select-none">
-              <input type="checkbox" checked={filt.isms} onChange={e => setFilt(f => ({ ...f, isms: e.target.checked }))} className="accent-violet-400" />
-              Has asset risks (ISMS) <InfoTip k="rollUp" />
-            </label>
-            {filt.rating !== "All" && <button onClick={() => setFilt(f => ({ ...f, rating: "All" }))} className="text-xs rounded-full px-2.5 py-1 bg-white/5 text-slate-300 hover:bg-white/10">Inherent: {filt.rating} ✕</button>}
-            {deptScope && <span className="text-xs bg-teal-900 text-teal-300 rounded-full px-2.5 py-1 font-medium">{deptScope} + shared risks</span>}
-            <div className="ml-auto text-xs text-slate-400">{visible.length} risks · click a row to see what it’s linked to</div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">
-                {[["", null], ["Risk", null], ["Tier", "tier"], ["Reaches", "reaches"], ["Residual", "residual"], ["Lifecycle", null]].map(([h, k]) => <th key={h} className="px-4 py-2.5 font-medium whitespace-nowrap"><span className="inline-flex items-center gap-1">{h}{k && <InfoTip k={k} size={11} />}</span></th>)}
-              </tr></thead>
-              <tbody>
-                {visible.map(r => { const lk = riskLinkage(r, linkCtx); const isOpen = expanded === r.id; const gaps = lk.findings.filter(f => f.severity === "high").length; const nIs = ismsCount(r.id); return (
-                  <Fragment key={r.id}>
-                  <tr onClick={() => setExpanded(isOpen ? null : r.id)} className={`border-t border-slate-700 cursor-pointer transition-colors ${isOpen ? "bg-teal-900/40" : "hover:bg-teal-900/30"}`}>
-                    <td className="pl-4 py-3 text-slate-400 w-6"><ChevronDown size={14} className={`transition-transform ${isOpen ? "" : "-rotate-90"}`} /></td>
-                    <td className="px-4 py-3">
-                      <div className="text-slate-100 font-medium">{r.title}</div>
-                      <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                        <span className="font-mono">{r.id}</span>
-                        <span>· {r.dept}</span>
-                        {nIs > 0 && <span className="text-violet-300">· {nIs} asset risk{nIs > 1 ? "s" : ""} (ISMS)</span>}
-                        {isSharedView(r, deptScope) && <span className="text-cyan-300">· shared with you</span>}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3"><TierBadge tier={r.tier} /></td>
-                    <td className="px-4 py-3 whitespace-nowrap"><DomainChips domains={lk.domains} expected={lk.expected} size="sm" />{gaps > 0 && <span className="ml-1.5 text-[10px] rounded-full px-1.5 py-0.5 bg-rose-500/15 text-rose-300 font-semibold">{gaps} gap{gaps > 1 ? "s" : ""}</span>}</td>
-                    <td className="px-4 py-3"><Pill map={RES_COLORS} label={r.res} /></td>
-                    <td className="px-4 py-3 whitespace-nowrap"><span className="text-xs text-slate-300 flex items-center"><Dot color={LIFE_COLORS[r.lifecycle] || "#94a3b8"} />{r.lifecycle}</span></td>
-                  </tr>
-                  {isOpen && (
-                    <tr className="bg-black/20"><td colSpan={6} className="px-4 py-4">
-                      <RiskLinkagePanel linkage={lk} ctx={linkCtx} onOpenAsset={openAsset} onOpenRisk={() => openRisk(r)} />
-                    </td></tr>
-                  )}
-                  </Fragment>
-                ); })}
-                {visible.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-400">No risks match these filters.</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
+      {/* ═══ OUTCOME — CONSOLIDATED REGISTER ═══ */}
+      {tab === "Risk Register" && <RiskRegister rows={enriched} deptScope={deptScope} filter={regFilter} setFilter={setRegFilter} linkCtx={linkCtx} ismsCount={ismsCount} openRisk={openRisk} goStep={goStep} />}
+
+      {/* ═══ PORTFOLIO ═══ */}
+      {tab === "Risk Portfolio" && <RiskPortfolio rows={enriched} allRows={allRows} deptScope={deptScope} goRegister={goRegister} goStep={goStep} />}
 
       {/* ═══ METHODOLOGY ═══ */}
-      {tab === "Methodology" && (
-        <div className="grid md:grid-cols-2 gap-4">
-          <Card className="p-5 md:col-span-2">
-            <div className="font-semibold text-slate-100 text-sm mb-1">How the risk levels fit together</div>
-            <p className="text-xs text-slate-400 mb-3">One risk universe, three levels of detail. Lower levels roll up; nothing is managed in isolation.</p>
-            <div className="grid md:grid-cols-3 gap-3">
-              {[
-                ["Tier 1 · Organizational", "ERM register", "Risks to the organization as a whole or across departments. Owned by executives, overseen by the Risk & Resilience Committee.", "e.g. ERM-001 Critical digital services disruption", "#5eead4"],
-                ["Tier 2 · Departmental", "ERM register", "Risks within one department or section, managed locally. Escalated to Tier 1 when appetite is breached or other departments are affected.", "e.g. ERM-010 Data centre outage (IT)", "#cbd5e1"],
-                ["Asset level", "ISMS · ISO 27001", "Risks to a single information asset (threat × vulnerability × CIA), assessed by IT / the CISO team. Each one rolls up to a Tier 1 or Tier 2 risk.", "e.g. IS-01 Ransomware on ERP Core → ERM-001", "#c4b5fd"],
-              ].map(([t, where, d, ex, c], i) => (
-                <div key={t} className="rounded-xl border border-white/5 bg-black/15 p-4">
-                  <div className="flex items-center gap-2"><span className="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center" style={{ background: c + "22", color: c }}>{i + 1}</span><span className="text-sm font-semibold" style={{ color: c }}>{t}</span></div>
-                  <div className="text-[11px] text-slate-500 mt-1 uppercase tracking-wide">{where}</div>
-                  <p className="text-xs text-slate-300 mt-1.5">{d}</p>
-                  <div className="text-[11px] text-slate-500 mt-2 font-mono">{ex}</div>
-                </div>
-              ))}
-            </div>
-          </Card>
-          <Card className="p-5">
-            <div className="font-semibold text-slate-100 text-sm mb-3">Scoring model (configurable)</div>
-            <div className="text-sm text-slate-300 space-y-2">
-              <p><strong>Inherent</strong> = Likelihood (1–5) + Impact (1–5). Impact is taken as the highest of financial, operational, reputational, regulatory, legal, safety, InfoSec and continuity dimensions.</p>
-              <div className="flex flex-wrap gap-2">{Object.keys(RATE_COLORS).map(r => <Pill key={r} map={RATE_COLORS} label={r} />)}</div>
-              <p className="text-xs text-slate-400">≤5 Low · 6 Moderate · 7–8 Significant · 9–10 Extreme</p>
-            </div>
-          </Card>
-          <Card className="p-5">
-            <div className="font-semibold text-slate-100 text-sm mb-3">Control adequacy (1–10, lower is stronger)</div>
-            <div className="text-sm text-slate-300 space-y-1">
-              {[["1–2", "Adequate · Excellent"], ["3–4", "Adequate · Good"], ["5–6", "Inadequate · Fair"], ["7–8", "Inadequate · Poor"], ["9–10", "Inadequate · Unsatisfactory"]].map(([a, b]) => (
-                <div key={a} className="flex justify-between border-b border-slate-50 pb-1"><span className="font-mono text-xs text-slate-400">{a}</span><span>{b}</span></div>
-              ))}
-            </div>
-          </Card>
-          <Card className="p-5 md:col-span-2">
-            <div className="font-semibold text-slate-100 text-sm mb-3">Residual classification & mandatory consequences</div>
-            <div className="grid md:grid-cols-4 gap-3">
-              {[
-                ["No Major Concern", "No immediate action. Standard review cycle."],
-                ["Periodic Monitoring", "Review on the defined cycle; watch KRIs."],
-                ["Continuous Review", "Monitor closely, reassess controls, create mitigation where required."],
-                ["Active Management", "Immediate management attention. Treatment plan, owner, target date and approval route are mandatory."],
-              ].map(([k, d]) => (
-                <div key={k} className="rounded-xl p-3" style={{ background: RES_COLORS[k].bg }}>
-                  <div className="text-sm font-semibold" style={{ color: RES_COLORS[k].text }}>{k}</div>
-                  <p className="text-xs mt-1" style={{ color: RES_COLORS[k].text }}>{d}</p>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
-      )}
+      {tab === "Methodology" && <MethodologyPanel />}
     </div>
   );
 };

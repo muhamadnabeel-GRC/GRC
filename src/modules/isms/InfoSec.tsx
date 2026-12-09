@@ -15,7 +15,7 @@ import { SOA } from "@/data/assets";
 import { BIA_ROWS } from "@/data/bia";
 import { useGuardedAssetSave } from "@/components/linkage/useGuardedAssetSave";
 import { assetFloor, assetProcesses, assetRisks, floorViolations } from "@/lib/linkage";
-import { controlAdequacy, rtoPriority, tfLabel } from "@/lib/methodology";
+import { controlQuality, rtoPriority, tfLabel } from "@/lib/methodology";
 import { useGrc } from "@/store/grc";
 import { useLinkageContext } from "@/store/useLinkage";
 import { ShieldAlert } from "lucide-react";
@@ -45,7 +45,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
     addRisk({
       id, title: `${r.threat} affecting ${r.asset}`,
       statement: `Because of ${r.vuln.charAt(0).toLowerCase() + r.vuln.slice(1)}, ${r.threat.toLowerCase()} may affect ${r.asset}, resulting in loss of confidentiality, integrity or availability of the services it supports.`,
-      dept: a?.dept || "Information Technology", process: "Information Security", category: "Information Security Risk",
+      dept: a?.dept || "Information Technology", process: "Information Security", category: "Operational - Information Technology",
       owner: r.treatOwner, controlOwner: r.treatOwner, mitOwner: r.treatOwner,
       L: 3, I: Math.max(r.C, r.I, r.A), ctrl: r.ctrl, lifecycle: "Submitted", treatment: "—", kri: "—", tier: 2, sharedWith: [],
       links: { incidents: 0, bia: null, assets: 1, assetIds: a ? [a.id] : [], infosec: [r.id] }, review: "—",
@@ -205,7 +205,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                 const a = assetOf(r.asset);
                 const isOpen = openIs === r.id;
                 const crit = a ? assetProcesses(a, linkCtx).filter(p => p.critical) : [];
-                const suggested = risks.filter(x => x.category === "Information Security Risk" || x.category === "Technology Risk" || x.category === "Third-Party Risk" || (a && x.dept === a.dept)).sort((x, y) => x.tier - y.tier);
+                const suggested = risks.filter(x => x.category === "Operational - Information Technology" || x.category === "Operational - Business Continuity" || x.category === "Strategic - Stakeholders" || (a && x.dept === a.dept)).sort((x, y) => x.tier - y.tier);
                 const others = risks.filter(x => !suggested.includes(x)).sort((x, y) => x.tier - y.tier);
                 return (
                   <Fragment key={r.id}>
@@ -230,7 +230,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                           <div className="grid grid-cols-3 gap-2 mt-2.5 text-center">
                             <div className="rounded-lg bg-white/[0.03] py-1.5"><div className="text-[10px] text-slate-500 flex items-center justify-center gap-1">C · I · A <InfoTip k="cia" size={10} /></div><div className="text-xs font-semibold text-slate-200">{r.C} · {r.I} · {r.A}</div></div>
                             <div className="rounded-lg bg-white/[0.03] py-1.5"><div className="text-[10px] text-slate-500 flex items-center justify-center gap-1">Inherent <InfoTip k="inherent" size={10} /></div><div className="text-xs font-semibold" style={{ color: RATE_COLORS[inherentRating(r.inherent)].text }}>{inherentRating(r.inherent)}</div></div>
-                            <div className="rounded-lg bg-white/[0.03] py-1.5"><div className="text-[10px] text-slate-500">Controls</div><div className="text-xs font-semibold text-slate-200">{controlAdequacy(r.ctrl).split(" · ")[1] || controlAdequacy(r.ctrl)}</div></div>
+                            <div className="rounded-lg bg-white/[0.03] py-1.5"><div className="text-[10px] text-slate-500">Controls</div><div className="text-xs font-semibold text-slate-200">{controlQuality(r.ctrl)}</div></div>
                           </div>
                           <div className="text-[11px] text-slate-500 mt-2.5">Annex A controls: <span className="text-violet-300">{r.annex}</span></div>
                         </div>

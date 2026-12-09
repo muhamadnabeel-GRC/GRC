@@ -53,6 +53,7 @@ export const RM_WEDGES = () =>
       stages: [
         { label: "Monitor KRIs", tab: "KRI Monitoring" },
         { label: "Risk register", tab: "Risk Register" },
+        { label: "Risk portfolio", tab: "Risk Portfolio" },
       ],
     },
     Act: {

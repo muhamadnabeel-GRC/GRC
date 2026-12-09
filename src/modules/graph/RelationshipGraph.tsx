@@ -6,7 +6,7 @@ import { Pill } from "@/components/ui/Pill";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { TierBadge } from "@/components/ui/TierBadge";
 import { floorViolations, riskLinkage } from "@/lib/linkage";
-import { controlAdequacy, rtoPriority, tfLabel } from "@/lib/methodology";
+import { controlQuality, rtoPriority, tfLabel } from "@/lib/methodology";
 import { useLinkageContext } from "@/store/useLinkage";
 import { RES_COLORS } from "@/styles/theme";
 import type { Asset, Risk } from "@/types/domain";
@@ -106,10 +106,10 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
     /* ── left: what keeps the risk in check ── */
     const defences: Omit<GNode, "x" | "y" | "w" | "left">[] = [
       ...l.controls.map((c) => ({
-        id: `c:${c.id}`,
+        id: `c:${c.ref}`,
         kind: "control" as const,
-        label: clip(c.n, 30),
-        sub: `Control · ${controlAdequacy(c.rating).split(" · ")[1] ?? "rated"}`,
+        label: clip(c.name, 30),
+        sub: `Control · ${controlQuality(c.rating)}`,
         warn: c.rating >= 7,
         onClick: () => navigate({ module: "Enterprise Risk", tab: "Controls & Reassessment" }),
       })),

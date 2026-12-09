@@ -138,3 +138,25 @@ export const ORG: OrgNode[] = [
 export const allStaff = (): StaffMember[] => { const out: StaffMember[] = []; const walk = (n: OrgNode) => { (n.staff || []).forEach(s => out.push(s)); (n.children || []).forEach(walk); }; ORG.forEach(walk); return out; };
 
 export const DEPTS: string[] = ["Operations", "Finance", "Information Technology", "Human Capital", "Quality Assurance", "Licensing & Accreditation", "Legal"];
+
+/** Sections within each department (the register's "Section" column) and the short code used in risk and control references. */
+export const SECTIONS: Record<string, string[]> = {
+  Operations: ["Customer Service", "Examination Delivery", "Facilities & Logistics"],
+  Finance: ["Payroll & Treasury", "Procurement & Vendor", "Budgeting & Reporting"],
+  "Information Technology": ["Infrastructure & Operations", "Information Security", "Applications"],
+  "Human Capital": ["Recruitment", "Employee Services", "Learning & Development"],
+  "Quality Assurance": ["Certification & Compliance", "Complaints & Feedback", "Internal Quality Audit"],
+  "Licensing & Accreditation": ["Provider Registration", "Programme Accreditation"],
+  Legal: ["Legal Affairs", "Corporate Governance"],
+};
+export const SECTION_CODE: Record<string, string> = {
+  "Customer Service": "CS", "Examination Delivery": "EX", "Facilities & Logistics": "FL",
+  "Payroll & Treasury": "PT", "Procurement & Vendor": "PV", "Budgeting & Reporting": "BR",
+  "Infrastructure & Operations": "IO", "Information Security": "SEC", Applications: "APP",
+  Recruitment: "REC", "Employee Services": "ES", "Learning & Development": "LD",
+  "Certification & Compliance": "CC", "Complaints & Feedback": "CF", "Internal Quality Audit": "QA",
+  "Provider Registration": "PR", "Programme Accreditation": "ACC",
+  "Legal Affairs": "LA", "Corporate Governance": "CG",
+};
+/** Short code for a section; falls back to initials for one that is not in the list. */
+export const sectionCode = (section: string): string => SECTION_CODE[section] ?? (section.match(/\b[A-Za-z]/g)?.join("").toUpperCase().slice(0, 4) || "GEN");

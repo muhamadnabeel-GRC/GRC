@@ -13,8 +13,8 @@ import { ACTIONS } from "@/data/actions";
 import { BIA_ROWS } from "@/data/bia";
 import { MODULES, ROLES } from "@/data/constants";
 import { DEPTS } from "@/data/org";
-import { KRIS, seedRisks } from "@/data/risks";
-import { residualClass } from "@/lib/methodology";
+import { KRIS } from "@/data/risks";
+import { riskResidual } from "@/lib/methodology";
 import { personaFor, useGrc } from "@/store/grc";
 import { ActivityLog } from "@/modules/activity/ActivityLog";
 import { Admin } from "@/modules/admin/Admin";
@@ -41,38 +41,13 @@ export default function App() {
   const [navOpen, setNavOpen] = useState(false);
   const [govOpen, setGovOpen] = useState(true);
   const [aiOpen, setAiOpen] = useState(false);
-  const [baseRisks, setRisks] = useState(seedRisks);
-  // Risks added in the app (new submissions, ISMS escalations) are kept with the other saved records.
-  const addedRisks = useGrc(s => s.addedRisks);
-  const risks = useMemo(() => [...baseRisks, ...addedRisks.filter(a => !baseRisks.some(b => b.id === a.id))], [baseRisks, addedRisks]);
-  // Restore saved edits (asset ratings, overrides, actions, audit trail) after mount.
+  // The risk register lives with the other saved records, so edits in one module show everywhere.
+  const risks = useGrc(s => s.risks);
+  // Restore saved edits (risks, asset ratings, overrides, actions, audit trail) after mount.
   useEffect(() => { useGrc.persist.rehydrate(); }, []);
   // The acting user for audit entries follows the role selector until real auth lands.
   useEffect(() => { useGrc.getState().setUser(personaFor(role, myDept)); }, [role, myDept]);
-  useEffect(() => {
-    fetch("/api/risks")
-      .then(res => (res.ok ? res.json() : Promise.reject(res.statusText)))
-      .then(rows => {
-        if (!rows.length) return;
-        setRisks(rows.map(r => ({
-          ...r,
-          L: r.likelihood,
-          I: r.impact,
-          tier: r.tier,
-          sharedWith: r.sharedWith || [],
-          links: r.links || {},
-        })));
-      })
-      .catch(() => { /* fall back to seed data */ });
-  }, []);
-  const createRisk = (r) => {
-    const { L, I, ...rest } = r;
-    fetch("/api/risks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...rest, likelihood: L, impact: I }),
-    }).catch(() => {});
-  };
+  const addRisk = (r) => useGrc.getState().addRisk(r);
   const [selRisk, setSelRisk] = useState(null);
   const [selAsset, setSelAsset] = useState(null);
   const [ermTab, setErmTab] = useState("Journey");
@@ -95,8 +70,8 @@ export default function App() {
   }, []);
 
   const aiContext = useMemo(() => {
-    const e = risks.map(r => ({ ...r, res: residualClass(r.L + r.I, r.ctrl) }));
-    return `${e.length} risks (${e.filter(r => r.res === "Active Management").length} Active Management, ${e.filter(r => r.res === "Continuous Review").length} Continuous Review); top risk ERM-001 cyber disruption (Extreme); KRI breaches: ${KRIS.filter(k => k.status === "Red").map(k => k.name).join("; ")}; overdue actions: ${ACTIONS.filter(a => a.status === "Overdue").map(a => a.id + " " + a.desc).join("; ")}; BCM readiness 71%, ${BIA_ROWS.filter(b => b.critical).length} critical processes; compliance ISO31000 78%, ISO22301 71%, ISO27001 66%, NCEMA 74%. Current user role: ${role}, viewing module: ${module}.`;
+    const e = risks.map(r => ({ ...r, res: riskResidual(r) }));
+    return `${e.length} risks (${e.filter(r => r.res === "Active Management").length} Active Management, ${e.filter(r => r.res === "Continuous Review").length} Continuous Review); KRI breaches: ${KRIS.filter(k => k.status === "Red").map(k => k.name).join("; ")}; overdue actions: ${ACTIONS.filter(a => a.status === "Overdue").map(a => a.id + " " + a.desc).join("; ")}; BCM readiness 71%, ${BIA_ROWS.filter(b => b.critical).length} critical processes; compliance ISO31000 78%, ISO22301 71%, ISO27001 66%, NCEMA 74%. Current user role: ${role}, viewing module: ${module}.`;
   }, [risks, role, module]);
 
   return (
@@ -167,9 +142,9 @@ export default function App() {
           {module === "Learning & Development" && <Learning navigate={navigate} />}
           {module === "Activity Log" && <ActivityLog deptScope={deptScope} />}
           {module === "Relationship Graph" && <RelationshipGraph risks={risks} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} />}
-          {module === "Enterprise Risk" && <ERM navigate={navigate} risks={risks} openAsset={setSelAsset} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
-          {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} />}
-          {module === "Information Security" && <InfoSec navigate={navigate} tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} />}
+          {module === "Enterprise Risk" && <ERM navigate={navigate} risks={risks} openAsset={setSelAsset} addRisk={addRisk} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
+          {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={addRisk} />}
+          {module === "Information Security" && <InfoSec navigate={navigate} tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={addRisk} />}
           {module === "Policies & Procedures" && <Policies risks={risks} deptScope={deptScope} navigate={navigate} openRisk={setSelRisk} />}
           {module === "Compliance Mapping" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Compliance mapping is managed centrally</div><p className="text-sm text-slate-500 mt-1.5">Clause-level mapping and evidence approval sit with the GRC Owner, CISO and BCM Specialist. Your department contributes through assigned corrective actions and evidence requests, which appear in your Corrective Actions module.</p></Card> : <Compliance />)}
           {module === "Incidents & Issues" && <Incidents navigate={navigate} deptScope={deptScope} />}

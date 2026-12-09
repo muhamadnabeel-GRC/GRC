@@ -7,21 +7,33 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   AED_FINANCIAL_BANDS,
+  additionalControlRating,
   averageControlRating,
+  awaitingTarget,
   calcMTPD,
   calcRTO,
   catMTPD,
   catRTO,
   controlAdequacy,
+  controlAdequacyLabel,
+  controlIsAdequate,
+  controlQuality,
   critFromRTO,
   financialImpactLevel,
   inherentRating,
   inherentScore,
+  matrixRating,
   residualClass,
+  residualLevel,
+  riskFinal,
+  riskInherent,
+  riskResidual,
+  riskStatus,
   riskVisible,
   rtoPriority,
   treatmentMandatory,
 } from "./methodology";
+import type { Risk, RiskControl, RiskTreatment } from "@/types/domain";
 
 test("inherent score is L + I in the range 2–10", () => {
   assert.equal(inherentScore(1, 1), 2);
@@ -29,37 +41,100 @@ test("inherent score is L + I in the range 2–10", () => {
   assert.equal(inherentScore(4, 5), 9);
 });
 
-test("inherent rating bands", () => {
-  const expected: Record<number, string> = { 2: "Low", 3: "Low", 4: "Low", 5: "Low", 6: "Moderate", 7: "Significant", 8: "Significant", 9: "Extreme", 10: "Extreme" };
+test("inherent rating is read from the impact-weighted matrix", () => {
+  // Rows: likelihood 5 → 1. Columns: impact 1 → 5. L Low, M Moderate, S Significant, E Extreme.
+  const grid: Record<number, string> = { 5: "MSSEE", 4: "MMSEE", 3: "LMMSE", 2: "LLMSS", 1: "LLMMS" };
+  const name: Record<string, string> = { L: "Low", M: "Moderate", S: "Significant", E: "Extreme" };
+  for (let l = 1; l <= 5; l++) for (let i = 1; i <= 5; i++) assert.equal(matrixRating(l, i), name[grid[l][i - 1]], `likelihood ${l}, impact ${i}`);
+});
+
+test("impact outweighs likelihood: the same score can rate differently", () => {
+  assert.equal(inherentScore(5, 2), inherentScore(2, 5));
+  assert.equal(matrixRating(1, 5), "Significant"); // rare but catastrophic
+  assert.equal(matrixRating(5, 1), "Moderate"); // almost certain but notable
+  assert.equal(matrixRating(3, 4), "Significant");
+  assert.equal(matrixRating(4, 3), "Significant");
+  assert.equal(matrixRating(2, 4), "Significant");
+  assert.equal(matrixRating(4, 2), "Moderate");
+});
+
+test("score bands remain for asset risks that carry only a score", () => {
+  const expected: Record<number, string> = { 2: "Low", 5: "Low", 6: "Moderate", 7: "Significant", 8: "Significant", 9: "Extreme", 10: "Extreme" };
   for (const [s, r] of Object.entries(expected)) assert.equal(inherentRating(Number(s)), r, `score ${s}`);
 });
 
 test("control adequacy wording", () => {
-  assert.equal(controlAdequacy(1), "Adequate · Excellent");
-  assert.equal(controlAdequacy(4), "Adequate · Good");
-  assert.equal(controlAdequacy(5), "Inadequate · Fair");
-  assert.equal(controlAdequacy(8), "Inadequate · Poor");
-  assert.equal(controlAdequacy(10), "Inadequate · Unsatisfactory");
+  assert.equal(controlAdequacy(1), "Adequate-Excellent");
+  assert.equal(controlAdequacy(4), "Adequate-Good");
+  assert.equal(controlAdequacy(5), "Inadequate-Fair");
+  assert.equal(controlAdequacy(8), "Inadequate-Poor");
+  assert.equal(controlAdequacy(10), "Inadequate-Unsatisfactory");
+  assert.equal(controlAdequacyLabel(4), "Adequate-Good 4");
+  assert.equal(controlQuality(6), "Fair");
+  assert.equal(controlIsAdequate(4), true);
+  assert.equal(controlIsAdequate(5), false);
 });
 
-test("average control rating", () => {
+test("average control rating is rounded and ignores unrated controls", () => {
   assert.equal(averageControlRating([]), null);
   assert.equal(averageControlRating([6, 5, 4]), 5);
+  assert.equal(averageControlRating([4, 5]), 5);
+  assert.equal(averageControlRating([4, 0]), 4);
 });
 
-test("residual class matrix is exact", () => {
-  // Extreme → always Active Management
-  for (let c = 1; c <= 10; c++) assert.equal(residualClass(9, c), "Active Management");
-  // Significant → Continuous Review only when controls adequate (≤4)
-  assert.equal(residualClass(7, 4), "Continuous Review");
-  assert.equal(residualClass(8, 5), "Active Management");
-  // Moderate
-  assert.equal(residualClass(6, 4), "No Major Concern");
-  assert.equal(residualClass(6, 6), "Periodic Monitoring");
-  assert.equal(residualClass(6, 7), "Continuous Review");
-  // Low
-  assert.equal(residualClass(5, 4), "No Major Concern");
-  assert.equal(residualClass(2, 10), "Periodic Monitoring");
+test("residual matrix is exact", () => {
+  const AM = "Active Management", CR = "Continuous Review", PM = "Periodic Monitoring", NMC = "No Major Concern";
+  // Columns: control rating 1–2, 3–4, 5–6, 7–8, 9–10
+  const expected = {
+    Extreme: [CR, CR, AM, AM, AM],
+    Significant: [NMC, PM, CR, AM, AM],
+    Moderate: [NMC, NMC, PM, CR, AM],
+    Low: [NMC, NMC, NMC, PM, CR],
+  } as const;
+  for (const [inherent, row] of Object.entries(expected))
+    for (let c = 1; c <= 10; c++) assert.equal(residualLevel(inherent as keyof typeof expected, c), row[Math.floor((c - 1) / 2)], `${inherent}, control ${c}`);
+  // The score-based form used by asset risks reads the same table.
+  assert.equal(residualClass(9, 4), CR);
+  assert.equal(residualClass(7, 5), CR);
+  assert.equal(residualClass(6, 4), NMC);
+});
+
+const control = (rating: number): RiskControl => ({ ref: "X_C1", name: "c", description: "", type: "Preventive", automation: "Manual", frequency: "Monthly", rating });
+const treatment = (rating: number | null): RiskTreatment => ({ ref: "X_AC1", name: "t", description: "", owner: "o", start: "", end: "", cost: "", approval: "Proposed", status: "Planned", completion: 0, effectiveness: "Not assessed", rating });
+const risk = (L: number, I: number, controls: number[], treatments: (number | null)[] = []): Pick<Risk, "L" | "I" | "ctrl" | "controls" | "treatments"> => ({ L, I, ctrl: 5, controls: controls.map(control), treatments: treatments.map(treatment) });
+
+test("a risk's residual follows the average of its controls", () => {
+  const r = risk(4, 5, [6, 5, 4]); // Extreme, average 5
+  assert.equal(riskInherent(r), "Extreme");
+  assert.equal(riskResidual(r), "Active Management");
+  assert.equal(riskResidual(risk(4, 5, [3, 4])), "Continuous Review");
+  assert.equal(riskResidual(risk(3, 3, [4])), "No Major Concern");
+});
+
+test("a risk with no controls is treated as having none in place", () => {
+  assert.equal(riskResidual(risk(3, 3, [])), "Active Management"); // Moderate, rating 9
+  assert.equal(riskResidual(risk(1, 1, [])), "Continuous Review"); // Low, rating 9
+});
+
+test("final level uses the additional control rating, else equals residual", () => {
+  const untreated = risk(3, 5, [6]);
+  assert.equal(additionalControlRating(untreated), null);
+  assert.equal(riskFinal(untreated), riskResidual(untreated));
+  assert.equal(awaitingTarget(untreated), true);
+
+  const unrated = risk(3, 5, [6], [null]);
+  assert.equal(riskFinal(unrated), "Active Management");
+  assert.equal(awaitingTarget(unrated), true);
+
+  const rated = risk(3, 5, [6], [4]);
+  assert.equal(riskFinal(rated), "Continuous Review");
+  assert.equal(awaitingTarget(rated), false);
+  assert.equal(riskFinal(risk(3, 4, [5], [3])), "Periodic Monitoring");
+});
+
+test("risk status: No Major Concern is Inactive, everything else Active", () => {
+  assert.equal(riskStatus(risk(2, 2, [4])), "Inactive");
+  assert.equal(riskStatus(risk(3, 4, [4])), "Active");
 });
 
 test("Active Management and Continuous Review mandate treatment", () => {

@@ -26,7 +26,7 @@ test("basic review assigns risks to the document's department and quotes the sou
     assert.equal(r.tier, 2);
     assert.ok(r.source.length > 0);
   }
-  const supplier = out.risks.find((r) => r.category === "Third-Party Risk");
+  const supplier = out.risks.find((r) => /supplier/i.test(r.title));
   assert.match(supplier!.source, /supplier/i);
 });
 

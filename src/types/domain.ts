@@ -60,23 +60,84 @@ export interface RiskLinks {
   assetIds?: string[];
 }
 
+/** Residual / final risk level that a management attention level stands for. */
+export type RiskLevel = InherentRating;
+/** Register convention: No Major Concern = Inactive, everything else = Active. */
+export type RiskStatus = "Active" | "Inactive";
+
+export type ControlType = "Preventive" | "Detective";
+export type ControlAutomation = "Manual" | "System" | "Combination";
+export type ControlFrequency = "Transactional" | "Daily" | "Weekly" | "Monthly" | "Quarterly" | "Half-yearly" | "Yearly";
+
+/** A control that exists today ("Current controls" block of the register). */
+export interface RiskControl {
+  /** e.g. FIN_C2 */
+  ref: string;
+  name: string;
+  /** What it does; add references, weaknesses and the control owner as applicable. */
+  description: string;
+  type: ControlType;
+  automation: ControlAutomation;
+  frequency: ControlFrequency;
+  /** 1–10, lower = stronger */
+  rating: number;
+  owner?: string;
+}
+
+export type TreatmentApproval = "Proposed" | "Approved";
+export type TreatmentStatus = "Planned" | "In Process" | "Completed";
+export type TreatmentEffectiveness = "Not assessed" | "Effective" | "Partially effective" | "Not effective";
+
+/** An additional control being put in place ("Risk treatment" block of the register). */
+export interface RiskTreatment {
+  /** e.g. FIN_AC1 */
+  ref: string;
+  name: string;
+  description: string;
+  /** Mitigation owner */
+  owner: string;
+  start: string;
+  end: string;
+  /** Estimated cost, free text ("AED 40,000", "To be confirmed", "None") */
+  cost: string;
+  approval: TreatmentApproval;
+  status: TreatmentStatus;
+  /** 0–100 */
+  completion: number;
+  effectiveness: TreatmentEffectiveness;
+  /** Expected control rating once in place (1–10). null = target not assessed yet. */
+  rating: number | null;
+  remarks?: string;
+}
+
 export interface Risk {
+  /** Register-wide id, e.g. ERM-012 */
   id: string;
+  /** Department risk reference, e.g. FIN_R3 */
+  ref: string;
   title: string;
+  /** Risk description, written as cause → event → impact */
   statement: string;
   dept: string;
+  section: string;
   process: string;
   category: string;
   owner: string;
   controlOwner: string;
   mitOwner: string;
-  /** Likelihood 1–5 */
+  /** Inherent likelihood 1–5 */
   L: number;
-  /** Impact 1–5 */
+  /** Inherent impact 1–5 */
   I: number;
-  /** Control rating 1–10, lower = stronger */
+  /** Average control rating 1–10 (lower = stronger); kept in step with `controls` */
   ctrl: number;
+  controls: RiskControl[];
+  treatments: RiskTreatment[];
+  /** Explicit answer to "Additional mitigation needed?"; when unset it follows the residual level. */
+  mitigationNeeded?: boolean;
+  remarks?: string;
   lifecycle: string;
+  /** Treatment strategy: Reduce / Accept / Transfer / Avoid */
   treatment: string;
   kri: RAG | string;
   review: string;
@@ -89,16 +150,16 @@ export interface Risk {
   impact?: string;
 }
 
-export interface RiskControl {
-  id: string;
-  /** control name */
-  n: string;
-  type: string;
-  nature: string;
-  owner: string;
-  rating: number;
-  std: string;
-  next: string;
+/** Summary of an earlier review cycle, for trend charts. */
+export interface RiskCycle {
+  cycle: string;
+  total: number;
+  active: number;
+  inherent: Record<InherentRating, number>;
+  residual: Record<ResidualClass, number>;
+  byDept: Record<string, number>;
+  /** key "impact_likelihood" → count */
+  heat: Record<string, number>;
 }
 
 export interface Kri {

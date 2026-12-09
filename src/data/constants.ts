@@ -45,9 +45,9 @@ export const INTENTS: { match: RegExp; label: string; action: NavTarget }[] = [
 
 export const ERM_STEPS: { n: number; label: string; tab: string; d: string }[] = [
   { n: 1, label: "Identify", tab: "Identify a Risk", d: "Capture as cause → event → impact, submit for approval" },
-  { n: 2, label: "Assess", tab: "Assessment Workshop", d: "SMEs vote likelihood & impact; consolidate inherent rating" },
-  { n: 3, label: "Control & Reassess", tab: "Controls & Reassessment", d: "Capture controls, rate adequacy → residual class" },
-  { n: 4, label: "Treat", tab: "Treatment", d: "Plan treatment where residual demands it" },
+  { n: 2, label: "Assess", tab: "Assessment Workshop", d: "Score impact and likelihood; the matrix gives the inherent rating" },
+  { n: 3, label: "Control & Reassess", tab: "Controls & Reassessment", d: "Record and rate current controls → residual level" },
+  { n: 4, label: "Treat", tab: "Treatment", d: "Plan additional controls → final (target) level" },
   { n: 5, label: "Monitor", tab: "KRI Monitoring", d: "KRIs, review cycles & escalation" },
 ];
 

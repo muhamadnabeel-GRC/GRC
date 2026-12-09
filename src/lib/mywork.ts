@@ -2,7 +2,7 @@
 import { ACTIONS } from "@/data/actions";
 import { BCPS, BIA_FULL } from "@/data/bia";
 import { KRIS, seedRisks } from "@/data/risks";
-import { residualClass } from "@/lib/methodology";
+import { riskResidual } from "@/lib/methodology";
 
 /* ════════════════════ MY WORK — unified action center ════════════════════ */
 export const buildMyWork = (role, dept) => {
@@ -13,7 +13,7 @@ export const buildMyWork = (role, dept) => {
   // KRI breaches
   KRIS.filter(k => k.status === "Red").forEach(k => items.push({ id: k.risk, kind: "KRI breach", title: k.name, sub: `${k.risk} · owner ${k.owner}`, due: "now", sev: "high", status: "Breach", go: { module: "Enterprise Risk", tab: "KRI Monitoring" } }));
   // mandatory treatments
-  seedRisks.map(r => ({ ...r, res: residualClass(r.L + r.I, r.ctrl) })).filter(r => inScope(r.dept) && (r.res === "Active Management" || r.res === "Continuous Review")).forEach(r => items.push({ id: r.id, kind: "Risk treatment", title: r.title, sub: `${r.res} — treatment decision required`, due: r.review || "—", sev: r.res === "Active Management" ? "high" : "med", status: "Open", go: { module: "Enterprise Risk", tab: "Treatment" } }));
+  seedRisks.map(r => ({ ...r, res: riskResidual(r) })).filter(r => inScope(r.dept) && (r.res === "Active Management" || r.res === "Continuous Review")).forEach(r => items.push({ id: r.id, kind: "Risk treatment", title: r.title, sub: `${r.res} — treatment decision required`, due: r.review || "—", sev: r.res === "Active Management" ? "high" : "med", status: "Open", go: { module: "Enterprise Risk", tab: "Treatment" } }));
   // BIA approvals / drafts
   BIA_FULL.filter(b => inScope(b.control.department) && b.status !== "Approved").forEach(b => { const next = b.workflow.find(w => !w.done); items.push({ id: b.id, kind: "BIA workflow", title: `${b.control.department} BIA — ${b.status}`, sub: next ? `Next: ${next.stage} (${next.who})` : "In progress", due: b.control.nextReview, sev: b.status === "Not Started" ? "med" : "low", status: b.status, go: { module: "Business Continuity", tab: "Business Impact Analysis" } }); });
   // BCP tests due

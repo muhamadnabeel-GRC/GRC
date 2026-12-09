@@ -1,0 +1,203 @@
+"use client";
+import { useState } from "react";
+import { ArrowRight, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { AiTextAssist } from "@/components/ai/AiTextAssist";
+import { Card } from "@/components/ui/Card";
+import { CONTROL_BANDS, RESIDUAL_RISK_LEVEL, controlAdequacyLabel, controlIsAdequate, treatmentMandatory } from "@/lib/methodology";
+import { residualIf, type RegisterRow } from "@/lib/riskRegister";
+import { toast } from "@/lib/toast";
+import { useGrc } from "@/store/grc";
+import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
+import type { ControlAutomation, ControlFrequency, ControlType, RiskControl } from "@/types/domain";
+import { AttentionPill, Box, Field, RiskList, StageFlow, StepHeader, ghostBtn, inputCls, primaryBtn, selectCls, useSelectedRisk } from "./parts";
+
+const TYPES: ControlType[] = ["Preventive", "Detective"];
+const AUTOMATION: ControlAutomation[] = ["Manual", "System", "Combination"];
+const FREQUENCY: ControlFrequency[] = ["Transactional", "Daily", "Weekly", "Monthly", "Quarterly", "Half-yearly", "Yearly"];
+const blank = (): RiskControl => ({ ref: "", name: "", description: "", type: "Preventive", automation: "Manual", frequency: "Monthly", rating: 4, owner: "" });
+
+export const ratingTone = (r: number) => (r >= 7 ? "text-rose-300" : controlIsAdequate(r) ? "text-emerald-300" : "text-amber-300");
+
+/** 1–10 rating picker grouped into the five adequacy bands. */
+export const RatingPicker = ({ value, onChange }: { value: number; onChange: (v: number) => void }) => (
+  <div>
+    <div className="grid grid-cols-5 gap-1.5">
+      {CONTROL_BANDS.map((b) => (
+        <div key={b.adequacy} className={`rounded-xl border p-1.5 ${value >= b.from && value <= b.to ? "border-teal-400/60 bg-teal-500/[0.07]" : "border-slate-700"}`}>
+          <div className="flex gap-1">
+            {[b.from, b.to].map((v) => (
+              <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={value === v} aria-label={`Rating ${v}: ${b.adequacy}`} className={`flex-1 rounded-lg py-1.5 text-sm font-bold transition-colors ${value === v ? "bg-teal-500 text-slate-900" : "bg-slate-700/70 text-slate-300 hover:bg-slate-600"}`}>
+                {v}
+              </button>
+            ))}
+          </div>
+          <div className={`text-[10px] text-center mt-1 leading-tight ${b.adequate ? "text-emerald-300" : b.from >= 7 ? "text-rose-300" : "text-amber-300"}`}>{b.adequacy.replace("-", " · ")}</div>
+        </div>
+      ))}
+    </div>
+    <p className="text-xs text-slate-400 mt-2">{CONTROL_BANDS.find((b) => value >= b.from && value <= b.to)?.text}</p>
+  </div>
+);
+
+const ControlForm = ({ row, initial, onDone }: { row: RegisterRow; initial: RiskControl; onDone: () => void }) => {
+  const [f, setF] = useState(initial);
+  const set = <K extends keyof RiskControl>(k: K, v: RiskControl[K]) => setF((x) => ({ ...x, [k]: v }));
+  const save = () => {
+    if (!f.name.trim()) return;
+    const st = useGrc.getState();
+    st.saveControl(row.id, { ...f, name: f.name.trim() });
+    st.log({ action: initial.ref ? "updated" : "added", object: row.id, module: "Enterprise Risk", category: "Assessment", dept: row.dept, detail: `Control “${f.name.trim()}” rated ${controlAdequacyLabel(f.rating)}` });
+    toast(initial.ref ? "Control updated" : "Control added", "success");
+    onDone();
+  };
+  return (
+    <div className="rounded-2xl border border-teal-400/30 bg-teal-500/[0.04] p-4 space-y-3">
+      <div className="text-sm font-semibold text-teal-200">{initial.ref ? `Edit control ${initial.ref}` : "Add a control"}</div>
+      <div className="grid md:grid-cols-3 gap-3">
+        <Field label="Control name" className="md:col-span-2"><input value={f.name} onChange={(e) => set("name", e.target.value)} className={inputCls} placeholder="e.g. Monthly bank reconciliation" /></Field>
+        <Field label="Control owner"><input value={f.owner ?? ""} onChange={(e) => set("owner", e.target.value)} className={inputCls} placeholder="Who runs it" /></Field>
+      </div>
+      <Field label="Control description" tip="Say what the control does. Add references (policy or procedure), any weaknesses you know about, and who owns it.">
+        <textarea value={f.description} onChange={(e) => set("description", e.target.value)} rows={2} className={inputCls} placeholder="What it does · reference · known weaknesses" />
+        <AiTextAssist kind="control" draft={f.description || f.name} context={row.statement} onApply={(t: string) => set("description", t)} />
+      </Field>
+      <div className="grid md:grid-cols-3 gap-3">
+        <Field label="Control type" tip="Preventive controls stop the event from happening. Detective controls find it after it has happened.">
+          <select value={f.type} onChange={(e) => set("type", e.target.value as ControlType)} className={selectCls}>{TYPES.map((x) => <option key={x}>{x}</option>)}</select>
+        </Field>
+        <Field label="Control automation" tip="Manual: done by a person. System: done by a system without a person. Combination: both.">
+          <select value={f.automation} onChange={(e) => set("automation", e.target.value as ControlAutomation)} className={selectCls}>{AUTOMATION.map((x) => <option key={x}>{x}</option>)}</select>
+        </Field>
+        <Field label="Control frequency" tip="How often the control is performed. Transactional means every time the activity happens.">
+          <select value={f.frequency} onChange={(e) => set("frequency", e.target.value as ControlFrequency)} className={selectCls}>{FREQUENCY.map((x) => <option key={x}>{x}</option>)}</select>
+        </Field>
+      </div>
+      <Field label="Current control rating (1 is strongest, 10 is weakest)" tip="A control that exists on paper but is not followed counts as 5 or above.">
+        <div className="mt-1.5"><RatingPicker value={f.rating} onChange={(v) => set("rating", v)} /></div>
+      </Field>
+      <div className="text-xs text-slate-400">With this rating alone the risk would need: <AttentionPill level={residualIf(row, f.rating)} /></div>
+      <div className="flex gap-2">
+        <button onClick={save} disabled={!f.name.trim()} className={primaryBtn}><ShieldCheck size={14} /> {initial.ref ? "Save changes" : "Add control"}</button>
+        <button onClick={onDone} className={ghostBtn}>Cancel</button>
+      </div>
+    </div>
+  );
+};
+
+const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => void }) => {
+  const [editing, setEditing] = useState<RiskControl | null>(null);
+  const st = useGrc.getState();
+  const remove = (c: RiskControl) => {
+    st.removeControl(row.id, c.ref);
+    st.log({ action: "removed", object: row.id, module: "Enterprise Risk", category: "Assessment", dept: row.dept, detail: `Control ${c.ref} “${c.name}” removed` });
+  };
+  const setNeeded = (v: boolean) => st.updateRisk(row.id, { mitigationNeeded: v });
+  const must = treatmentMandatory(row.residual);
+
+  return (
+    <div className="space-y-3">
+      <Card className="p-4">
+        <div className="text-xs text-slate-500 font-mono">{row.id} · {row.ref} · {row.category}</div>
+        <div className="text-base font-semibold text-slate-100 mt-0.5">{row.title}</div>
+        <div className="text-xs text-slate-500 mt-1">{row.dept} · {row.section} · owner {row.owner}</div>
+        <div className="mt-3">
+          <StageFlow
+            steps={[
+              { label: "Risk rating (inherent)", value: row.inherent, sub: `Impact ${row.I} · Likelihood ${row.L}`, fg: RATE_COLORS[row.inherent].text },
+              { label: "Average control rating", value: row.hasControls ? row.ctrlRating : "—", sub: row.hasControls ? `${row.controls.length} control${row.controls.length === 1 ? "" : "s"}` : "none recorded" },
+              { label: "Control adequacy", value: row.hasControls ? row.adequacy : "No controls", sub: row.hasControls ? undefined : "counted as 9" },
+              { label: "Management attention (residual)", value: row.residual, bg: RES_COLORS[row.residual].bg, fg: RES_COLORS[row.residual].text },
+              { label: "Risk rating (residual)", value: RESIDUAL_RISK_LEVEL[row.residual], sub: `Status: ${row.status}`, fg: RATE_COLORS[row.residualLevel].text },
+            ]}
+          />
+        </div>
+      </Card>
+
+      <Box
+        title="Current controls"
+        hint="What already exists to prevent or detect this risk. Each control is rated; the risk takes the average."
+        right={!editing && <button onClick={() => setEditing(blank())} className={primaryBtn}><Plus size={14} /> Add control</button>}
+      >
+        {row.controls.length === 0 && !editing && <div className="text-sm text-slate-400">No controls recorded yet, so the risk is treated as having none. Add what is in place today.</div>}
+        <div className="space-y-2">
+          {row.controls.map((c) =>
+            editing?.ref === c.ref ? (
+              <ControlForm key={c.ref} row={row} initial={c} onDone={() => setEditing(null)} />
+            ) : (
+              <div key={c.ref} className="rounded-xl border border-white/[0.06] bg-black/20 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-slate-100"><span className="font-mono text-xs text-slate-500 mr-2">{c.ref}</span>{c.name}</div>
+                    {c.description && <p className="text-xs text-slate-400 mt-1">{c.description}</p>}
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {[c.type, c.automation, c.frequency, c.owner ? `Owner: ${c.owner}` : null].filter(Boolean).map((x) => (
+                        <span key={x} className="text-[11px] rounded-full px-2 py-0.5 bg-white/[0.05] text-slate-300">{x}</span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className={`text-xs font-semibold ${ratingTone(c.rating)}`}>{controlAdequacyLabel(c.rating)}</span>
+                    <button onClick={() => setEditing(c)} aria-label={`Edit ${c.ref}`} className="text-slate-400 hover:text-teal-300"><Pencil size={14} /></button>
+                    <button onClick={() => remove(c)} aria-label={`Remove ${c.ref}`} className="text-slate-500 hover:text-rose-300"><Trash2 size={14} /></button>
+                  </div>
+                </div>
+              </div>
+            ),
+          )}
+          {editing && !editing.ref && <ControlForm row={row} initial={editing} onDone={() => setEditing(null)} />}
+        </div>
+      </Box>
+
+      <Box title="Additional mitigation needed?" hint="Decide whether the current controls are enough." color={row.needsMitigation ? "#fb923c" : "#34d399"}>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-xl bg-black/25 p-1" role="group" aria-label="Additional mitigation needed">
+            {([["Yes", true], ["No", false]] as const).map(([l, v]) => (
+              <button key={l} onClick={() => setNeeded(v)} aria-pressed={row.needsMitigation === v} className={`text-sm rounded-lg px-4 py-1.5 font-medium transition-colors ${row.needsMitigation === v ? (v ? "bg-orange-500/25 text-orange-200" : "bg-emerald-500/20 text-emerald-200") : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
+            ))}
+          </div>
+          <p className="text-xs text-slate-400 flex-1 min-w-[16rem]">
+            {must
+              ? `A “${row.residual}” risk is a priority: plan additional controls, or record why it is accepted.`
+              : `A “${row.residual}” risk does not require more controls. Choose Yes if you still want to improve it.`}
+          </p>
+          {row.needsMitigation && <button onClick={() => onNext(row.id)} className={ghostBtn}>Plan treatment <ArrowRight size={14} /></button>}
+        </div>
+        {must && !row.needsMitigation && <div className="mt-2 text-xs text-amber-200 bg-amber-500/10 border border-amber-400/20 rounded-lg px-3 py-2">You have marked a priority risk as needing no further mitigation. Record the reason in the risk’s remarks under Treatment.</div>}
+      </Box>
+    </div>
+  );
+};
+
+interface Props {
+  rows: RegisterRow[];
+  deptScope: string | null;
+  preferred: string | null;
+  onNext: (id: string) => void;
+}
+
+/** Step 3 — the controls in place today, their ratings, and what that leaves (residual). */
+export const ControlsPanel = ({ rows, deptScope, preferred, onNext }: Props) => {
+  const [row, select] = useSelectedRisk(rows, preferred, (r) => !r.hasControls || treatmentMandatory(r.residual));
+  return (
+    <div className="space-y-4">
+      <StepHeader n={3} title="Controls and reassessment — what is in place, and what risk is left" captured="Controls & Reassessment">
+        Record each control that exists today and rate how well it works. The system averages the ratings and reads the <b>management attention level</b> from the residual matrix: the stronger the controls, the less attention the risk needs.
+      </StepHeader>
+      <div className="grid lg:grid-cols-[20rem_1fr] gap-4">
+        <RiskList
+          rows={rows}
+          selected={row?.id ?? null}
+          onSelect={select}
+          deptScope={deptScope}
+          views={[
+            { label: "All", test: () => true },
+            { label: "No controls", test: (r) => !r.hasControls },
+            { label: "Weak controls", test: (r) => r.hasControls && !controlIsAdequate(r.ctrlRating) },
+          ]}
+          badge={(r) => <AttentionPill level={r.residual} />}
+        />
+        {row ? <Detail key={row.id} row={row} onNext={onNext} /> : <Card className="p-8 text-sm text-slate-400 text-center">No risks in view.</Card>}
+      </div>
+    </div>
+  );
+};

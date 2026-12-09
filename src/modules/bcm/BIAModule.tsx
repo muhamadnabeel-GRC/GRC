@@ -9,7 +9,7 @@ import { TabBar } from "@/components/ui/TabBar";
 import { BIA_FULL } from "@/data/bia";
 import { DEPTS } from "@/data/org";
 import { callAI, parseJSON } from "@/lib/ai";
-import { BIA_IMPACT_CATS, BIA_MATRIX_DEFS, BIA_TF, EMPTY_IMPACTS, RTO_PRIORITIZATION, calcMTPD, calcRTO, catMTPD, catRTO, critFromRTO, inherentRating, rtoPriority, tfLabel } from "@/lib/methodology";
+import { BIA_IMPACT_CATS, BIA_MATRIX_DEFS, BIA_TF, EMPTY_IMPACTS, RTO_PRIORITIZATION, calcMTPD, calcRTO, catMTPD, catRTO, critFromRTO, matrixRating, rtoPriority, tfLabel } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
 import { RATE_COLORS } from "@/styles/theme";
 
@@ -607,7 +607,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                   <div><label className="text-xs font-medium text-slate-500">Target date</label><input type="date" value={biaRiskForm.target} onChange={e => setBiaRiskForm(f => ({ ...f, target: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
                 </div>
                 <div className="flex items-center justify-between mt-3">
-                  <div className="text-xs text-slate-500">Inherent: <strong style={{ color: RATE_COLORS[inherentRating(biaRiskForm.likelihood + biaRiskForm.impact)].text }}>{biaRiskForm.likelihood + biaRiskForm.impact} · {inherentRating(biaRiskForm.likelihood + biaRiskForm.impact)}</strong> · category <strong>{biaRiskForm.category}</strong> → reflects under BCMS risks</div>
+                  <div className="text-xs text-slate-500">Inherent: <strong style={{ color: RATE_COLORS[matrixRating(biaRiskForm.likelihood, biaRiskForm.impact)].text }}>{biaRiskForm.likelihood + biaRiskForm.impact} · {matrixRating(biaRiskForm.likelihood, biaRiskForm.impact)}</strong> · category <strong>{biaRiskForm.category}</strong> → reflects under BCMS risks</div>
                   <div className="flex gap-2"><button onClick={() => setAddBiaRisk(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700">Cancel</button><button onClick={saveBiaRisk} disabled={!biaRiskForm.title || !biaRiskForm.process} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold transition-colors">Save risk</button></div>
                 </div>
               </Card>
@@ -622,7 +622,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-medium text-slate-100 text-sm">{r.title}</span>
                         <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${catTone(r.category)}`}>{r.category}</span>
-                        {r.likelihood && <Pill map={RATE_COLORS} label={inherentRating(r.likelihood + r.impact)} />}
+                        {r.likelihood && <Pill map={RATE_COLORS} label={matrixRating(r.likelihood, r.impact)} />}
                       </div>
                       <div className="text-xs text-slate-500 mt-0.5">{r.desc}</div>
                       {r.process && <div className="text-xs text-slate-400 mt-0.5">Process: {r.process}{r.treatment ? ` · Treatment: ${r.treatment}` : ""}{r.owner ? ` · ${r.owner}` : ""}{r.target ? ` · ${r.target}` : ""}</div>}
@@ -631,7 +631,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                       <button onClick={() => { const er = risks.find(x => x.id === r.erm); if (er) openRisk(er); }} className="text-xs text-teal-300 font-semibold hover:underline whitespace-nowrap flex items-center gap-1 flex-shrink-0">{r.erm} <ArrowRight size={11} /></button>
                     ) : <button onClick={() => {
                       const newId = `ERM-${String(100 + (risks.length) + 1)}`;
-                      const cat = r.category === "Disaster Recovery" ? "Disaster Recovery Risk" : "Business Continuity Risk";
+                      const cat = "Operational - Business Continuity";
                       addRisk && addRisk({ id: newId, title: r.title, statement: r.desc || r.title, dept: sel.control.department, process: r.process || "—", category: cat, owner: r.owner || "To be assigned", controlOwner: "To be assigned", mitOwner: r.owner || "To be assigned", L: r.likelihood || 3, I: r.impact || 4, ctrl: 5, lifecycle: "Submitted", treatment: r.treatment || "—", kri: "—", tier: 2, sharedWith: [], links: { incidents: 0, bia: sel.id, assets: 0, assetIds: [], infosec: [] }, review: r.target || "—" });
                       setDocs(ds => ds.map(d => d.id !== selId ? d : { ...d, risks: d.risks.map(x => x === r ? { ...x, erm: newId } : x) }));
                       toast(`${r.title} promoted to the register as ${newId} (${cat})`, "success");

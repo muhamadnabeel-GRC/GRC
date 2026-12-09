@@ -123,3 +123,23 @@ export type ScoreLevel = keyof typeof SCORE_CHIP;
 export const ciaLevel = (v: number): ScoreLevel => (v >= 5 ? "severe" : v === 4 ? "high" : v === 3 ? "mid" : "low");
 /** BIA impact 0–3 → chip level. */
 export const impactLevel = (v: number): ScoreLevel => (v === 3 ? "severe" : v === 2 ? "mid" : v === 1 ? "low" : "none");
+
+/**
+ * Chart fills for the four risk levels, stepped apart so neighbouring
+ * segments stay distinguishable (checked for colour-vision deficiency on the
+ * dark surface). Always shown with a legend or label, never colour alone.
+ */
+export const LEVEL_FILL = { Extreme: "#ef4470", Significant: "#f5822a", Moderate: "#f7d038", Low: "#2dd4bf" } as const;
+/** The same four steps for management attention levels. */
+export const ATTENTION_FILL: Record<ResidualClass, string> = {
+  "Active Management": LEVEL_FILL.Extreme,
+  "Continuous Review": LEVEL_FILL.Significant,
+  "Periodic Monitoring": LEVEL_FILL.Moderate,
+  "No Major Concern": LEVEL_FILL.Low,
+};
+/** Categorical hues in fixed order (departments, measures). */
+export const SERIES = ["#2dd4bf", "#a78bfa", "#fbbf24", "#38bdf8", "#fb7185", "#a3e635", "#e879f9"] as const;
+/** One hue, dim → bright, for review cycles from oldest to newest. */
+export const CYCLE_RAMP = ["#1f5f63", "#1f8f8a", "#25b8ab", "#7af0dd"] as const;
+/** Surface colour used for the 2px gap between touching marks. */
+export const CHART_SURFACE = "#11272d";

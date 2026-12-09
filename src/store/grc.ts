@@ -12,8 +12,10 @@ import { ACTIONS } from "@/data/actions";
 import { ASSETS, INFOSEC_RISKS } from "@/data/assets";
 import { ACTIVITY } from "@/data/constants";
 import { POLICY_DOCS, POLICY_SUGGESTIONS } from "@/data/policies";
+import { seedRisks } from "@/data/risks";
 import type { PolicyReviewResult } from "@/lib/policyReview";
-import type { ActivityEntry, Asset, CorrectiveAction, InfosecRisk, PolicyDoc, PolicyReviewEngine, PolicyRiskSuggestion, RatingOverride, Risk, Role, SuggestionStatus } from "@/types/domain";
+import { completeRisk, nextControlRef, nextTreatmentRef, withControls } from "@/lib/riskRegister";
+import type { ActivityEntry, Asset, CorrectiveAction, InfosecRisk, PolicyDoc, PolicyReviewEngine, PolicyRiskSuggestion, RatingOverride, Risk, RiskControl, RiskTreatment, Role, SuggestionStatus } from "@/types/domain";
 
 export interface CurrentUser {
   name: string;
@@ -47,8 +49,8 @@ interface GrcState {
   assets: Asset[];
   /** ISO 27001 asset-level risks; each rolls up to an ERM risk via `erm`. */
   ismsRisks: InfosecRisk[];
-  /** Enterprise risks added in this browser (new submissions and ISMS escalations). */
-  addedRisks: Risk[];
+  /** The enterprise risk register. */
+  risks: Risk[];
   overrides: RatingOverride[];
   actions: CorrectiveAction[];
   activity: ActivityEntry[];
@@ -64,7 +66,15 @@ interface GrcState {
   log: (e: LogInput) => void;
   addAsset: (a: Asset) => void;
   updateAsset: (id: string, patch: Partial<Asset>) => void;
-  addRisk: (r: Risk) => void;
+  /** Add a risk (or replace one with the same id). Missing register fields are filled in. */
+  addRisk: (r: Partial<Risk> & Pick<Risk, "id" | "title" | "dept">) => void;
+  updateRisk: (id: string, patch: Partial<Risk>) => void;
+  /** Add or update a current control (matched on its reference; a blank reference gets the next one). */
+  saveControl: (riskId: string, c: RiskControl) => void;
+  removeControl: (riskId: string, ref: string) => void;
+  /** Add or update an additional (treatment) control. */
+  saveTreatment: (riskId: string, t: RiskTreatment) => void;
+  removeTreatment: (riskId: string, ref: string) => void;
   /** Link (or unlink with null) an asset risk to the enterprise risk it rolls up to. */
   linkIsmsRisk: (id: string, ermId: string | null) => void;
   recordOverride: (o: Omit<RatingOverride, "id" | "ts" | "actor" | "role">) => RatingOverride;
@@ -80,7 +90,7 @@ interface GrcState {
 }
 
 const initial = () => ({
-  assets: ASSETS, ismsRisks: INFOSEC_RISKS, addedRisks: [] as Risk[], overrides: [] as RatingOverride[], actions: ACTIONS, activity: ACTIVITY,
+  assets: ASSETS, ismsRisks: INFOSEC_RISKS, risks: seedRisks, overrides: [] as RatingOverride[], actions: ACTIONS, activity: ACTIVITY,
   policies: POLICY_DOCS, policySuggestions: POLICY_SUGGESTIONS, draftSuggestionId: null as string | null,
 });
 
@@ -100,7 +110,31 @@ export const useGrc = create<GrcState>()(
       },
       addAsset: (a) => set((s) => ({ assets: [...s.assets, a] })),
       updateAsset: (id, patch) => set((s) => ({ assets: s.assets.map((a) => (a.id === id ? { ...a, ...patch } : a)) })),
-      addRisk: (r) => set((s) => ({ addedRisks: [...s.addedRisks.filter((x) => x.id !== r.id), r] })),
+      addRisk: (r) =>
+        set((s) => {
+          const others = s.risks.filter((x) => x.id !== r.id);
+          return { risks: [...others, completeRisk(r, others)] };
+        }),
+      updateRisk: (id, patch) => set((s) => ({ risks: s.risks.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
+      saveControl: (riskId, c) =>
+        set((s) => ({
+          risks: s.risks.map((r) => {
+            if (r.id !== riskId) return r;
+            const list = r.controls ?? [];
+            return withControls(r, c.ref && list.some((x) => x.ref === c.ref) ? list.map((x) => (x.ref === c.ref ? c : x)) : [...list, { ...c, ref: nextControlRef(r) }]);
+          }),
+        })),
+      removeControl: (riskId, ref) => set((s) => ({ risks: s.risks.map((r) => (r.id === riskId ? withControls(r, (r.controls ?? []).filter((x) => x.ref !== ref)) : r)) })),
+      saveTreatment: (riskId, t) =>
+        set((s) => ({
+          risks: s.risks.map((r) => {
+            if (r.id !== riskId) return r;
+            const list = r.treatments ?? [];
+            const treatments = t.ref && list.some((x) => x.ref === t.ref) ? list.map((x) => (x.ref === t.ref ? t : x)) : [...list, { ...t, ref: nextTreatmentRef(r) }];
+            return { ...r, treatments, mitOwner: treatments[0]?.owner ?? r.mitOwner, treatment: r.treatment === "—" || r.treatment === "Accept" ? "Reduce" : r.treatment };
+          }),
+        })),
+      removeTreatment: (riskId, ref) => set((s) => ({ risks: s.risks.map((r) => (r.id === riskId ? { ...r, treatments: (r.treatments ?? []).filter((x) => x.ref !== ref) } : r)) })),
       linkIsmsRisk: (id, ermId) =>
         set((s) => ({ ismsRisks: s.ismsRisks.map((r) => (r.id === id ? { ...r, erm: ermId, linkType: ermId ? "Rolls up to ERM" : "Asset-level only" } : r)) })),
       recordOverride: (o) => {
@@ -135,9 +169,9 @@ export const useGrc = create<GrcState>()(
       resetDemo: () => set(initial()),
     }),
     {
-      name: "keystone-grc-v1",
+      name: "keystone-grc-v2",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, addedRisks: s.addedRisks, overrides: s.overrides, actions: s.actions, activity: s.activity, policies: s.policies, policySuggestions: s.policySuggestions }),
+      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, risks: s.risks, overrides: s.overrides, actions: s.actions, activity: s.activity, policies: s.policies, policySuggestions: s.policySuggestions }),
       // Rehydrated from App after mount, so server and first client render match.
       skipHydration: true,
     },

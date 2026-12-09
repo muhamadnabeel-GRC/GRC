@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { INCIDENTS } from "@/data/actions";
 import { BCPS, BIA_RISK_LINKS, BIA_ROWS } from "@/data/bia";
-import { KRIS, RISK_CONTROLS } from "@/data/risks";
+import { KRIS } from "@/data/risks";
 import type { LinkageContext } from "@/lib/linkage";
 import { useGrc } from "@/store/grc";
 import type { Risk } from "@/types/domain";
@@ -19,7 +19,6 @@ export const useLinkageContext = (risks: Risk[]): LinkageContext => {
       ismsRisks,
       processes: BIA_ROWS,
       bcps: BCPS,
-      controls: RISK_CONTROLS,
       kris: KRIS,
       actions,
       incidents: INCIDENTS,

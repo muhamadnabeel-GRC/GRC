@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { ACTIONS, INCIDENTS } from "@/data/actions";
 import { ASSETS, INFOSEC_RISKS } from "@/data/assets";
 import { BCPS, BIA_RISK_LINKS, BIA_ROWS } from "@/data/bia";
-import { KRIS, RISK_CONTROLS, seedRisks } from "@/data/risks";
+import { KRIS, seedRisks } from "@/data/risks";
 import type { RatingOverride } from "@/types/domain";
 import { allFindings, assetFloor, checkRatings, floorViolations, parseHours, riskLinkage, type LinkageContext } from "./linkage";
 
 const ctx = (overrides: RatingOverride[] = []): LinkageContext => ({
   risks: seedRisks, assets: ASSETS, ismsRisks: INFOSEC_RISKS, processes: BIA_ROWS, bcps: BCPS,
-  controls: RISK_CONTROLS, kris: KRIS, actions: ACTIONS, incidents: INCIDENTS, biaRiskLinks: BIA_RISK_LINKS, overrides,
+  kris: KRIS, actions: ACTIONS, incidents: INCIDENTS, biaRiskLinks: BIA_RISK_LINKS, overrides,
 });
 const asset = (id: string) => ASSETS.find((a) => a.id === id)!;
 const risk = (id: string) => seedRisks.find((r) => r.id === id)!;

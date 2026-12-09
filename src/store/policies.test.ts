@@ -3,7 +3,7 @@ import { beforeEach, test } from "node:test";
 import type { PolicyReviewResult, ReviewRisk } from "@/lib/policyReview";
 import { useGrc } from "./grc";
 
-const risk = (title: string): ReviewRisk => ({ title, cause: "c", event: "e", impact: "i", category: "Operational Risk", tier: 2, dept: "Finance", source: "s", why: "w" });
+const risk = (title: string): ReviewRisk => ({ title, cause: "c", event: "e", impact: "i", category: "Operational - Process", tier: 2, dept: "Finance", source: "s", why: "w" });
 const result = (...titles: string[]): PolicyReviewResult => ({ summary: "sum", gaps: [], risks: titles.map(risk) });
 const forDoc = (id: string) => useGrc.getState().policySuggestions.filter((s) => s.docId === id);
 

@@ -16,7 +16,8 @@ import { useGrc } from "@/store/grc";
 import { BCPS, BIA_ROWS } from "@/data/bia";
 import { STANDARDS } from "@/data/constants";
 import { KRIS } from "@/data/risks";
-import { residualClass, riskVisible, rtoPriority } from "@/lib/methodology";
+import { residualClass, riskResidual, riskVisible, rtoPriority } from "@/lib/methodology";
+import { categoryShort } from "@/lib/riskTaxonomy";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import { useLinkageContext } from "@/store/useLinkage";
 import { CriticalServices } from "@/modules/dashboard/CriticalServices";
@@ -29,7 +30,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
   const isMaster = !deptScope;
   const effDept = isMaster ? (drill === "All departments" ? null : drill) : deptScope;
 
-  const scoped = risks.filter(r => riskVisible(r, effDept)).map(r => ({ ...r, score: r.L + r.I, res: residualClass(r.L + r.I, r.ctrl) }));
+  const scoped = risks.filter(r => riskVisible(r, effDept)).map(r => ({ ...r, score: r.L + r.I, res: riskResidual(r) }));
   const tier1 = scoped.filter(r => r.tier === 1);
   const tier2 = scoped.filter(r => r.tier === 2);
   const am = scoped.filter(r => r.res === "Active Management");
@@ -46,7 +47,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
   const overdue = actions.filter(a => a.status === "Overdue");
   const kris = KRIS.filter(k => scoped.some(r => r.id === k.risk));
 
-  const byCat = Object.entries(scoped.reduce((m, r) => ((m[r.category] = (m[r.category] || 0) + 1), m), {})).map(([name, count]) => ({ name: name.replace(" Risk", ""), count }));
+  const byCat = Object.entries(scoped.reduce((m, r) => ((m[r.category] = (m[r.category] || 0) + 1), m), {})).map(([name, count]) => ({ name: categoryShort(name), count })).sort((a, b) => b.count - a.count).slice(0, 8);
   const resDist = Object.keys(RES_COLORS).map(k => ({ name: k.replace("No Major Concern", "No Concern").replace("Periodic Monitoring", "Periodic").replace("Continuous Review", "Cont. Review").replace("Active Management", "Active Mgmt"), full: k, count: scoped.filter(r => r.res === k).length }));
   const spider = [
     { dim: "Preventive", v: 7.2 }, { dim: "Detective", v: 5.8 }, { dim: "Corrective", v: 6.1 },
@@ -429,7 +430,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   <div className="text-xs text-slate-400 mt-1">Last test {b.lastTest || "never"} ({b.testResult}) · next {b.nextTest}</div>
                 </div>
               )) : <div className="text-xs text-slate-400">No continuity plans in scope.</div>}
-              <div className="mt-2 text-xs text-slate-500 bg-slate-700 rounded-lg px-2.5 py-2">Continuity gaps in scope are linked to {scoped.filter(r => r.category === "Business Continuity Risk").map(r => r.id).join(", ") || "the risk register"} and tracked through corrective actions.</div>
+              <div className="mt-2 text-xs text-slate-500 bg-slate-700 rounded-lg px-2.5 py-2">Continuity gaps in scope are linked to {scoped.filter(r => /continuity/i.test(r.category)).map(r => r.id).join(", ") || "the risk register"} and tracked through corrective actions.</div>
             </Card>
           </div>
         </div>

@@ -39,8 +39,8 @@ export const GLOSSARY = {
   mtpd: { term: "MTPD · Maximum Tolerable Period of Disruption", text: "The longest a process can be down before the harm to the organization becomes unacceptable. The RTO is set inside this limit." },
   mbco: { term: "MBCO · Minimum Business Continuity Objective", text: "The minimum level of service that is acceptable while you are recovering, for example 50% of normal capacity." },
   rpo: { term: "RPO · Recovery Point Objective", text: "How much data, measured in time, can be lost — i.e. how recent the last good backup must be." },
-  inherent: { term: "Inherent rating", text: "How serious the risk is before controls: Likelihood + Impact." },
-  residual: { term: "Residual class", text: "What the risk still needs after controls are considered — from No Major Concern to Active Management." },
+  inherent: { term: "Inherent rating", text: "How serious the risk is before any controls. Impact and likelihood are read off the matrix, where impact counts for more." },
+  residual: { term: "Management attention level", text: "What the risk still needs after current controls: No Major Concern, Periodic Monitoring, Continuous Review or Active Management. It stands for the residual risk level (Low to Extreme)." },
   reaches: {
     term: "Reaches",
     text: "Which management systems this risk touches: ERM (risk register), ISMS (information assets) and BCMS (critical processes). A dashed red chip means a link is expected but missing.",

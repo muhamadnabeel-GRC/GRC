@@ -9,7 +9,7 @@ import { BIA_ROWS } from "@/data/bia";
 import { STANDARDS } from "@/data/constants";
 import { KRIS, seedRisks } from "@/data/risks";
 import { callAI } from "@/lib/ai";
-import { inherentRating, residualClass } from "@/lib/methodology";
+import { riskInherent, riskResidual } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 
@@ -18,7 +18,7 @@ export const Reports = ({ risks, navigate }) => {
   const [view, setView] = useState("catalog");
   const [narrative, setNarrative] = useState("");
   const [busy, setBusy] = useState(false);
-  const enriched = (risks || seedRisks).map(r => ({ ...r, res: residualClass(r.L + r.I, r.ctrl), rating: inherentRating(r.L + r.I), score: r.L + r.I }));
+  const enriched = (risks || seedRisks).map(r => ({ ...r, res: riskResidual(r), rating: riskInherent(r), score: r.L + r.I }));
   const compAvg = Math.round(STANDARDS.reduce((s, x) => s + x.score, 0) / STANDARDS.length);
   const am = enriched.filter(r => r.res === "Active Management");
   const cr = enriched.filter(r => r.res === "Continuous Review");

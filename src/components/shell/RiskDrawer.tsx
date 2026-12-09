@@ -1,13 +1,14 @@
 "use client";
 import type { ReactNode } from "react";
-import { AlertTriangle, GitMerge, Gauge, ShieldCheck, Users, X } from "lucide-react";
+import { AlertTriangle, GitMerge, Gauge, ShieldCheck, Users, Wrench, X } from "lucide-react";
 import { RiskLinkagePanel } from "@/components/linkage/RiskLinkagePanel";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Dot, Pill } from "@/components/ui/Pill";
 import { TierBadge } from "@/components/ui/TierBadge";
 import type { GlossaryKey } from "@/lib/glossary";
 import { riskLinkage } from "@/lib/linkage";
-import { controlAdequacy, inherentRating, residualClass, treatmentMandatory } from "@/lib/methodology";
+import { controlAdequacyLabel, controlIsAdequate, impactLabel, likelihoodLabel, treatmentMandatory } from "@/lib/methodology";
+import { registerRow } from "@/lib/riskRegister";
 import { useLinkageContext } from "@/store/useLinkage";
 import { LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import type { Asset, Risk } from "@/types/domain";
@@ -44,14 +45,15 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
   const risk = selected ? (risks.find((r) => r.id === selected.id) ?? selected) : null;
   if (!risk) return null;
 
-  const score = risk.L + risk.I;
-  const res = residualClass(score, risk.ctrl);
+  const row = registerRow(risk);
+  const res = row.residual;
   const linkage = riskLinkage(risk, ctx);
   const people: [string, string][] = [
     ["Risk owner", risk.owner],
     ["Control owner", risk.controlOwner],
     ["Mitigation owner", risk.mitOwner],
     ["Department", risk.dept],
+    ["Section", row.section],
     ["Process", risk.process],
     ["Next review", risk.review],
   ];
@@ -64,7 +66,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-xs text-slate-500">
-              <span className="font-mono">{risk.id}</span> · {risk.category}
+              <span className="font-mono">{risk.id}</span> · <span className="font-mono">{row.ref}</span> · {risk.category}
             </div>
             <h3 className="text-xl font-semibold text-slate-100 mt-1">{risk.title}</h3>
             <div className="flex gap-2 mt-2 flex-wrap items-center">
@@ -93,45 +95,72 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         )}
 
         {/* ── 1 · Assessment ── */}
-        <Section n={1} title="How serious is it?" hint="Likelihood plus impact gives the inherent rating; controls then decide what the risk still needs." tip="residual" color="#fb923c" icon={<Gauge size={14} />}>
+        <Section n={1} title="How serious is it?" hint="Impact and likelihood give the inherent rating; current controls give the residual level; additional controls give the target." tip="residual" color="#fb923c" icon={<Gauge size={14} />}>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl border border-white/5 bg-black/20 p-2.5">
               <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
                 Before controls <InfoTip k="inherent" size={10} />
               </div>
-              <div className="text-sm font-semibold mt-1" style={{ color: RATE_COLORS[inherentRating(score)].text }}>
-                {inherentRating(score)}
+              <div className="text-sm font-semibold mt-1" style={{ color: RATE_COLORS[row.inherent].text }}>
+                {row.inherent}
               </div>
               <div className="text-[10px] text-slate-500 mt-0.5">
-                Likelihood {risk.L} + Impact {risk.I} = {score}
+                Impact {risk.I} {impactLabel(risk.I)} · Likelihood {risk.L} {likelihoodLabel(risk.L)}
               </div>
             </div>
-            <div className="rounded-xl border border-white/5 bg-black/20 p-2.5">
-              <div className="text-[11px] text-slate-400">Controls</div>
-              <div className="text-sm font-semibold text-slate-100 mt-1">{controlAdequacy(risk.ctrl).split(" · ")[0]}</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">rated {risk.ctrl}/10 · lower is stronger</div>
-            </div>
             <div className="rounded-xl p-2.5" style={{ background: RES_COLORS[res].bg }}>
-              <div className="text-[11px] flex items-center justify-center gap-1" style={{ color: RES_COLORS[res].text }}>
-                After controls
+              <div className="text-[11px]" style={{ color: RES_COLORS[res].text }}>
+                After current controls
               </div>
               <div className="text-sm font-semibold mt-1" style={{ color: RES_COLORS[res].text }}>
                 {res}
               </div>
               <div className="text-[10px] mt-0.5 opacity-80" style={{ color: RES_COLORS[res].text }}>
+                {row.hasControls ? `Controls: ${row.adequacy}` : "No controls recorded"}
+              </div>
+            </div>
+            <div className="rounded-xl p-2.5" style={{ background: row.awaiting ? "rgba(148,163,184,0.10)" : RES_COLORS[row.final].bg }}>
+              <div className="text-[11px]" style={{ color: row.awaiting ? "#94a3b8" : RES_COLORS[row.final].text }}>
+                Target after treatment
+              </div>
+              <div className="text-sm font-semibold mt-1" style={{ color: row.awaiting ? "#cbd5e1" : RES_COLORS[row.final].text }}>
+                {row.awaiting ? "Awaiting assessment" : row.final}
+              </div>
+              <div className="text-[10px] mt-0.5 opacity-80" style={{ color: row.awaiting ? "#94a3b8" : RES_COLORS[row.final].text }}>
                 Treatment: {risk.treatment}
               </div>
             </div>
           </div>
-          {linkage.controls.length > 0 && (
+          {row.controls.length > 0 && (
             <div className="mt-3 space-y-1">
               <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
-                <ShieldCheck size={11} /> Controls in place
+                <ShieldCheck size={11} /> Current controls
               </div>
-              {linkage.controls.map((c) => (
-                <div key={c.id} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-black/20 px-3 py-1.5">
-                  <span className="text-slate-200 truncate">{c.n}</span>
-                  <span className={`flex-shrink-0 font-medium ${c.rating >= 7 ? "text-rose-300" : c.rating >= 5 ? "text-amber-300" : "text-emerald-300"}`}>{controlAdequacy(c.rating).split(" · ")[1] ?? controlAdequacy(c.rating)}</span>
+              {row.controls.map((c) => (
+                <div key={c.ref} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-black/20 px-3 py-1.5">
+                  <span className="text-slate-200 truncate">
+                    <span className="font-mono text-slate-500 mr-2">{c.ref}</span>
+                    {c.name}
+                  </span>
+                  <span className={`flex-shrink-0 font-medium ${c.rating >= 7 ? "text-rose-300" : controlIsAdequate(c.rating) ? "text-emerald-300" : "text-amber-300"}`}>{controlAdequacyLabel(c.rating)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {row.treatments.length > 0 && (
+            <div className="mt-3 space-y-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
+                <Wrench size={11} /> Additional controls (treatment)
+              </div>
+              {row.treatments.map((t) => (
+                <div key={t.ref} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-black/20 px-3 py-1.5">
+                  <span className="text-slate-200 truncate">
+                    <span className="font-mono text-slate-500 mr-2">{t.ref}</span>
+                    {t.name}
+                  </span>
+                  <span className="flex-shrink-0 text-slate-400">
+                    {t.status} · {t.completion}% · due {t.end || "—"}
+                  </span>
                 </div>
               ))}
             </div>

@@ -1,12 +1,12 @@
 // @ts-nocheck
 import React from "react";
-import { inherentRating } from "@/lib/methodology";
+import { matrixRating } from "@/lib/methodology";
 import { SCORE_CHIP } from "@/styles/theme";
 
-/* ──────────────────── 5×5 Heatmap (additive scoring) ──────────────────── */
+/* ──────────────────── 5×5 Heatmap (impact-weighted matrix) ──────────────────── */
 const Heatmap = ({ risks, onCell }) => {
   const cellColor = (L, I) => {
-    const r = inherentRating(L + I);
+    const r = matrixRating(L, I);
     return SCORE_CHIP[{ Low: "low", Moderate: "mid", Significant: "high", Extreme: "severe" }[r]];
   };
   return (

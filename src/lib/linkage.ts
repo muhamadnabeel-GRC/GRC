@@ -41,7 +41,6 @@ export interface LinkageContext {
   ismsRisks: InfosecRisk[];
   processes: BiaRow[];
   bcps: Bcp[];
-  controls: Record<string, RiskControl[]>;
   kris: Kri[];
   actions: CorrectiveAction[];
   incidents: Incident[];
@@ -254,7 +253,7 @@ const isContinuityRisk = (r: Risk) => /continuity|third-party|vendor|outage/i.te
 /** Domains a risk's category says it should reach. */
 export const expectedDomains = (r: Risk): Domain[] => {
   const d: Domain[] = ["ERM"];
-  if (/information security/i.test(r.category)) d.push("ISMS");
+  if (isCyberRisk(r)) d.push("ISMS");
   if (/continuity/i.test(r.category)) d.push("BCMS");
   return d;
 };
@@ -356,7 +355,7 @@ export const riskLinkage = (risk: Risk, ctx: LinkageContext): RiskLinkage => {
   const processes = riskProcesses(risk, ctx, assets);
   const criticalProcesses = processes.filter((p) => p.critical);
   const bcps = ctx.bcps.filter((b) => (b.covers || []).some((id) => processes.some((p) => p.id === id)));
-  const controls = ctx.controls[risk.id] || [];
+  const controls = risk.controls || [];
   const domains: Domain[] = ["ERM"];
   if (assets.length || ismsRisks.length) domains.push("ISMS");
   if (processes.length) domains.push("BCMS");
@@ -367,7 +366,7 @@ export const riskLinkage = (risk: Risk, ctx: LinkageContext): RiskLinkage => {
 
   const criticalAssets = assets.filter((a) => assetProcesses(a, ctx).some((p) => p.critical));
   if (isCyberRisk(risk) && criticalAssets.length) {
-    const backup = controls.find((c) => BACKUP_RX.test(c.n));
+    const backup = controls.find((c) => BACKUP_RX.test(c.name));
     if (!backup) {
       findings.push({
         id: `no-backup-control:${risk.id}`,
@@ -383,7 +382,7 @@ export const riskLinkage = (risk: Risk, ctx: LinkageContext): RiskLinkage => {
     }
   }
   if ((isContinuityRisk(risk) || isCyberRisk(risk)) && criticalProcesses.length) {
-    const red = controls.find((c) => REDUNDANCY_RX.test(c.n));
+    const red = controls.find((c) => REDUNDANCY_RX.test(c.name));
     if (!red) {
       findings.push({
         id: `no-redundancy-control:${risk.id}`,
@@ -402,7 +401,7 @@ export const riskLinkage = (risk: Risk, ctx: LinkageContext): RiskLinkage => {
         kind: "weak-resilience-control",
         severity: "med",
         domains: ["ERM", "BCMS"],
-        title: `Resilience control “${red.n}” is rated poor (${red.rating}/10)`,
+        title: `Resilience control “${red.name}” is rated poor (${red.rating}/10)`,
         detail: `It is the only recovery control for ${criticalProcesses.length} critical process${criticalProcesses.length === 1 ? "" : "es"}.`,
         recommendation: "Exercise the failover end-to-end and re-rate the control with evidence.",
         standard: "ISO 22301 8.5",
