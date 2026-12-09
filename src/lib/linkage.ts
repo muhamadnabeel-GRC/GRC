@@ -30,7 +30,7 @@ import type {
   Risk,
   RiskControl,
 } from "@/types/domain";
-import { riskResidual, rtoPriority, tfLabel, treatmentMandatory } from "@/lib/methodology";
+import { residualClass, riskResidual, rtoPriority, tfLabel, treatmentMandatory } from "@/lib/methodology";
 import type { ResidualClass } from "@/types/domain";
 
 export type Domain = "ERM" | "ISMS" | "BCMS";
@@ -225,6 +225,7 @@ export type FindingKind =
   | "process-without-plan"
   | "plan-never-tested"
   | "asset-without-isms-assessment"
+  | "isms-risk-unlinked"
   | "category-unlinked";
 
 export interface IntegrationFinding {
@@ -291,6 +292,24 @@ export const assetFindings = (asset: Asset, ctx: LinkageContext, riskId?: string
       riskId,
     });
   }
+  ctx.ismsRisks
+    .filter((r) => r.asset === asset.name && !r.erm)
+    .forEach((r) => {
+      const res = residualClass(r.inherent, r.ctrl);
+      if (res !== "Active Management" && res !== "Continuous Review") return;
+      out.push({
+        id: `isms-risk-unlinked:${r.id}`,
+        kind: "isms-risk-unlinked",
+        severity: res === "Active Management" ? "high" : "med",
+        domains: ["ISMS", "ERM"],
+        title: `Asset risk ${r.id} is not in the risk register`,
+        detail: `“${r.threat}” on ${asset.name} needs ${res}, but it doesn't roll up to any enterprise risk.`,
+        recommendation: `Link it to an existing ERM risk, or escalate it as a Tier 2 risk for ${asset.dept}.`,
+        standard: "ISO 27001 6.1.2 · ISO 31000 6.4",
+        assetId: asset.id,
+        riskId,
+      });
+    });
   const assetRto = parseHours(asset.rto);
   if (assetRto != null) {
     const breached = assetProcesses(asset, ctx).filter((p) => assetRto > p.rto);
@@ -333,8 +352,7 @@ export interface RiskLinkage {
 
 export const riskLinkage = (risk: Risk, ctx: LinkageContext): RiskLinkage => {
   const assets = riskAssets(risk, ctx);
-  const assetNames = new Set(assets.map((a) => a.name));
-  const ismsRisks = ctx.ismsRisks.filter((r) => r.erm === risk.id || (r.erm == null && assetNames.has(r.asset)));
+  const ismsRisks = ctx.ismsRisks.filter((r) => r.erm === risk.id);
   const processes = riskProcesses(risk, ctx, assets);
   const criticalProcesses = processes.filter((p) => p.critical);
   const bcps = ctx.bcps.filter((b) => (b.covers || []).some((id) => processes.some((p) => p.id === id)));

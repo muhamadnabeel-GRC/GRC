@@ -40,7 +40,10 @@ export default function App() {
   const [navOpen, setNavOpen] = useState(false);
   const [govOpen, setGovOpen] = useState(true);
   const [aiOpen, setAiOpen] = useState(false);
-  const [risks, setRisks] = useState(seedRisks);
+  const [baseRisks, setRisks] = useState(seedRisks);
+  // Risks added in the app (new submissions, ISMS escalations) are kept with the other saved records.
+  const addedRisks = useGrc(s => s.addedRisks);
+  const risks = useMemo(() => [...baseRisks, ...addedRisks.filter(a => !baseRisks.some(b => b.id === a.id))], [baseRisks, addedRisks]);
   // Restore saved edits (asset ratings, overrides, actions, audit trail) after mount.
   useEffect(() => { useGrc.persist.rehydrate(); }, []);
   // The acting user for audit entries follows the role selector until real auth lands.
@@ -163,9 +166,9 @@ export default function App() {
           {module === "Learning & Development" && <Learning navigate={navigate} />}
           {module === "Activity Log" && <ActivityLog deptScope={deptScope} />}
           {module === "Relationship Graph" && <RelationshipGraph risks={risks} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} />}
-          {module === "Enterprise Risk" && <ERM risks={risks} openAsset={setSelAsset} addRisk={r => { setRisks(rs => [...rs, r]); createRisk(r); }} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
-          {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={r => { setRisks(rs => [...rs, r]); createRisk(r); }} />}
-          {module === "Information Security" && <InfoSec tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} />}
+          {module === "Enterprise Risk" && <ERM risks={risks} openAsset={setSelAsset} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
+          {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} />}
+          {module === "Information Security" && <InfoSec tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={r => { useGrc.getState().addRisk(r); createRisk(r); }} />}
           {module === "Compliance Mapping" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Compliance mapping is managed centrally</div><p className="text-sm text-slate-500 mt-1.5">Clause-level mapping and evidence approval sit with the GRC Owner, CISO and BCM Specialist. Your department contributes through assigned corrective actions and evidence requests, which appear in your Corrective Actions module.</p></Card> : <Compliance />)}
           {module === "Incidents & Issues" && <Incidents navigate={navigate} deptScope={deptScope} />}
           {module === "Corrective Actions" && <NCCA deptScope={deptScope} risks={risks} />}

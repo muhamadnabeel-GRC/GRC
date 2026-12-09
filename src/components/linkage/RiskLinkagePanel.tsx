@@ -1,14 +1,15 @@
 "use client";
-import { Fragment, type ReactNode } from "react";
-import { Activity, AlertTriangle, ArrowDown, ArrowRight, CheckCircle2, Database, FileWarning, Lock, Plus, Shield, ShieldAlert, Wrench } from "lucide-react";
+import { Fragment, useState, type ReactNode } from "react";
+import { Activity, AlertTriangle, ArrowDown, ArrowRight, CheckCircle2, Database, FileWarning, Lock, Plus, ShieldAlert, Wrench } from "lucide-react";
 import { DomainChips, DOMAIN_META } from "@/components/linkage/DomainChips";
-import { Pill } from "@/components/ui/Pill";
+import { InfoTip } from "@/components/ui/InfoTip";
+import type { GlossaryKey } from "@/lib/glossary";
 import { assetProcesses, floorViolations, type IntegrationFinding, type LinkageContext, type RiskLinkage } from "@/lib/linkage";
-import { inherentRating, rtoPriority, tfLabel } from "@/lib/methodology";
+import { residualClass, rtoPriority, tfLabel } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
 import { nextActionId, useGrc } from "@/store/grc";
-import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
-import type { Asset, AssetRatingField } from "@/types/domain";
+import { RES_COLORS } from "@/styles/theme";
+import type { Asset } from "@/types/domain";
 
 interface RiskLinkagePanelProps {
   linkage: RiskLinkage;
@@ -25,28 +26,20 @@ const SEV = {
   low: { color: "#94a3b8", bg: "rgba(148,163,184,0.06)", label: "Info" },
 } as const;
 
-const Column = ({ title, icon: Icon, color, count, children }: { title: string; icon: typeof Shield; color: string; count?: number; children: ReactNode }) => (
+const Column = ({ title, hint, tip, icon: Icon, color, count, children }: { title: string; hint: string; tip?: GlossaryKey; icon: typeof Lock; color: string; count?: number; children: ReactNode }) => (
   <div className="min-w-0 rounded-xl p-3 bg-black/15 border border-white/5">
-    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide mb-2.5" style={{ color }}>
+    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide" style={{ color }}>
       <Icon size={12} />
       {title}
+      {tip && <InfoTip k={tip} size={11} />}
       {count != null && <span className="ml-auto text-slate-500 font-medium normal-case tracking-normal">{count}</span>}
     </div>
+    <div className="text-[11px] text-slate-500 mb-2.5 mt-0.5">{hint}</div>
     <div className="space-y-2">{children}</div>
   </div>
 );
 
 const Empty = ({ children }: { children: ReactNode }) => <div className="text-xs text-slate-500 italic px-1 py-2">{children}</div>;
-
-const CiaChip = ({ k, v, below }: { k: string; v: number; below?: boolean }) => (
-  <span
-    title={below ? "Below the minimum its links require" : undefined}
-    className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${below ? "bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/60" : "bg-white/5 text-slate-300"}`}
-  >
-    {k}
-    <span className="text-slate-100">{v}</span>
-  </span>
-);
 
 /** Shared "raise a corrective action from a finding" behaviour. */
 export const useRaiseAction = () => {
@@ -83,15 +76,11 @@ export const FindingRow = ({ f, owner, onOpenAsset, ctx }: { f: IntegrationFindi
   return (
     <div className="rounded-xl p-3 flex gap-3" style={{ background: s.bg, borderLeft: `3px solid ${s.color}` }}>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-sm font-medium text-slate-100">{f.title}</span>
-          <DomainChips domains={f.domains} size="sm" />
-        </div>
+        <div className="text-sm font-medium text-slate-100">{f.title}</div>
         <div className="text-xs text-slate-400 mt-0.5">{f.detail}</div>
-        <div className="text-xs text-teal-200/90 mt-1">
-          <span className="text-slate-500">Recommended: </span>
+        <div className="text-xs text-teal-200/90 mt-1" title={f.standard}>
+          <span className="text-slate-500">What to do: </span>
           {f.recommendation}
-          {f.standard && <span className="text-slate-500"> · {f.standard}</span>}
         </div>
       </div>
       <div className="flex-shrink-0 self-center">
@@ -113,13 +102,30 @@ export const FindingRow = ({ f, owner, onOpenAsset, ctx }: { f: IntegrationFindi
   );
 };
 
+/** Compact list of findings: the most serious first, the rest behind "Show more". */
+export const FindingList = ({ findings, owner, onOpenAsset, ctx, initial = 3 }: { findings: IntegrationFinding[]; owner: string; onOpenAsset?: (a: Asset) => void; ctx: LinkageContext; initial?: number }) => {
+  const [all, setAll] = useState(false);
+  const shown = all ? findings : findings.slice(0, initial);
+  return (
+    <div className="space-y-2">
+      {shown.map((f) => (
+        <FindingRow key={f.id} f={f} owner={owner} onOpenAsset={onOpenAsset} ctx={ctx} />
+      ))}
+      {findings.length > initial && (
+        <button onClick={() => setAll((v) => !v)} className="text-xs text-teal-300 font-semibold hover:underline">
+          {all ? "Show fewer" : `Show ${findings.length - initial} more`}
+        </button>
+      )}
+    </div>
+  );
+};
+
 /**
  * One risk, followed through every management system it touches:
- * enterprise risk → information assets (ISMS) → critical processes (BIA) → continuity plans,
- * with the integration findings that only appear when the registers are read together.
+ * information assets (ISMS) → critical processes (BIA) → continuity plans,
+ * with the asset risks that roll up to it and the gaps found across registers.
  */
 export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, stacked }: RiskLinkagePanelProps) => {
-  const score = l.risk.L + l.risk.I;
   const fastest = l.criticalProcesses[0];
   const tier = fastest ? rtoPriority(fastest.rto) : null;
   const uncovered = l.criticalProcesses.filter((p) => !l.bcps.some((b) => (b.covers || []).includes(p.id)));
@@ -131,45 +137,12 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
   );
 
   const columns: ReactNode[] = [
-    <Column key="erm" title="Enterprise risk" icon={Shield} color={DOMAIN_META.ERM.color}>
-      <div className="rounded-lg p-2.5 bg-white/[0.03]">
-        <div className="font-mono text-[10px] text-slate-500">{l.risk.id} · {l.risk.category}</div>
-        <div className="text-sm text-slate-100 font-medium leading-snug mt-0.5">{l.risk.title}</div>
-        <div className="flex flex-wrap gap-1 mt-1.5">
-          <Pill map={RATE_COLORS} label={inherentRating(score)} />
-          <Pill map={RES_COLORS} label={l.residual} />
-        </div>
-      </div>
-      <div className="text-[11px] text-slate-500 uppercase tracking-wide pt-1">Controls</div>
-      {l.controls.length ? (
-        l.controls.map((c) => (
-          <div key={c.id} className="flex items-center justify-between gap-2 text-xs">
-            <span className="text-slate-300 truncate">{c.n}</span>
-            <span className={`flex-shrink-0 font-semibold ${c.rating >= 7 ? "text-rose-300" : c.rating >= 5 ? "text-amber-300" : "text-emerald-300"}`}>{c.rating}/10</span>
-          </div>
-        ))
-      ) : (
-        <Empty>No controls captured yet</Empty>
-      )}
-      {(l.kris.length > 0 || l.actions.length > 0 || l.incidents.length > 0) && (
-        <div className="flex flex-wrap gap-1 pt-1">
-          {l.kris.map((k) => (
-            <span key={k.name} title={k.name} className={`text-[10px] rounded-full px-1.5 py-0.5 ${k.status === "Red" ? "bg-rose-500/15 text-rose-300" : k.status === "Amber" ? "bg-amber-500/15 text-amber-300" : "bg-emerald-500/15 text-emerald-300"}`}>
-              KRI {k.status}
-            </span>
-          ))}
-          {l.actions.length > 0 && <span className="text-[10px] rounded-full px-1.5 py-0.5 bg-white/5 text-slate-300">{l.actions.length} action{l.actions.length > 1 ? "s" : ""}</span>}
-          {l.incidents.length > 0 && <span className="text-[10px] rounded-full px-1.5 py-0.5 bg-amber-500/10 text-amber-300">{l.incidents.length} incident{l.incidents.length > 1 ? "s" : ""}</span>}
-        </div>
-      )}
-    </Column>,
-
-    <Column key="isms" title="Information assets" icon={Lock} color={DOMAIN_META.ISMS.color} count={l.assets.length}>
+    <Column key="isms" title="Information assets" hint="What this risk could hit" tip="cia" icon={Lock} color={DOMAIN_META.ISMS.color} count={l.assets.length}>
       {l.assets.length ? (
         l.assets.map((a) => {
-          const below = new Set<AssetRatingField>(floorViolations(a, ctx).filter((v) => !v.override).map((v) => v.field));
-          const overridden = floorViolations(a, ctx).some((v) => v.override);
-          const isr = l.ismsRisks.filter((r) => r.asset === a.name);
+          const viol = floorViolations(a, ctx);
+          const below = viol.some((v) => !v.override);
+          const overridden = viol.some((v) => v.override);
           const crit = assetProcesses(a, ctx).filter((p) => p.critical).length;
           return (
             <button key={a.id} onClick={() => onOpenAsset?.(a)} className="w-full text-left rounded-lg p-2.5 bg-white/[0.03] hover:bg-violet-500/10 transition-colors">
@@ -178,28 +151,23 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
                   <Database size={12} className="text-violet-300 flex-shrink-0" />
                   {a.name}
                 </span>
-                <span className={`text-[10px] rounded-full px-1.5 py-0.5 font-semibold flex-shrink-0 ${below.has("crit") ? "bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/60" : a.crit === "Critical" ? "bg-rose-500/15 text-rose-300" : "bg-amber-500/15 text-amber-300"}`}>{a.crit}</span>
+                <span className={`text-[10px] rounded-full px-1.5 py-0.5 font-semibold flex-shrink-0 ${a.crit === "Critical" ? "bg-rose-500/15 text-rose-300" : "bg-amber-500/15 text-amber-300"}`}>{a.crit}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-1 mt-1.5">
-                <CiaChip k="C" v={a.C} below={below.has("C")} />
-                <CiaChip k="I" v={a.I} below={below.has("I")} />
-                <CiaChip k="A" v={a.A} below={below.has("A")} />
-                <span className="text-[10px] text-slate-500 ml-1">RTO {a.rto}</span>
+              <div className={`text-[11px] mt-1 flex items-center gap-1 ${below ? "text-rose-300" : overridden ? "text-amber-300" : "text-slate-500"}`}>
+                {below ? (
+                  <>
+                    <ShieldAlert size={11} /> Rated below its minimum — review
+                  </>
+                ) : overridden ? (
+                  <>
+                    <ShieldAlert size={11} /> Override logged
+                  </>
+                ) : crit ? (
+                  `Supports ${crit} critical process${crit > 1 ? "es" : ""}`
+                ) : (
+                  "No critical process depends on it"
+                )}
               </div>
-              <div className="flex flex-wrap gap-1 mt-1.5 text-[10px]">
-                {isr.map((r) => (
-                  <span key={r.id} className="rounded-full px-1.5 py-0.5 bg-violet-500/10 text-violet-200" title={`${r.threat} · ${r.vuln}`}>
-                    {r.id} {r.threat}
-                  </span>
-                ))}
-                {!isr.length && <span className="text-slate-500">No ISMS assessment</span>}
-                {crit > 0 && <span className="text-cyan-300">· supports {crit} critical</span>}
-              </div>
-              {(below.size > 0 || overridden) && (
-                <div className={`text-[10px] mt-1.5 flex items-center gap-1 ${below.size ? "text-rose-300" : "text-amber-300"}`}>
-                  <ShieldAlert size={10} /> {below.size ? "Rated below its links — review" : "Override logged"}
-                </div>
-              )}
             </button>
           );
         })
@@ -208,22 +176,22 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
       )}
     </Column>,
 
-    <Column key="bcms" title="Critical processes · BIA" icon={Activity} color={DOMAIN_META.BCMS.color} count={l.processes.length}>
+    <Column key="bcms" title="Critical processes" hint="What would stop working (BIA)" tip="rto" icon={Activity} color={DOMAIN_META.BCMS.color} count={l.processes.length}>
       {l.processes.length ? (
         l.processes.map((p) => {
           const t = rtoPriority(p.rto);
           return (
-            <div key={p.id} className={`rounded-lg p-2.5 bg-white/[0.03] ${p.critical ? "" : "opacity-70"}`}>
+            <div key={p.id} className={`rounded-lg p-2.5 bg-white/[0.03] ${p.critical ? "" : "opacity-60"}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-slate-100 font-medium truncate">{p.process}</span>
                 {t && (
-                  <span className="text-[10px] rounded-full px-1.5 py-0.5 font-semibold flex-shrink-0" style={{ color: t.c, background: `${t.c}22` }}>
+                  <span className="text-[10px] rounded-full px-1.5 py-0.5 font-semibold flex-shrink-0" style={{ color: t.c, background: `${t.c}22` }} title={`Must recover within ${tfLabel(p.rto)}`}>
                     {t.t} · {tfLabel(p.rto)}
                   </span>
                 )}
               </div>
-              <div className="text-[10px] text-slate-500 mt-1">
-                {p.dept} · {p.critical ? "Critical" : "Non-critical"} · via {p.via.join(", ")}
+              <div className="text-[11px] text-slate-500 mt-1">
+                {p.dept} · {p.critical ? "Critical" : "Non-critical"}
               </div>
             </div>
           );
@@ -233,15 +201,15 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
       )}
     </Column>,
 
-    <Column key="bcp" title="Continuity plans" icon={FileWarning} color="#93c5fd" count={l.bcps.length}>
+    <Column key="bcp" title="Continuity plans" hint="How we would recover" icon={FileWarning} color="#93c5fd" count={l.bcps.length}>
       {l.bcps.map((b) => (
         <div key={b.id} className="rounded-lg p-2.5 bg-white/[0.03]">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm text-slate-100 font-medium">{b.id}</span>
-            <span className={`text-[10px] rounded-full px-1.5 py-0.5 ${b.status === "Approved" ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>{b.status}</span>
+            <span className="text-sm text-slate-100 font-medium truncate">{b.process}</span>
+            <span className={`text-[10px] rounded-full px-1.5 py-0.5 flex-shrink-0 ${b.status === "Approved" ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>{b.status}</span>
           </div>
-          <div className="text-[10px] text-slate-500 mt-1">
-            {b.process} · {b.lastTest ? `tested ${b.lastTest}` : "never tested"}
+          <div className="text-[11px] text-slate-500 mt-1">
+            {b.id} · {b.lastTest ? `tested ${b.lastTest}` : "never tested"}
           </div>
         </div>
       ))}
@@ -250,7 +218,7 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
           <div className="text-xs text-rose-300 font-medium flex items-center gap-1">
             <AlertTriangle size={11} /> No plan
           </div>
-          <div className="text-[10px] text-slate-500 mt-0.5">{p.process}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{p.process}</div>
         </div>
       ))}
       {!l.bcps.length && !uncovered.length && <Empty>No continuity plan in scope</Empty>}
@@ -261,10 +229,7 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <DomainChips domains={l.domains} expected={l.expected} />
-        <span className="text-xs text-slate-400">
-          {l.assets.length} asset{l.assets.length === 1 ? "" : "s"} · {l.processes.length} process{l.processes.length === 1 ? "" : "es"}
-          {l.criticalProcesses.length > 0 && ` (${l.criticalProcesses.length} critical)`} · {l.bcps.length} plan{l.bcps.length === 1 ? "" : "s"}
-        </span>
+        <InfoTip k="reaches" />
         {onOpenRisk && (
           <button onClick={onOpenRisk} className="ml-auto text-xs text-teal-300 font-semibold hover:underline">
             Open full record ↗
@@ -274,16 +239,16 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
 
       {fastest && tier && (
         <div className="rounded-xl px-3 py-2 text-xs text-slate-300 bg-cyan-500/5 border border-cyan-400/15">
-          <span className="text-cyan-300 font-semibold">Continuity exposure: </span>
-          if this risk materialises it can disrupt {l.criticalProcesses.length} critical process{l.criticalProcesses.length === 1 ? "" : "es"}; the most urgent, “{fastest.process}”, must recover within{" "}
+          <span className="text-cyan-300 font-semibold">If this risk happens: </span>
+          {l.criticalProcesses.length} critical process{l.criticalProcesses.length === 1 ? "" : "es"} could stop. The most urgent, “{fastest.process}”, must be back within{" "}
           <span style={{ color: tier.c }} className="font-semibold">
-            {tfLabel(fastest.rto)} ({tier.t})
+            {tfLabel(fastest.rto)}
           </span>
           .
         </div>
       )}
 
-      <div className={stacked ? "flex flex-col" : "grid gap-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)_20px_minmax(0,1fr)_20px_minmax(0,1fr)]"}>
+      <div className={stacked ? "flex flex-col" : "grid gap-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)_20px_minmax(0,1fr)]"}>
         {columns.map((c, i) => (
           <Fragment key={i}>
             {i > 0 && sep}
@@ -292,17 +257,38 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
         ))}
       </div>
 
+      {l.ismsRisks.length > 0 && (
+        <div className="rounded-xl border border-violet-400/15 bg-violet-500/[0.04] p-3">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-violet-300">
+            <Lock size={12} /> Asset risks rolled up from ISMS <InfoTip k="rollUp" size={11} />
+            <span className="ml-auto text-slate-500 font-medium normal-case tracking-normal">{l.ismsRisks.length}</span>
+          </div>
+          <div className="mt-2 space-y-1.5">
+            {l.ismsRisks.map((r) => {
+              const res = residualClass(r.inherent, r.ctrl);
+              return (
+                <div key={r.id} className="flex items-center gap-2 text-xs">
+                  <span className="font-mono text-slate-500 w-11 flex-shrink-0">{r.id}</span>
+                  <span className="text-slate-200 truncate">
+                    {r.threat} <span className="text-slate-500">on {r.asset}</span>
+                  </span>
+                  <span className="ml-auto flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium" style={{ background: RES_COLORS[res].bg, color: RES_COLORS[res].text }}>
+                    {res}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div>
         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-2">
-          <Wrench size={12} /> Integrated findings
-          <span className="text-slate-500 font-medium normal-case tracking-normal">· {l.findings.length ? `${l.findings.length} to address` : "none"}</span>
+          <Wrench size={12} /> Gaps to close <InfoTip k="finding" size={11} />
+          <span className="text-slate-500 font-medium normal-case tracking-normal">· {l.findings.length || "none"}</span>
         </div>
         {l.findings.length ? (
-          <div className="space-y-2">
-            {l.findings.map((f) => (
-              <FindingRow key={f.id} f={f} owner={l.risk.mitOwner || l.risk.owner} onOpenAsset={onOpenAsset} ctx={ctx} />
-            ))}
-          </div>
+          <FindingList findings={l.findings} owner={l.risk.mitOwner || l.risk.owner} onOpenAsset={onOpenAsset} ctx={ctx} />
         ) : (
           <div className="text-xs text-emerald-300 flex items-center gap-1.5">
             <CheckCircle2 size={12} /> No cross-system gaps found for this risk.

@@ -1,17 +1,20 @@
 // @ts-nocheck
-import { useState } from "react";
-import { ChevronRight, Lock, Plus, Send, Sparkles } from "lucide-react";
+import { Fragment, useState } from "react";
+import { ArrowUp, ChevronDown, ChevronRight, Layers, Lock, Plus, Send, Sparkles } from "lucide-react";
+import { GuideNote, InfoTip } from "@/components/ui/InfoTip";
+import { TierBadge } from "@/components/ui/TierBadge";
+import { toast } from "@/lib/toast";
 import { IsmsRiskComposer } from "@/components/ai/IsmsRiskComposer";
 import { OrangeLanding } from "@/components/pdca/OrangeLanding";
 import { IS_WEDGES } from "@/components/pdca/wedges";
 import { Card } from "@/components/ui/Card";
 import { Dot, Pill } from "@/components/ui/Pill";
 import { TabBar } from "@/components/ui/TabBar";
-import { INFOSEC_RISKS, SOA } from "@/data/assets";
+import { SOA } from "@/data/assets";
 import { BIA_ROWS } from "@/data/bia";
 import { useGuardedAssetSave } from "@/components/linkage/useGuardedAssetSave";
 import { assetFloor, assetProcesses, assetRisks, floorViolations } from "@/lib/linkage";
-import { rtoPriority, tfLabel } from "@/lib/methodology";
+import { controlAdequacy, rtoPriority, tfLabel } from "@/lib/methodology";
 import { useGrc } from "@/store/grc";
 import { useLinkageContext } from "@/store/useLinkage";
 import { ShieldAlert } from "lucide-react";
@@ -19,23 +22,52 @@ import { DEPTS } from "@/data/org";
 import { inherentRating, residualClass } from "@/lib/methodology";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 
-export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset }) => {
-  const tabs = ["Journey", "Asset Inventory", "Risk Assessment", "Statement of Applicability", "Two-Layer Model"];
+export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, addRisk }) => {
+  const tabs = ["Journey", "Asset Inventory", "Risk Assessment", "Statement of Applicability", "How It Links"];
+  if (tab === "Two-Layer Model") tab = "How It Links";
+  const ALL_IS = useGrc(s => s.ismsRisks);
+  const linkIsmsRisk = useGrc(s => s.linkIsmsRisk);
+  const [openIs, setOpenIs] = useState(null);
+  const [showIsForm, setShowIsForm] = useState(false);
+  const [linkPick, setLinkPick] = useState("");
+  const ermById = (id) => risks.find(x => x.id === id);
+  const assetOf = (name) => ALL_ASSETS.find(a => a.name === name);
+  const doLink = (r, ermId) => {
+    linkIsmsRisk(r.id, ermId || null);
+    useGrc.getState().log({ action: ermId ? "linked" : "unlinked", object: r.id, module: "Information Security", category: "Record updated", detail: ermId ? `Asset risk ${r.id} (${r.threat} on ${r.asset}) now rolls up to ${ermId}` : `Asset risk ${r.id} removed from the risk register roll-up` });
+    toast(ermId ? `${r.id} now rolls up to ${ermId}` : `${r.id} unlinked`, "success");
+    setLinkPick("");
+  };
+  const escalate = (r) => {
+    const a = assetOf(r.asset);
+    const id = `ERM-${String(Math.max(0, ...risks.map(x => parseInt(x.id.replace(/\D/g, ""), 10) || 0)) + 1).padStart(3, "0")}`;
+    addRisk({
+      id, title: `${r.threat} affecting ${r.asset}`,
+      statement: `Because of ${r.vuln.charAt(0).toLowerCase() + r.vuln.slice(1)}, ${r.threat.toLowerCase()} may affect ${r.asset}, resulting in loss of confidentiality, integrity or availability of the services it supports.`,
+      dept: a?.dept || "Information Technology", process: "Information Security", category: "Information Security Risk",
+      owner: r.treatOwner, controlOwner: r.treatOwner, mitOwner: r.treatOwner,
+      L: 3, I: Math.max(r.C, r.I, r.A), ctrl: r.ctrl, lifecycle: "Submitted", treatment: "—", kri: "—", tier: 2, sharedWith: [],
+      links: { incidents: 0, bia: null, assets: 1, assetIds: a ? [a.id] : [], infosec: [r.id] }, review: "—",
+    });
+    linkIsmsRisk(r.id, id);
+    useGrc.getState().log({ action: "escalated", object: id, module: "Enterprise Risk", category: "Record created", detail: `Asset risk ${r.id} escalated to the risk register as Tier 2 risk ${id} (${a?.dept || "Information Technology"})` });
+    toast(`${r.id} escalated as Tier 2 risk ${id}`, "success");
+  };
   const ALL_ASSETS = useGrc(s => s.assets);
   const linkCtx = useLinkageContext(risks);
   const { save: saveAsset, modal: guardModal } = useGuardedAssetSave(risks);
   const assets = ALL_ASSETS.filter(a => !deptScope || a.dept === deptScope);
   const assetDept = (name) => ALL_ASSETS.find(a => a.name === name)?.dept;
-  const isRisks = INFOSEC_RISKS.filter(r => !deptScope || assetDept(r.asset) === deptScope);
+  const isRisks = ALL_IS.filter(r => !deptScope || assetDept(r.asset) === deptScope);
   const soaRows = deptScope ? SOA.filter(s => s.risks.some(rid => isRisks.some(r => r.id === rid))) : SOA;
   const [showForm, setShowForm] = useState(false);
   const [af, setAf] = useState({ name: "", type: "Application", owner: "", bizOwner: "", techOwner: "", dept: deptScope || DEPTS[0], process: "", supports: [], C: 3, I: 3, A: 3, classification: "Internal", personalData: "No", regulatory: "No", vendor: "", controls: "", backup: "", rto: "", rpo: "" });
 
   const isPhases = [
     { phase: "Plan", label: "Asset Inventory", d: "Register assets, owners and CIA ratings — the foundation of ISO 27001.", color: "#2dd4bf", tab: "Asset Inventory", badge: `${ALL_ASSETS.length} assets`, badgeColor: "#2dd4bf" },
-    { phase: "Do", label: "Risk Assessment", d: "Assess asset × threat × vulnerability × CIA to derive residual risk.", color: "#3b82c4", tab: "Risk Assessment", badge: `${INFOSEC_RISKS.length} risks`, badgeColor: "#3b82c4" },
+    { phase: "Do", label: "Risk Assessment", d: "Assess asset × threat × vulnerability × CIA to derive residual risk.", color: "#3b82c4", tab: "Risk Assessment", badge: `${ALL_IS.length} risks`, badgeColor: "#3b82c4" },
     { phase: "Check", label: "Statement of Applicability", d: "Annex A applicability, implementation status and evidence.", color: "#fbbf24", tab: "Statement of Applicability", badge: `${SOA.filter(s => s.impl === "Implemented").length}/${SOA.length} implemented`, badgeColor: "#fbbf24" },
-    { phase: "Act", label: "Two-Layer Integration", d: "Roll asset-level risk up into the enterprise register — never an island.", color: "#fb923c", tab: "Two-Layer Model", badge: "ERM-linked", badgeColor: "#fb923c" },
+    { phase: "Act", label: "Roll up to ERM", d: "Each asset risk rolls up to an enterprise risk — never an island.", color: "#fb923c", tab: "How It Links", badge: `${ALL_IS.filter(r => r.erm).length}/${ALL_IS.length} linked`, badgeColor: "#fb923c" },
   ];
 
   if (tab === "Journey") {
@@ -125,60 +157,112 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset }) 
 
           <Card className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["Asset", "Type", "Owner", "C", "I", "A", "Classification", "Criticality", "Supports (BIA)", "ERM risks", "RTO/RPO"].map(h => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
+              <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{[["Asset", null], ["Owner", null], ["C · I · A", "cia"], ["Criticality", "crit"], ["Supports (BIA)", "rto"], ["Enterprise risks", "tier"], ["Asset risks", "ismsRisk"]].map(([h, k]) => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap"><span className="inline-flex items-center gap-1">{h}{k && <InfoTip k={k} size={11} />}</span></th>)}</tr></thead>
               <tbody>
-                {assets.map(a => (
-                  <tr key={a.id} onClick={() => openAsset(a)} className="border-t border-slate-700 hover:bg-violet-900 cursor-pointer transition-colors" title="Open asset record">
-                    <td className="px-4 py-3"><div className="font-medium text-slate-100 flex items-center gap-1.5">{a.name}{(() => { const v = floorViolations(a, linkCtx); const open = v.filter(x => !x.override); return open.length ? <span title="Rated below what its links require" className="text-rose-300"><ShieldAlert size={13} /></span> : v.length ? <span title="Override logged" className="text-amber-300"><ShieldAlert size={13} /></span> : null; })()}</div><div className="text-xs font-mono text-slate-400">{a.id}</div></td>
-                    <td className="px-4 py-3 text-slate-500">{a.type}</td>
-                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{a.owner}</td>
-                    {[a.C, a.I, a.A].map((v, i) => <td key={i} className="px-4 py-3"><span className="w-6 h-6 rounded-md inline-flex items-center justify-center text-xs font-semibold" style={{ background: v >= 5 ? "#efb7b3" : v === 4 ? "#f3cfae" : "#f4e3b8", color: "#e2e8f0" }}>{v}</span></td>)}
-                    <td className="px-4 py-3"><span className="text-xs bg-slate-700 rounded-full px-2 py-0.5 text-slate-300">{a.classification}</span></td>
-                    <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 font-medium ${a.crit === "Critical" ? "bg-rose-900 text-rose-300" : "bg-amber-900 text-amber-300"}`}>{a.crit}</span></td>
-                    <td className="px-4 py-3 text-xs whitespace-nowrap">{(() => { const ps = assetProcesses(a, linkCtx); if (!ps.length) return <span className="text-slate-500">—</span>; const f = ps.reduce((x, y) => y.rto < x.rto ? y : x); const t = rtoPriority(f.rto); return <span className="text-cyan-300" title={ps.map(p => p.process).join(", ")}>{ps.length} process{ps.length > 1 ? "es" : ""} <span className="rounded-full px-1.5 py-0.5 font-semibold" style={{ color: t.c, background: t.c + "22" }}>{t.t}</span></span>; })()}</td>
-                    <td className="px-4 py-3 text-xs text-teal-300 font-medium whitespace-nowrap">{assetRisks(a, linkCtx).map(r => r.id).join(", ") || "—"}</td>
-                    <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">{a.rto} / {a.rpo}</td>
+                {assets.map(a => { const v = floorViolations(a, linkCtx); const open = v.filter(x => !x.override); const ps = assetProcesses(a, linkCtx); const er = assetRisks(a, linkCtx); const nIs = ALL_IS.filter(r => r.asset === a.name).length; return (
+                  <tr key={a.id} onClick={() => openAsset(a)} className="border-t border-slate-700 hover:bg-violet-900/30 cursor-pointer transition-colors" title="Open asset record">
+                    <td className="px-4 py-3"><div className="font-medium text-slate-100 flex items-center gap-1.5">{a.name}{open.length ? <span title="Rated below the minimum its links require" className="text-rose-300"><ShieldAlert size={13} /></span> : v.length ? <span title="Override logged" className="text-amber-300"><ShieldAlert size={13} /></span> : null}</div><div className="text-xs text-slate-500"><span className="font-mono">{a.id}</span> · {a.type}</div></td>
+                    <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{a.owner}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{[a.C, a.I, a.A].map((x, i) => <span key={i} className={`w-6 h-6 mr-1 rounded-md inline-flex items-center justify-center text-xs font-semibold ${x >= 5 ? "bg-rose-500/20 text-rose-200" : x === 4 ? "bg-orange-500/20 text-orange-200" : "bg-white/5 text-slate-300"}`}>{x}</span>)}</td>
+                    <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 font-medium ${a.crit === "Critical" ? "bg-rose-500/15 text-rose-300" : a.crit === "High" ? "bg-amber-500/15 text-amber-300" : "bg-white/5 text-slate-300"}`}>{a.crit}</span></td>
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">{ps.length ? (() => { const f = ps.reduce((x, y) => y.rto < x.rto ? y : x); const t = rtoPriority(f.rto); return <span className="text-slate-300" title={ps.map(p => p.process).join(", ")}>{ps.length} process{ps.length > 1 ? "es" : ""} · <span style={{ color: t.c }}>back within {tfLabel(f.rto)}</span></span>; })() : <span className="text-slate-500">—</span>}</td>
+                    <td className="px-4 py-3 text-xs text-teal-300 font-medium whitespace-nowrap">{er.map(r => r.id).join(", ") || <span className="text-slate-500">—</span>}</td>
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">{nIs ? <span className="text-violet-300">{nIs} assessed</span> : <span className="text-slate-500">none yet</span>}</td>
                   </tr>
-                ))}
+                ); })}
               </tbody>
             </table>
-            <div className="px-4 py-3 text-xs text-slate-400 border-t border-slate-700">CIA ratings are floored by the critical processes and enterprise risks each asset supports — a rating below that minimum is blocked unless a justified override is logged.</div>
+            <div className="px-4 py-3 text-xs text-slate-400 border-t border-slate-700">Click an asset to see what depends on it and the risks linked to it. Ratings can’t go below the minimum its links require without a justified, logged override.</div>
           </Card>
         </div>
       )}
 
       {tab === "Risk Assessment" && (
         <div className="space-y-4">
+          <GuideNote icon={<Layers size={16} />} title="Asset risks roll up to the enterprise risk register" tone="violet">
+            ISO 27001 risks are assessed per asset: the asset, its CIA rating, then the threat and weakness that could harm it. Each one should roll up to an enterprise risk —
+            usually a <b className="text-slate-300">Tier 2 · Departmental</b> IT risk, or a <b className="text-slate-300">Tier 1 · Organizational</b> risk when the impact is organization-wide. Click a row to link or escalate it.
+          </GuideNote>
+          <div className="flex items-center justify-between">
+            <div className="text-sm text-slate-500">{isRisks.length} asset risk(s) · {isRisks.filter(r => r.erm).length} linked to the risk register</div>
+            <button onClick={() => setShowIsForm(v => !v)} className="bg-gradient-to-b from-violet-500 to-violet-700 hover:from-violet-400 hover:to-violet-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> {showIsForm ? "Close form" : "Add asset risk"}</button>
+          </div>
+          {showIsForm && (
           <Card className="p-5">
             <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-100 mb-1"><Sparkles size={15} className="text-violet-300" /> ISMS risk register entry — with AI assistance</div>
             <p className="text-sm text-slate-500 mb-3">Frame an information-security risk as <strong className="text-slate-200">threat exploits vulnerability of asset, compromising C/I/A</strong>. AI can reframe your draft to ISO 27001 best practice.</p>
             <IsmsRiskComposer assets={assets} />
           </Card>
+          )}
           <Card className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["ID", "Asset · Threat · Vulnerability", "C/I/A", "Inherent", "Ctrl maturity", "Residual", "Annex A", "ERM link", "Continuity impact", "Treatment owner", "Target"].map(h => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
+            <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{[["", null], ["Asset risk", "ismsRisk"], ["Residual", "residual"], ["Rolls up to (ERM)", "rollUp"], ["Continuity impact", "rto"], ["Treatment", null]].map(([h, k]) => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap"><span className="inline-flex items-center gap-1">{h}{k && <InfoTip k={k} size={11} />}</span></th>)}</tr></thead>
             <tbody>
               {isRisks.map(r => {
                 const res = residualClass(r.inherent, r.ctrl);
+                const parent = r.erm ? ermById(r.erm) : null;
+                const a = assetOf(r.asset);
+                const isOpen = openIs === r.id;
+                const crit = a ? assetProcesses(a, linkCtx).filter(p => p.critical) : [];
+                const suggested = risks.filter(x => x.category === "Information Security Risk" || x.category === "Technology Risk" || x.category === "Third-Party Risk" || (a && x.dept === a.dept)).sort((x, y) => x.tier - y.tier);
+                const others = risks.filter(x => !suggested.includes(x)).sort((x, y) => x.tier - y.tier);
                 return (
-                  <tr key={r.id} className="border-t border-slate-700">
-                    <td className="px-4 py-3 font-mono text-xs text-slate-400">{r.id}</td>
-                    <td className="px-4 py-3 max-w-sm"><div className="font-medium text-slate-100">{r.asset}</div><div className="text-xs text-slate-500">{r.threat} · {r.vuln}</div></td>
-                    <td className="px-4 py-3 text-xs text-slate-300 whitespace-nowrap">{r.C}/{r.I}/{r.A}</td>
-                    <td className="px-4 py-3"><Pill map={RATE_COLORS} label={inherentRating(r.inherent)} /></td>
-                    <td className="px-4 py-3 text-slate-300">{r.ctrl}</td>
+                  <Fragment key={r.id}>
+                  <tr onClick={() => { setOpenIs(isOpen ? null : r.id); setLinkPick(""); }} className={`border-t border-slate-700 cursor-pointer transition-colors ${isOpen ? "bg-violet-900/25" : "hover:bg-violet-900/20"}`}>
+                    <td className="pl-4 py-3 text-slate-400 w-6"><ChevronDown size={14} className={`transition-transform ${isOpen ? "" : "-rotate-90"}`} /></td>
+                    <td className="px-4 py-3 max-w-sm"><div className="font-medium text-slate-100">{r.threat}</div><div className="text-xs text-slate-500"><span className="font-mono">{r.id}</span> · {r.asset}</div></td>
                     <td className="px-4 py-3"><Pill map={RES_COLORS} label={res} /></td>
-                    <td className="px-4 py-3 text-xs text-violet-300 whitespace-nowrap">{r.annex}</td>
-                    <td className="px-4 py-3">
-                      {r.erm ? (
-                        <button onClick={() => { const er = risks.find(x => x.id === r.erm); er && openRisk(er); }} className="text-xs text-teal-300 font-medium hover:underline whitespace-nowrap">{r.erm} ↗</button>
-                      ) : <span className="text-xs text-slate-400">asset-level</span>}
-                      <div className="text-xs text-slate-400">{r.linkType}</div>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {parent ? (
+                        <span className="inline-flex items-center gap-1.5"><TierBadge tier={parent.tier} compact /><button onClick={e => { e.stopPropagation(); openRisk(parent); }} className="text-xs text-teal-300 font-medium hover:underline">{parent.id}</button></span>
+                      ) : <span className="text-xs text-amber-300">Not in risk register</span>}
                     </td>
-                    <td className="px-4 py-3 text-xs whitespace-nowrap">{(() => { const a = ALL_ASSETS.find(x => x.name === r.asset); const ps = a ? assetProcesses(a, linkCtx).filter(p => p.critical) : []; if (!ps.length) return <span className="text-slate-500">—</span>; const f = ps.reduce((x, y) => y.rto < x.rto ? y : x); const t = rtoPriority(f.rto); return <span className="text-cyan-300" title={ps.map(p => p.process).join(", ")}>{ps.length} critical · <span style={{ color: t.c }}>{t.t} {tfLabel(f.rto)}</span></span>; })()}</td>
-                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{r.treatOwner}</td>
-                    <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">{r.target}</td>
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">{crit.length ? (() => { const f = crit.reduce((x, y) => y.rto < x.rto ? y : x); return <span className="text-cyan-300" title={crit.map(p => p.process).join(", ")}>{crit.length} critical process{crit.length > 1 ? "es" : ""} · {tfLabel(f.rto)}</span>; })() : <span className="text-slate-500">—</span>}</td>
+                    <td className="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">{r.treatOwner} · {r.target}</td>
                   </tr>
+                  {isOpen && (
+                    <tr className="bg-black/20"><td colSpan={6} className="px-4 py-4">
+                      <div className="grid md:grid-cols-2 gap-3">
+                        <div className="rounded-xl border border-white/5 bg-black/15 p-3.5">
+                          <div className="text-[11px] font-semibold uppercase tracking-wide text-violet-300 mb-2">Assessment</div>
+                          <div className="text-xs text-slate-300"><span className="text-slate-500">Weakness: </span>{r.vuln}</div>
+                          <div className="grid grid-cols-3 gap-2 mt-2.5 text-center">
+                            <div className="rounded-lg bg-white/[0.03] py-1.5"><div className="text-[10px] text-slate-500 flex items-center justify-center gap-1">C · I · A <InfoTip k="cia" size={10} /></div><div className="text-xs font-semibold text-slate-200">{r.C} · {r.I} · {r.A}</div></div>
+                            <div className="rounded-lg bg-white/[0.03] py-1.5"><div className="text-[10px] text-slate-500 flex items-center justify-center gap-1">Inherent <InfoTip k="inherent" size={10} /></div><div className="text-xs font-semibold" style={{ color: RATE_COLORS[inherentRating(r.inherent)].text }}>{inherentRating(r.inherent)}</div></div>
+                            <div className="rounded-lg bg-white/[0.03] py-1.5"><div className="text-[10px] text-slate-500">Controls</div><div className="text-xs font-semibold text-slate-200">{controlAdequacy(r.ctrl).split(" · ")[1] || controlAdequacy(r.ctrl)}</div></div>
+                          </div>
+                          <div className="text-[11px] text-slate-500 mt-2.5">Annex A controls: <span className="text-violet-300">{r.annex}</span></div>
+                        </div>
+                        <div className="rounded-xl border border-white/5 bg-black/15 p-3.5">
+                          <div className="text-[11px] font-semibold uppercase tracking-wide text-teal-300 mb-2 flex items-center gap-1">Roll-up to the risk register <InfoTip k="rollUp" size={10} /></div>
+                          {parent ? (
+                            <div className="rounded-lg bg-white/[0.03] px-3 py-2 flex items-center gap-2">
+                              <ArrowUp size={13} className="text-teal-300 flex-shrink-0" />
+                              <TierBadge tier={parent.tier} />
+                              <button onClick={() => openRisk(parent)} className="text-xs text-slate-100 truncate hover:underline text-left">{parent.id} · {parent.title}</button>
+                            </div>
+                          ) : (
+                            <div className="text-xs text-amber-300">This asset risk is not part of the enterprise risk register yet.</div>
+                          )}
+                          <div className="flex gap-2 mt-2.5">
+                            <select value={linkPick} onChange={e => setLinkPick(e.target.value)} className="glass-field flex-1 min-w-0 rounded-lg px-2 py-1.5 text-xs">
+                              <option value="">{parent ? "Change to another risk…" : "Choose an enterprise risk…"}</option>
+                              <optgroup label="Suggested">{suggested.map(x => <option key={x.id} value={x.id}>T{x.tier} · {x.id} · {x.title}</option>)}</optgroup>
+                              <optgroup label="Other risks">{others.map(x => <option key={x.id} value={x.id}>T{x.tier} · {x.id} · {x.title}</option>)}</optgroup>
+                            </select>
+                            <button disabled={!linkPick || linkPick === r.erm} onClick={() => doLink(r, linkPick)} className="text-xs font-semibold rounded-lg px-3 py-1.5 text-white bg-gradient-to-b from-teal-500 to-teal-700 disabled:opacity-40">Link</button>
+                          </div>
+                          {!parent && addRisk && (
+                            <button onClick={() => escalate(r)} className="mt-2 w-full text-xs font-semibold rounded-lg px-3 py-1.5 text-violet-200 border border-violet-400/40 hover:bg-violet-500/10">
+                              No match? Escalate as a new Tier 2 risk for {a?.dept || "Information Technology"}
+                            </button>
+                          )}
+                          {parent && <button onClick={() => doLink(r, null)} className="mt-2 text-[11px] text-slate-500 hover:text-rose-300">Remove link</button>}
+                        </div>
+                      </div>
+                    </td></tr>
+                  )}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -214,28 +298,43 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset }) 
         </Card>
       )}
 
-      {tab === "Two-Layer Model" && (
-        <div className="grid lg:grid-cols-3 gap-4">
-          <Card className="p-6 lg:col-span-2">
-            <div className="font-semibold text-slate-100 mb-3">How InfoSec connects to the enterprise register</div>
-            <div className="space-y-3">
-              {[
-                { t: "1 · Direct ERM risk", d: "A cyber risk significant at enterprise level sits directly in the master register.", ex: "ERM-001 — Critical digital services disruption from cyber compromise", color: "#2dd4bf" },
-                { t: "2 · Child InfoSec risk", d: "Asset-level risks (asset × threat × vulnerability × CIA) link under the broader ERM parent. Their residuals aggregate upward.", ex: "IS-01, IS-02, IS-03 → children of ERM-001", color: "#3b82c4" },
-                { t: "3 · Control / asset link", d: "An ERM risk's controls or dependencies attach to information assets, while detailed assessment stays in the InfoSec module.", ex: "ERM-007 vendor risk ↔ CRM System asset ↔ IS-04", color: "#a16207" },
-              ].map(m => (
-                <div key={m.t} className="rounded-xl border border-slate-700 p-4">
-                  <div className="text-sm font-semibold" style={{ color: m.color }}>{m.t}</div>
-                  <p className="text-sm text-slate-300 mt-1">{m.d}</p>
-                  <div className="text-xs text-slate-400 mt-1.5 font-mono">{m.ex}</div>
-                </div>
-              ))}
+      {tab === "How It Links" && (
+        <div className="space-y-4">
+          <div className="grid md:grid-cols-3 gap-3">
+            {[
+              ["Tier 1 · Organizational", "Enterprise risk register", "Risks to the whole organization, owned at executive level.", risks.filter(r => r.tier === 1).length + " risks", "#5eead4"],
+              ["Tier 2 · Departmental", "Enterprise risk register", "Risks within a department or section — most IT risks live here.", risks.filter(r => r.tier === 2).length + " risks", "#cbd5e1"],
+              ["Asset level", "This module · ISO 27001", "Threat × weakness × CIA on one asset. Rolls up to Tier 1 or Tier 2.", ALL_IS.length + " asset risks", "#c4b5fd"],
+            ].map(([t, where, d, n, c], i) => (
+              <Card key={t} className="p-4">
+                <div className="flex items-center gap-2"><span className="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center" style={{ background: c + "22", color: c }}>{i + 1}</span><span className="text-sm font-semibold" style={{ color: c }}>{t}</span><span className="ml-auto text-xs text-slate-400">{n}</span></div>
+                <div className="text-[11px] text-slate-500 mt-1 uppercase tracking-wide">{where}</div>
+                <p className="text-xs text-slate-300 mt-1.5">{d}</p>
+              </Card>
+            ))}
+          </div>
+          <Card className="p-5">
+            <div className="flex items-center gap-2"><Layers size={15} className="text-violet-300" /><span className="font-semibold text-slate-100 text-sm">Where each asset risk rolls up</span><span className="ml-auto text-xs text-slate-400">{isRisks.filter(r => r.erm).length} of {isRisks.length} linked</span></div>
+            <div className="mt-3 space-y-2">
+              {[...new Set(isRisks.map(r => r.erm || ""))].sort((x, y) => (x === "") - (y === "") || x.localeCompare(y)).map(eid => {
+                const er = eid ? ermById(eid) : null; const kids = isRisks.filter(r => (r.erm || "") === eid);
+                return (
+                  <div key={eid || "none"} className={`rounded-xl border p-3 ${er ? "border-white/5 bg-black/15" : "border-dashed border-amber-400/30"}`}>
+                    {er ? (
+                      <button onClick={() => openRisk(er)} className="flex items-center gap-2 text-left w-full"><TierBadge tier={er.tier} /><span className="text-sm text-slate-100 font-medium truncate">{er.id} · {er.title}</span><span className="ml-auto text-xs text-slate-500 whitespace-nowrap">{er.dept}</span></button>
+                    ) : <div className="text-sm text-amber-300 font-medium">Not in the risk register yet</div>}
+                    <div className="mt-2 pl-3 border-l border-violet-400/20 space-y-1">
+                      {kids.map(r => <button key={r.id} onClick={() => { setTab("Risk Assessment"); setOpenIs(r.id); }} className="flex items-center gap-2 text-xs w-full text-left hover:text-violet-200"><span className="font-mono text-slate-500 w-10">{r.id}</span><span className="text-slate-300 truncate">{r.threat} <span className="text-slate-500">on {r.asset}</span></span><span className="ml-auto"><Pill map={RES_COLORS} label={residualClass(r.inherent, r.ctrl)} /></span></button>)}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </Card>
-          <Card className="p-6">
-            <div className="font-semibold text-slate-100 text-sm mb-3">Why two layers</div>
-            <p className="text-sm text-slate-300">Executives see one risk universe with InfoSec exposure expressed in business terms. Specialists keep the granularity ISO 27001 demands — asset, threat, vulnerability, CIA — without flooding the enterprise register with hundreds of technical entries. The link is bidirectional: a child's residual deterioration alerts the parent's risk owner; a parent's appetite breach cascades review tasks to the children.</p>
-          </Card>
+          <GuideNote title="Why roll up?" tone="teal">
+            Executives see one risk register, with security exposure in business terms. Specialists keep the asset-level detail ISO 27001 needs, without flooding the enterprise register.
+            If an asset risk gets worse, the owner of the enterprise risk it rolls up to is alerted.
+          </GuideNote>
         </div>
       )}
     </div>

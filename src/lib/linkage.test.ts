@@ -72,3 +72,20 @@ test("findings are de-duplicated and sorted high → low", () => {
   const order = { high: 0, med: 1, low: 2 };
   for (let i = 1; i < fs.length; i++) assert.ok(order[fs[i - 1].severity] <= order[fs[i].severity]);
 });
+
+test("asset risks roll up only to the enterprise risk they are linked to", () => {
+  const c = ctx();
+  const l = riskLinkage(seedRisks.find((r) => r.id === "ERM-001")!, c);
+  assert.deepEqual(l.ismsRisks.map((r) => r.id).sort(), ["IS-01", "IS-02", "IS-03"]);
+});
+
+test("a serious asset risk with no ERM link is raised as a gap; a minor one is not", () => {
+  const base = ctx();
+  // IS-05 (HR Records) is unlinked but minor → no finding
+  assert.ok(!allFindings(base).some((f) => f.kind === "isms-risk-unlinked"));
+  // Unlink IS-01 (Ransomware on ERP Core, needs Active Management) → finding
+  const c = { ...base, ismsRisks: INFOSEC_RISKS.map((r) => (r.id === "IS-01" ? { ...r, erm: null } : r)) };
+  const f = allFindings(c).find((x) => x.id === "isms-risk-unlinked:IS-01");
+  assert.ok(f);
+  assert.equal(f!.severity, "high");
+});

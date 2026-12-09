@@ -23,5 +23,5 @@ export const IS_WEDGES = () => makeWedges({
   Plan: [{ short: "Assets", tab: "Asset Inventory" }],
   Do: [{ short: "Assess", tab: "Risk Assessment" }],
   Check: [{ short: "SoA", tab: "Statement of Applicability" }],
-  Act: [{ short: "Integrate", tab: "Two-Layer Model" }],
+  Act: [{ short: "Integrate", tab: "How It Links" }],
 });

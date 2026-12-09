@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { INCIDENTS } from "@/data/actions";
-import { INFOSEC_RISKS } from "@/data/assets";
 import { BCPS, BIA_RISK_LINKS, BIA_ROWS } from "@/data/bia";
 import { KRIS, RISK_CONTROLS } from "@/data/risks";
 import type { LinkageContext } from "@/lib/linkage";
@@ -11,12 +10,13 @@ import type { Risk } from "@/types/domain";
 export const useLinkageContext = (risks: Risk[]): LinkageContext => {
   const assets = useGrc((s) => s.assets);
   const overrides = useGrc((s) => s.overrides);
+  const ismsRisks = useGrc((s) => s.ismsRisks);
   const actions = useGrc((s) => s.actions);
   return useMemo(
     () => ({
       risks,
       assets,
-      ismsRisks: INFOSEC_RISKS,
+      ismsRisks,
       processes: BIA_ROWS,
       bcps: BCPS,
       controls: RISK_CONTROLS,
@@ -26,6 +26,6 @@ export const useLinkageContext = (risks: Risk[]): LinkageContext => {
       biaRiskLinks: BIA_RISK_LINKS,
       overrides,
     }),
-    [risks, assets, overrides, actions],
+    [risks, assets, ismsRisks, overrides, actions],
   );
 };

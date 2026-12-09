@@ -11,7 +11,8 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import { Stat } from "@/components/ui/Stat";
 import { TabBar } from "@/components/ui/TabBar";
 import { ACTIONS, INCIDENTS } from "@/data/actions";
-import { ASSETS, INFOSEC_RISKS, SOA } from "@/data/assets";
+import { ASSETS, SOA } from "@/data/assets";
+import { useGrc } from "@/store/grc";
 import { BCPS, BIA_ROWS } from "@/data/bia";
 import { STANDARDS } from "@/data/constants";
 import { KRIS } from "@/data/risks";
@@ -37,7 +38,8 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
   const bcps = BCPS.filter(b => !effDept || b.dept === effDept);
   const assets = ASSETS.filter(a => !effDept || a.dept === effDept);
   const assetDept = (name) => ASSETS.find(a => a.name === name)?.dept;
-  const isRisks = INFOSEC_RISKS.filter(r => !effDept || assetDept(r.asset) === effDept || (r.erm && scoped.some(x => x.id === r.erm)));
+  const allIsRisks = useGrc(s => s.ismsRisks);
+  const isRisks = allIsRisks.filter(r => !effDept || assetDept(r.asset) === effDept || (r.erm && scoped.some(x => x.id === r.erm)));
   const incidents = INCIDENTS.filter(i => !effDept || i.dept === effDept);
   const actions = ACTIONS.filter(a => !effDept || (a.risk && scoped.some(r => r.id === a.risk)));
   const overdue = actions.filter(a => a.status === "Overdue");
@@ -83,7 +85,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       <ScopeBar isMaster={isMaster} drill={drill} setDrill={setDrill} dept={deptScope} />
       <TabBar tabs={["Centralized Overview", "Integrated Risk", "ERM", "BCMS", "ISMS"]} active={tab} onChange={setTab} />
 
-      {tab === "Integrated Risk" && <IntegratedRiskTab risks={scoped} ctx={linkCtx} openRisk={openRisk} openAsset={openAsset} />}
+      {tab === "Integrated Risk" && <IntegratedRiskTab risks={scoped} ctx={linkCtx} openRisk={openRisk} openAsset={openAsset} navigate={navigate} />}
 
       {/* ════ CENTRALIZED OVERVIEW — leader-first posture across Risk · BCM · InfoSec · Compliance ════ */}
       {/* ════ CENTRALIZED OVERVIEW — leader posture: how healthy, where's the exposure, what's critical ════ */}
@@ -263,8 +265,8 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {tab === "ERM" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-            <Stat label="Tier 1 risks" value={tier1.length} sub="Enterprise · committee oversight" tone="#2dd4bf" />
-            <Stat label="Tier 2 risks" value={tier2.length} sub="Departmental · local ownership" tone="#3b82c4" />
+            <Stat label="Tier 1 · Organizational" value={tier1.length} sub="Executive ownership · committee oversight" tone="#2dd4bf" />
+            <Stat label="Tier 2 · Departmental" value={tier2.length} sub="Managed within the department or section" tone="#3b82c4" />
             <Stat label="Requiring treatment" value={am.length + cr.length} sub="Cont. Review + Active Mgmt" tone="#fb923c" />
             <Stat label="KRI breaches" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} amber`} tone="#b02a26" />
           </div>
