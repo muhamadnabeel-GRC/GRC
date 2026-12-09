@@ -1,7 +1,8 @@
-// @ts-nocheck
+import type { ActivityEntry, LearnGuide, ModuleDef, NavTarget, Role, Standard } from "@/types/domain";
+import type { LucideIcon } from "lucide-react";
 import { Activity, AlertTriangle, BarChart3, BookOpen, FileText, GitBranch, GraduationCap, ListChecks, Lock, Network, Settings, Shield, Target, Wrench } from "lucide-react";
 
-export const STANDARDS = [
+export const STANDARDS: Standard[] = [
   { id: "iso31000", name: "ISO 31000", scope: "Enterprise Risk Management", score: 78, clauses: [
     { ref: "5.4.2", req: "Articulating risk management commitment", linked: "ERM Policy · Governance module", role: "GRC Owner", status: "Compliant", evidence: "Current", next: "2026-12-01" },
     { ref: "6.3.2", req: "Defining risk criteria", linked: "ERM Settings · scoring methodology", role: "GRC Owner", status: "Compliant", evidence: "Current", next: "2026-12-01" },
@@ -29,7 +30,7 @@ export const STANDARDS = [
 ];
 
 /* ════════════════════════ AI ASSISTANT ════════════════════════ */
-export const INTENTS = [
+export const INTENTS: { match: RegExp; label: string; action: NavTarget }[] = [
   { match: /report.*(risk)/i, label: "Open the risk identification form", action: { module: "Enterprise Risk", tab: "Identify a Risk" } },
   { match: /overdue.*(mitigation|action|treatment)/i, label: "Show overdue corrective & treatment actions", action: { module: "Corrective Actions" } },
   { match: /bia/i, label: "Open Business Impact Analysis", action: { module: "Business Continuity", tab: "Business Impact Analysis" } },
@@ -42,7 +43,7 @@ export const INTENTS = [
   { match: /heatmap|register/i, label: "Open the enterprise risk register", action: { module: "Enterprise Risk", tab: "Risk Register" } },
 ];
 
-export const ERM_STEPS = [
+export const ERM_STEPS: { n: number; label: string; tab: string; d: string }[] = [
   { n: 1, label: "Identify", tab: "Identify a Risk", d: "Capture as cause → event → impact, submit for approval" },
   { n: 2, label: "Assess", tab: "Assessment Workshop", d: "SMEs vote likelihood & impact; consolidate inherent rating" },
   { n: 3, label: "Control & Reassess", tab: "Controls & Reassessment", d: "Capture controls, rate adequacy → residual class" },
@@ -51,7 +52,7 @@ export const ERM_STEPS = [
 ];
 
 /* ════════════════════ LANDING HUB ════════════════════ */
-export const LEARN = {
+export const LEARN: Record<string, LearnGuide> = {
   bia: { title: "Business Impact Analysis", steps: ["Identify each process and its business-as-usual profile", "Rate impact (1 Low – 3 High) across the 6 categories over time (2h → 1wk)", "Derive MTPD, then set RTO inside it; the system assigns Platinum/Gold/Silver/Bronze", "Capture IT and resource dependencies with their own recovery requirements", "Log any continuity risks — they auto-link to the enterprise register"], go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
   risk: { title: "Enterprise Risk (ISO 31000)", steps: ["Identify the risk as cause → event → impact", "Assess likelihood and impact with an SME voting workshop", "Capture controls and rate adequacy (1–10) to derive residual class", "Treat where residual is Continuous Review or Active Management", "Monitor with KRIs and scheduled reviews"], go: { module: "Enterprise Risk", tab: "Overview" } },
   bcp: { title: "Business Continuity Plans", steps: ["Start from an approved BIA and its critical processes", "Define recovery strategies for people, premise, technology, vendors", "Document step-by-step recovery actions with owners and timings", "Validate cumulative recovery time against the RTO", "Test through exercises; feed gaps to corrective actions"], go: { module: "Business Continuity", tab: "Business Continuity Plans" } },
@@ -59,7 +60,7 @@ export const LEARN = {
   incident: { title: "Incident Management", steps: ["Log the incident with impact across all dimensions", "Classify Bronze / Silver / Gold by severity", "Escalate — Silver may activate a BCP, Gold convenes crisis", "Run root-cause analysis where required", "Close with corrective actions and update the risk register"], go: { module: "Incidents & Issues" } },
   compliance: { title: "Compliance Mapping", steps: ["Pick a standard (ISO 31000/22301/27001, NCEMA)", "Each clause maps to a live operational record", "Track status, evidence and next review per clause", "Gaps raise corrective actions automatically", "Export an audit-ready evidence pack"], go: { module: "Compliance Mapping" } },
 };
-export const HUB_DEST = [
+export const HUB_DEST: { kw: string[]; label: string; go: NavTarget; icon: LucideIcon }[] = [
   { kw: ["bia", "business impact", "impact analysis"], label: "Business Impact Analysis", go: { module: "Business Continuity", tab: "Business Impact Analysis" }, icon: Activity },
   { kw: ["bcp", "continuity plan", "recovery plan"], label: "Business Continuity Plans", go: { module: "Business Continuity", tab: "Business Continuity Plans" }, icon: Activity },
   { kw: ["risk", "erm", "register", "heatmap"], label: "Enterprise Risk Management", go: { module: "Enterprise Risk", tab: "Overview" }, icon: Shield },
@@ -74,7 +75,7 @@ export const HUB_DEST = [
 ];
 
 /* ════════════════════════ APP SHELL ════════════════════════ */
-export const MODULES = [
+export const MODULES: ModuleDef[] = [
   { name: "Home", icon: Target },
   { name: "Dashboard", icon: BarChart3 },
   { name: "My Work", icon: ListChecks },
@@ -91,10 +92,10 @@ export const MODULES = [
   { name: "Activity Log", icon: GitBranch },
   { name: "Administration", icon: Settings },
 ];
-export const ROLES = ["GRC Administrator", "Department Head", "Risk / BCM Champion", "Normal Staff"];
+export const ROLES: Role[] = ["GRC Administrator", "Department Head", "Risk / BCM Champion", "Normal Staff"];
 
 /* ════════════════════ ACTIVITY / AUDIT TRAIL ════════════════════ */
-export const ACTIVITY = [
+export const ACTIVITY: ActivityEntry[] = [
   { ts: "2026-06-14T09:12", actor: "Amira Hassan", role: "GRC Director", dept: "GRC", action: "approved", object: "BIA-IT-01", module: "Business Continuity", category: "Approval", detail: "Approved IT Business Impact Analysis v2.1" },
   { ts: "2026-06-14T08:47", actor: "Omar Velasquez", role: "CISO", dept: "Information Technology", action: "updated", object: "SoA A.8.8", module: "Information Security", category: "Configuration", detail: "Marked technical vulnerability management as 'Gap' — evidence expired" },
   { ts: "2026-06-13T17:30", actor: "System", role: "KRI engine", dept: "Quality Assurance", action: "breached", object: "ERM-002", module: "Enterprise Risk", category: "Alert", detail: "Complaint SLA KRI crossed amber threshold — escalation fired" },

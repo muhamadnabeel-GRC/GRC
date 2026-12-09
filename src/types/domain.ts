@@ -1,0 +1,427 @@
+/**
+ * Domain model for Keystone GRC.
+ *
+ * These shapes mirror the seed data in src/data and the Prisma schema in
+ * prisma/schema.prisma. Keep them in step: the API layer maps database rows
+ * onto exactly these interfaces so the UI never sees Prisma types.
+ */
+import type { LucideIcon } from "lucide-react";
+
+/* ─────────────────────────── shared ─────────────────────────── */
+
+export type ModuleName =
+  | "Home"
+  | "Dashboard"
+  | "My Work"
+  | "Governance"
+  | "Enterprise Risk"
+  | "Business Continuity"
+  | "Information Security"
+  | "Relationship Graph"
+  | "Compliance Mapping"
+  | "Incidents & Issues"
+  | "Corrective Actions"
+  | "Reports & Analytics"
+  | "Learning & Development"
+  | "Activity Log"
+  | "Administration";
+
+/** A deep link into the app: a module and, optionally, a tab inside it. */
+export interface NavTarget {
+  module: ModuleName;
+  tab?: string;
+}
+export type Navigate = (to: NavTarget) => void;
+
+export type Role = "GRC Administrator" | "Department Head" | "Risk / BCM Champion" | "Normal Staff";
+
+/** null = enterprise-wide view (GRC Administrator); otherwise the department in scope. */
+export type DeptScope = string | null;
+
+export type RAG = "Green" | "Amber" | "Red";
+
+export interface ModuleDef {
+  name: ModuleName;
+  icon: LucideIcon;
+}
+
+/* ─────────────────────────── ERM (ISO 31000) ─────────────────────────── */
+
+export type InherentRating = "Low" | "Moderate" | "Significant" | "Extreme";
+export type ResidualClass = "No Major Concern" | "Periodic Monitoring" | "Continuous Review" | "Active Management";
+export type RiskTier = 1 | 2;
+
+export interface RiskLinks {
+  incidents?: number;
+  bia?: string | null;
+  assets?: number;
+  infosec?: string[];
+  assetIds?: string[];
+}
+
+export interface Risk {
+  id: string;
+  title: string;
+  statement: string;
+  dept: string;
+  process: string;
+  category: string;
+  owner: string;
+  controlOwner: string;
+  mitOwner: string;
+  /** Likelihood 1–5 */
+  L: number;
+  /** Impact 1–5 */
+  I: number;
+  /** Control rating 1–10, lower = stronger */
+  ctrl: number;
+  lifecycle: string;
+  treatment: string;
+  kri: RAG | string;
+  review: string;
+  tier: RiskTier;
+  /** ["All"] = enterprise-shared, otherwise an explicit department list */
+  sharedWith: string[];
+  links: RiskLinks;
+  cause?: string;
+  event?: string;
+  impact?: string;
+}
+
+export interface RiskControl {
+  id: string;
+  /** control name */
+  n: string;
+  type: string;
+  nature: string;
+  owner: string;
+  rating: number;
+  std: string;
+  next: string;
+}
+
+export interface Kri {
+  name: string;
+  risk: string;
+  owner: string;
+  green: string;
+  amber: string;
+  red: string;
+  value: number;
+  status: RAG;
+  trend: number[];
+}
+
+export interface Vote {
+  who: string;
+  L: number;
+  I: number;
+  conf: "High" | "Medium" | "Low";
+  note: string;
+}
+
+/* ─────────────────────────── Incidents & actions ─────────────────────────── */
+
+export interface Incident {
+  id: string;
+  title: string;
+  level: number;
+  type: string;
+  dept: string;
+  date: string;
+  status: string;
+  risk: string | null;
+  bcp: boolean;
+  rca: boolean;
+  owner: string;
+}
+
+export type ActionPriority = "Critical" | "High" | "Medium" | "Low";
+export type ActionStatus = "Open" | "In Progress" | "Overdue" | "Pending Verification" | "Closed";
+
+export interface CorrectiveAction {
+  id: string;
+  source: string;
+  desc: string;
+  risk: string | null;
+  owner: string;
+  target: string;
+  priority: ActionPriority | string;
+  status: ActionStatus | string;
+  clause: string;
+  dept?: string;
+  note?: string;
+}
+
+/* ─────────────────────────── ISMS (ISO 27001) ─────────────────────────── */
+
+export interface Asset {
+  id: string;
+  name: string;
+  type: string;
+  owner: string;
+  dept: string;
+  C: number;
+  I: number;
+  A: number;
+  classification: string;
+  crit: string;
+  bia: string | null;
+  erm: string | null;
+  rto: string;
+  rpo: string;
+}
+
+export interface InfosecRisk {
+  id: string;
+  erm: string | null;
+  asset: string;
+  threat: string;
+  vuln: string;
+  C: number;
+  I: number;
+  A: number;
+  inherent: number;
+  ctrl: number;
+  treatOwner: string;
+  target: string;
+  annex: string;
+  linkType: string;
+}
+
+export interface SoaControl {
+  clause: string;
+  name: string;
+  status: string;
+  impl: string;
+  owner: string;
+  risks: string[];
+  evidence: string;
+}
+
+/* ─────────────────────────── BCMS (ISO 22301) ─────────────────────────── */
+
+/** Impact level per timeframe (hours → 1 Low / 2 Medium / 3 High). */
+export type ImpactSeries = Partial<Record<number, number>>;
+/** Impact category → impact series. */
+export type ImpactMatrix = Record<string, ImpactSeries>;
+
+export interface BiaControl {
+  division: string;
+  department: string;
+  champion: string;
+  owner: string;
+  reviewer: string;
+  approver: string;
+  approverTitle: string;
+  created: string;
+  reviewed: string;
+  nextReview: string;
+  [key: string]: string;
+}
+
+export interface BiaWorkflowStep {
+  stage: string;
+  who: string;
+  done: boolean;
+  date: string | null;
+}
+
+export interface BiaProcess {
+  no: number;
+  dept: string;
+  title: string;
+  desc: string;
+  bau: string;
+  location: string;
+  frequency: string;
+  hours: string;
+  peak: string;
+  personnel: number;
+  impacts: ImpactMatrix;
+  mtpd: number | null;
+  rto: number | null;
+  justification: string;
+  [key: string]: unknown;
+}
+
+export interface BiaItDependency {
+  no: number;
+  name: string;
+  desc: string;
+  managedBy: string;
+  poc: string;
+  email: string;
+  bizRPO: string;
+  appRPO: string;
+  criticality: string;
+  appRTO: string;
+}
+
+export interface BiaResourceDependency {
+  no: number;
+  type: string;
+  desc: string;
+  bau: number;
+  minRecovery: number;
+  criticality: string;
+  recovery: string;
+}
+
+export interface BiaRiskRaised {
+  title: string;
+  desc: string;
+  erm: string | null;
+}
+
+/** A department-level BIA document (the workbook model used by the BIA module). */
+export interface BiaDocument {
+  id: string;
+  status: string;
+  version: string;
+  control: BiaControl;
+  workflow: BiaWorkflowStep[];
+  processes: BiaProcess[];
+  itDeps: BiaItDependency[];
+  resDeps: BiaResourceDependency[];
+  risks: BiaRiskRaised[];
+}
+
+/** Flat critical-process row used by dashboards. */
+export interface BiaRow {
+  id: string;
+  docId: string;
+  dept: string;
+  process: string;
+  owner: string;
+  mtpd: number;
+  rto: number;
+  rpo: string;
+  critical: boolean;
+  status: string;
+  gap: string | null;
+  deps: string[];
+  impacts: ImpactMatrix;
+}
+
+export interface Bcp {
+  id: string;
+  dept: string;
+  process: string;
+  bia: string;
+  invoker: string;
+  team: string[];
+  status: string;
+  stageIndex: number;
+  lastTest: string | null;
+  nextTest: string | null;
+  testResult: string;
+  scenarios: string[];
+}
+
+/* ─────────────────────────── Compliance ─────────────────────────── */
+
+export interface StandardClause {
+  ref: string;
+  req: string;
+  linked: string;
+  role: string;
+  status: "Compliant" | "Partial" | "Gap" | string;
+  evidence: string;
+  next: string;
+}
+
+export interface Standard {
+  id: string;
+  name: string;
+  scope: string;
+  score: number;
+  clauses: StandardClause[];
+}
+
+/* ─────────────────────────── Governance & org ─────────────────────────── */
+
+export interface Person {
+  name: string;
+  title: string;
+  role: string;
+}
+
+export interface GovernanceRole {
+  id: string;
+  role: string;
+  person: Person;
+  level: number;
+  approves: string[];
+  pending: number;
+  overdue: number;
+  owns: { risks: number; controls: number; assets: number; plans: number };
+}
+
+export interface StaffTask {
+  t: string;
+  due: string;
+  status: string;
+  go?: NavTarget;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  title: string;
+  dept: string;
+  role: string;
+  tasks: StaffTask[];
+  email?: string;
+}
+
+export interface OrgNode {
+  id: string;
+  type: "Division" | "Department" | "Section";
+  name: string;
+  head: string;
+  dept?: string;
+  children?: OrgNode[];
+  staff?: StaffMember[];
+}
+
+/* ─────────────────────────── Activity / audit ─────────────────────────── */
+
+export interface ActivityEntry {
+  id?: string;
+  ts: string;
+  actor: string;
+  role: string;
+  dept: string;
+  action: string;
+  object: string;
+  module: string;
+  category: string;
+  detail: string;
+}
+
+/* ─────────────────────────── Misc content ─────────────────────────── */
+
+export interface LearnGuide {
+  title: string;
+  steps: string[];
+  go: NavTarget;
+}
+
+export interface WorkItem {
+  id: string;
+  kind: string;
+  title: string;
+  sub: string;
+  due: string;
+  sev: "high" | "med" | "low";
+  status: string;
+  go: NavTarget;
+}
+
+export type ToastType = "success" | "info" | "warning" | "error";
+export interface ToastDetail {
+  msg: string;
+  type: ToastType;
+  id: number;
+}

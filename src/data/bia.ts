@@ -1,7 +1,7 @@
-// @ts-nocheck
+import type { Bcp, BiaDocument, BiaRow, ImpactMatrix } from "@/types/domain";
 import { BIA_STAGES } from "@/lib/methodology";
 
-export const BIA_FULL = [
+export const BIA_FULL: BiaDocument[] = [
   {
     id: "BIA-IT-01", status: "Approved", version: "2.1",
     control: { division: "Technology & Security", department: "Information Technology", champion: "Jin Park", owner: "Lena Kovac", reviewer: "Lena Kovac", approver: "Daniel Okafor", approverTitle: "Director General", created: "2025-09-01", reviewed: "2026-03-15", nextReview: "2026-09-15", nature: "Annual review + DR test update" },
@@ -94,7 +94,22 @@ export const BIA_FULL = [
   },
 ];
 
-const SEED_BIA_DOCS = [
+interface SeedBiaProcess {
+  no: number; title: string; desc: string; location: string; frequency: string; bau: string;
+  hoursNormal: string; hoursPeak: string; personnel: number; owner: string; impacts: ImpactMatrix;
+  mtpd: number; rto: number; rpo: string; criticality: string; gap: string | null;
+}
+interface SeedBiaDoc {
+  id: string; division: string; dept: string; champion: string; version: string; natureOfChange: string;
+  updated: string; stageIndex: number; approver: string; approverTitle: string; eSignature: string; nextReview: string;
+  processes: SeedBiaProcess[];
+  itDeps: { name: string; desc: string; managedBy: string; poc: string; desiredRpo: string; serviceRpo: string; crit: Record<string, string>; gap?: boolean }[];
+  resDeps: { type: string; desc: string; bau: number; minReq: number; incr: Record<number, number> }[];
+  risks: { proc: string; risk: string; title: string }[];
+}
+
+/** Critical-process source documents behind the dashboard summary rows (BIA_ROWS). */
+const SEED_BIA_DOCS: SeedBiaDoc[] = [
   {
     id: "BIA-IT", division: "Technology Division", dept: "Information Technology", champion: "Jin Park",
     version: "1.2", natureOfChange: "Annual BIA review", updated: "2026-05-20", stageIndex: 3,
@@ -185,14 +200,14 @@ const SEED_BIA_DOCS = [
 ];
 
 /* Summary rows derived from BIA documents — feed dashboards & critical-process views */
-export const BIA_ROWS = SEED_BIA_DOCS.flatMap(doc => doc.processes.map(p => ({
+export const BIA_ROWS: BiaRow[] = SEED_BIA_DOCS.flatMap(doc => doc.processes.map(p => ({
   id: `${doc.id}-P${p.no}`, docId: doc.id, dept: doc.dept, process: p.title, owner: p.owner,
   mtpd: p.mtpd, rto: p.rto, rpo: p.rpo, critical: p.criticality === "Critical",
   status: BIA_STAGES[doc.stageIndex] === "BCM Review" ? "Under Review" : doc.stageIndex === 0 ? "Not Started" : BIA_STAGES[doc.stageIndex],
   gap: p.gap, deps: [], impacts: p.impacts,
 })));
 
-export const BCPS = [
+export const BCPS: Bcp[] = [
   { id: "BCP-IT-01", dept: "Information Technology", process: "Core Service Platform Operations", bia: "BIA-IT", invoker: "Department Head or BCM Specialist (Silver) · Director General (Gold)", team: ["Jin Park (Lead)", "Omar Velasquez", "Recovery SME ×3"], status: "Approved", stageIndex: 3, lastTest: "2026-03-10", nextTest: "2026-09-10", testResult: "2 gaps", scenarios: ["Technology unavailability — failover to DR site, invoke vendor SLA, comms within 30 min", "Premise unavailability — remote ops via secure VPN, NOC relocation in 4h", "People unavailability — cross-trained backup roster, vendor surge support"] },
   { id: "BCP-OPS-01", dept: "Operations", process: "Customer Service Delivery", bia: "BIA-OPS", invoker: "Department Head", team: ["Khalid Rahman (Lead)", "Shift supervisors ×2"], status: "Approved", stageIndex: 3, lastTest: "2025-11-20", nextTest: "2026-06-20", testResult: "1 gap", scenarios: ["Premise unavailability — divert calls to mobile soft-phones, alternate site within 8h", "People unavailability — reduced-service mode, priority queue only", "Technology unavailability — manual log and 24h backlog recovery"] },
   { id: "BCP-FIN-01", dept: "Finance", process: "Payroll Processing", bia: "BIA-FIN", invoker: "Head of Finance", team: ["Noor Aldin (Lead)", "Sara Lin"], status: "Draft", stageIndex: 0, lastTest: null, nextTest: "2026-08-01", testResult: "—", scenarios: ["Technology unavailability — manual payroll run from last verified extract", "People unavailability — delegated bank authorization matrix"] },

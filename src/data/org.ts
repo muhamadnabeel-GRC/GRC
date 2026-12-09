@@ -1,8 +1,8 @@
-// @ts-nocheck
+import type { GovernanceRole, OrgNode, Person, StaffMember } from "@/types/domain";
 
 /* ════════════════════════════ SEED DATA ════════════════════════════ */
 
-const PEOPLE = {
+const PEOPLE: Record<string, Person> = {
   amira: { name: "Amira Hassan", title: "GRC Director", role: "GRC Owner" },
   khalid: { name: "Khalid Rahman", title: "Head of Operations", role: "Department Head" },
   sara: { name: "Sara Lin", title: "Risk Champion · Finance", role: "Champion" },
@@ -15,7 +15,7 @@ const PEOPLE = {
   staff: { name: "Alex Morgan", title: "Officer · Operations", role: "Staff" },
 };
 
-export const GOVERNANCE = [
+export const GOVERNANCE: GovernanceRole[] = [
   { id: "g1", role: "Board / Risk & Resilience Committee", person: PEOPLE.board, level: 0, approves: ["Risk appetite", "Enterprise risk profile", "BCM policy"], pending: 1, overdue: 0, owns: { risks: 0, controls: 0, assets: 0, plans: 0 } },
   { id: "g2", role: "Director General / CEO", person: PEOPLE.dg, level: 1, approves: ["BCP activation (Gold)", "Risk acceptance (Extreme)", "Policy"], pending: 2, overdue: 0, owns: { risks: 2, controls: 0, assets: 0, plans: 0 } },
   { id: "g3", role: "GRC Owner / Risk Specialist", person: PEOPLE.amira, level: 2, approves: ["Risk register entry", "Methodology", "Compliance evidence"], pending: 5, overdue: 1, owns: { risks: 4, controls: 3, assets: 0, plans: 0 } },
@@ -29,7 +29,7 @@ export const GOVERNANCE = [
 ];
 
 /* ════════════════════ ORG STRUCTURE — divisions › departments › sections › staff ════════════════════ */
-export const ORG = [
+export const ORG: OrgNode[] = [
   { id: "div-corp", type: "Division", name: "Corporate Services", head: "Daniel Okafor",
     children: [
       { id: "dep-fin", type: "Department", name: "Finance", head: "Noor Aldin", dept: "Finance",
@@ -135,6 +135,6 @@ export const ORG = [
         ]},
     ]},
 ];
-export const allStaff = () => { const out = []; const walk = (n) => { (n.staff || []).forEach(s => out.push(s)); (n.children || []).forEach(walk); }; ORG.forEach(walk); return out; };
+export const allStaff = (): StaffMember[] => { const out: StaffMember[] = []; const walk = (n: OrgNode) => { (n.staff || []).forEach(s => out.push(s)); (n.children || []).forEach(walk); }; ORG.forEach(walk); return out; };
 
-export const DEPTS = ["Operations", "Finance", "Information Technology", "Human Capital", "Quality Assurance", "Licensing & Accreditation", "Legal"];
+export const DEPTS: string[] = ["Operations", "Finance", "Information Technology", "Human Capital", "Quality Assurance", "Licensing & Accreditation", "Legal"];

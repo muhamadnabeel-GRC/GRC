@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { Kri, Risk, RiskControl, RiskTier, Vote } from "@/types/domain";
 
-export const seedRisks = [
+const RAW_RISKS: Omit<Risk, "tier" | "sharedWith">[] = [
   { id: "ERM-001", title: "Critical digital services disruption from cyber compromise", statement: "Because of inadequate cybersecurity controls across critical applications, a cyber attack may compromise or disrupt digital services, resulting in extended service outage, data breach and regulatory penalties.", dept: "Information Technology", process: "Digital Service Delivery", category: "Information Security Risk", owner: "Omar Velasquez", controlOwner: "Omar Velasquez", mitOwner: "Jin Park", L: 4, I: 5, ctrl: 5, lifecycle: "Treatment In Progress", treatment: "Reduce", kri: "Red", links: { incidents: 2, bia: "BIA-IT", assets: 4, infosec: ["IS-01", "IS-02", "IS-03"] }, review: "2026-07-15" },
   { id: "ERM-002", title: "Inability to address customer complaints in time", statement: "Because complaint volumes exceed handling capacity, complaints may breach SLA, resulting in reputational damage and loss of stakeholder confidence.", dept: "Quality Assurance", process: "Complaint Management", category: "Operational Risk", owner: "Head of QA", controlOwner: "Head of QA", mitOwner: "Sara Lin", L: 3, I: 4, ctrl: 4, lifecycle: "Monitoring", treatment: "Reduce", kri: "Amber", links: { incidents: 1, bia: null, assets: 1, infosec: [] }, review: "2026-06-30" },
   { id: "ERM-003", title: "Incompetent registered training providers", statement: "Because of an inadequate inspection process, licenses may be granted to unqualified providers, resulting in legal and reputational implications.", dept: "Licensing & Accreditation", process: "Provider Registration", category: "Compliance Risk", owner: "Head of L&A", controlOwner: "Head of L&A", mitOwner: "Head of L&A", L: 3, I: 4, ctrl: 4, lifecycle: "Treatment In Progress", treatment: "Reduce", kri: "Green", links: { incidents: 0, bia: null, assets: 0, infosec: [] }, review: "2026-08-01" },
@@ -19,21 +19,25 @@ export const seedRisks = [
    Tier 2: departmental/operational risks, managed locally; they escalate to
    Tier 1 when appetite is breached or impact crosses department boundaries.
    sharedWith: ["All"] = enterprise-shared; otherwise an explicit dept list.   */
-const RISK_SCOPE = {
+const RISK_SCOPE: Record<string, { tier: RiskTier; sharedWith: string[] }> = {
   "ERM-001": { tier: 1, sharedWith: ["All"] },
   "ERM-005": { tier: 1, sharedWith: ["All"] },
   "ERM-007": { tier: 1, sharedWith: ["Operations", "Finance"] },
   "ERM-010": { tier: 2, sharedWith: ["Operations"] },
 };
-const ASSET_LINKS = {
+const ASSET_LINKS: Record<string, string[]> = {
   "ERM-001": ["AST-01", "AST-02", "AST-04"],
   "ERM-002": ["AST-03"],
   "ERM-007": ["AST-03"],
   "ERM-010": ["AST-04", "AST-02"],
 };
-seedRisks.forEach(r => Object.assign(r, RISK_SCOPE[r.id] || { tier: 2, sharedWith: [] }, { links: { ...r.links, assetIds: ASSET_LINKS[r.id] || [] } }));
+export const seedRisks: Risk[] = RAW_RISKS.map((r) => ({
+  ...r,
+  ...(RISK_SCOPE[r.id] || { tier: 2, sharedWith: [] }),
+  links: { ...r.links, assetIds: ASSET_LINKS[r.id] || [] },
+}));
 
-export const KRIS = [
+export const KRIS: Kri[] = [
   { name: "Critical vulnerabilities open > 30 days", risk: "ERM-001", owner: "Jin Park", green: "< 5", amber: "5–15", red: "> 15", value: 22, status: "Red", trend: [9, 12, 14, 18, 22] },
   { name: "Complaint SLA breach rate", risk: "ERM-002", owner: "Head of QA", green: "< 3%", amber: "3–6%", red: "> 6%", value: 4.2, status: "Amber", trend: [2.1, 2.8, 3.5, 4.0, 4.2] },
   { name: "Single-vendor critical service count", risk: "ERM-007", owner: "Jin Park", green: "0", amber: "1–2", red: "≥ 3", value: 3, status: "Red", trend: [3, 3, 3, 3, 3] },
@@ -41,7 +45,7 @@ export const KRIS = [
   { name: "Vacancy rate in critical roles", risk: "ERM-008", owner: "Head of HC", green: "< 5%", amber: "5–10%", red: "> 10%", value: 6.5, status: "Amber", trend: [9, 8, 7.5, 7, 6.5] },
 ];
 
-export const VOTES = [
+export const VOTES: Vote[] = [
   { who: "Omar Velasquez", L: 4, I: 5, conf: "High", note: "Recent phishing incident confirms exposure; legacy MFA gap is exploitable today." },
   { who: "Jin Park", L: 4, I: 5, conf: "High", note: "Patch backlog growing; vendor dependency compounds blast radius." },
   { who: "Khalid Rahman", L: 3, I: 5, conf: "Medium", note: "Impact undeniable, but SOC detection has matured — likelihood may be 3." },
@@ -51,7 +55,7 @@ export const VOTES = [
 /* ════════════════════════ ERM MODULE — ISO 31000 story flow ════════════════════════ */
 
 /* Controls are captured per risk after first assessment, then drive re-assessment. */
-export const RISK_CONTROLS = {
+export const RISK_CONTROLS: Record<string, RiskControl[]> = {
   "ERM-001": [
     { id: "CTL-101", n: "Multi-factor authentication", type: "Preventive", nature: "Automated", owner: "Omar Velasquez", rating: 6, std: "ISO 27001 A.8.5", next: "2026-07-01" },
     { id: "CTL-102", n: "Vulnerability scanning & patch cadence", type: "Detective", nature: "Semi-automated", owner: "Jin Park", rating: 5, std: "ISO 27001 A.8.8", next: "2026-06-25" },
