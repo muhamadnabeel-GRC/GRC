@@ -1,100 +1,288 @@
-// @ts-nocheck
-import { useState } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, Network, Send, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { ArrowRight, Building2, ChevronDown, ChevronRight, Info, Landmark, Layers, Network, Search, Send, Shield, UserRound, Users, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
-import { ORG, allStaff } from "@/data/org";
+import { GOVERNANCE, ORG, allStaff } from "@/data/org";
 import { NotifyModal } from "@/modules/governance/NotifyModal";
+import { useGrc } from "@/store/grc";
+import type { Navigate, OrgNode, StaffMember } from "@/types/domain";
 
-export const Governance = ({ navigate }) => {
-  const [expanded, setExpanded] = useState({ "div-ops": true, "dep-ops": true });
-  const [sel, setSel] = useState(null);
-  const [notify, setNotify] = useState(null);
-  const toggle = (id) => setExpanded(e => ({ ...e, [id]: !e[id] }));
-  const taskTone = (s) => s === "Overdue" ? "bg-rose-900 text-rose-300" : s === "In Progress" ? "bg-amber-900 text-amber-300" : "bg-slate-700 text-slate-300";
+/* ════════════════════ GOVERNANCE — organization chart ════════════════════
+   Board → Director General → divisions (side by side) → departments →
+   sections → people. Every level shows who leads it and the open work under it. */
 
-  const Node = ({ node, depth }) => {
-    const hasChildren = (node.children && node.children.length) || (node.staff && node.staff.length);
-    const open = expanded[node.id];
-    const typeColor = { Division: "#2dd4bf", Department: "#3b82c4", Section: "#a16207" }[node.type];
+const LINE = "rgba(94,234,212,0.30)";
+const TONE = {
+  Oversight: "#a78bfa",
+  Executive: "#67e8f9",
+  Division: "#2dd4bf",
+  Department: "#60a5fa",
+  Section: "#fbbf24",
+} as const;
+
+const initials = (name: string) => name.split(" ").map((w) => w[0]).slice(0, 2).join("");
+const openTasks = (s: StaffMember) => (s.tasks || []).filter((t) => t.status !== "Closed");
+const staffOf = (n: OrgNode): StaffMember[] => [...(n.staff ?? []), ...(n.children ?? []).flatMap(staffOf)];
+const tally = (people: StaffMember[]) => ({
+  people: people.length,
+  open: people.reduce((s, p) => s + openTasks(p).length, 0),
+  overdue: people.reduce((s, p) => s + openTasks(p).filter((t) => t.status === "Overdue").length, 0),
+});
+const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const taskTone = (s: string) => (s === "Overdue" ? "bg-rose-500/15 text-rose-300" : s === "In Progress" ? "bg-amber-500/15 text-amber-300" : "bg-white/10 text-slate-300");
+
+const Avatar = ({ name, color = TONE.Division, size = 32 }: { name: string; color?: string; size?: number }) => (
+  <div className="rounded-full flex items-center justify-center font-semibold flex-shrink-0" style={{ width: size, height: size, fontSize: size * 0.36, color, background: color + "1f", border: `1px solid ${color}55` }}>
+    {initials(name)}
+  </div>
+);
+
+const Workload = ({ open, overdue }: { open: number; overdue: number }) => (
+  <>
+    {open > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold bg-amber-500/15 text-amber-300 whitespace-nowrap">{open} open</span>}
+    {overdue > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold bg-rose-500/15 text-rose-300 whitespace-nowrap">{overdue} overdue</span>}
+  </>
+);
+
+const Level = ({ color, children }: { color: string; children: ReactNode }) => (
+  <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color }}>{children}</span>
+);
+
+export const Governance = ({ navigate }: { navigate: Navigate }) => {
+  const risks = useGrc((s) => s.risks);
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const [sel, setSel] = useState<StaffMember | null>(null);
+  const [notify, setNotify] = useState<StaffMember | null>(null);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+
+  const departments = useMemo(() => ORG.flatMap((d) => d.children ?? []), []);
+  const sections = useMemo(() => departments.flatMap((d) => d.children ?? []), [departments]);
+  const everyone = useMemo(() => allStaff(), []);
+  const total = tally(everyone);
+  const risksByDept = useMemo(() => {
+    const m: Record<string, number> = {};
+    risks.forEach((r) => { m[r.dept] = (m[r.dept] || 0) + 1; });
+    return m;
+  }, [risks]);
+
+  const hit = (text: string) => q !== "" && text.toLowerCase().includes(q);
+  const personHit = (s: StaffMember) => hit(s.name) || hit(s.title);
+  const unitHit = (n: OrgNode) => hit(n.name) || hit(n.head);
+  const within = (n: OrgNode): boolean => unitHit(n) || (n.staff ?? []).some(personHit) || (n.children ?? []).some(within);
+  const matches = q === "" ? 0 : everyone.filter(personHit).length + [...ORG, ...departments, ...sections].filter(unitHit).length;
+
+  const allClosed = departments.every((d) => closed[d.id]);
+  const setAll = (v: boolean) => setClosed(Object.fromEntries(departments.map((d) => [d.id, v])));
+
+  const board = GOVERNANCE[0];
+  const chief = GOVERNANCE[1];
+
+  const PersonRow = ({ s, lit }: { s: StaffMember; lit: boolean }) => {
+    const open = openTasks(s);
+    const overdue = open.filter((t) => t.status === "Overdue").length;
+    const dim = q !== "" && !lit && !personHit(s);
     return (
-      <div>
-        <div className="flex items-center gap-2 py-1.5" style={{ paddingLeft: depth * 18 }}>
-          {hasChildren ? (
-            <button onClick={() => toggle(node.id)} className="text-slate-400 hover:text-slate-200">{open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button>
-          ) : <span className="w-[15px]" />}
-          <div className="flex items-center gap-2 flex-1 rounded-lg px-2 py-1 hover:bg-slate-700">
-            <span className="text-xs font-semibold rounded px-1.5 py-0.5" style={{ background: typeColor + "18", color: typeColor }}>{node.type}</span>
-            <span className="text-sm font-medium text-slate-100">{node.name}</span>
-            <span className="text-xs text-slate-400">· {node.head}</span>
-          </div>
+      <button onClick={() => setSel(s)} data-person={s.id}
+        className={`w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white/5 group ${dim ? "opacity-35" : ""} ${personHit(s) ? "ring-1 ring-teal-400/60 bg-teal-400/5" : ""}`}>
+        <Avatar name={s.name} color="#94a3b8" size={30} />
+        <div className="min-w-0 flex-1">
+          <div className="text-sm text-slate-100 group-hover:text-teal-300 truncate">{s.name}</div>
+          <div className="text-xs text-slate-400 leading-snug">{s.title}</div>
         </div>
-        {open && (
-          <div>
-            {(node.staff || []).map(s => {
-              const openTasks = (s.tasks || []).filter(t => t.status !== "Closed");
-              const overdue = openTasks.filter(t => t.status === "Overdue").length;
-              return (
-                <button key={s.id} onClick={() => setSel(s)} style={{ marginLeft: (depth + 1) * 18 + 22 }}
-                  className="flex items-center gap-2.5 py-1.5 pr-3 group text-left w-[calc(100%-2rem)]">
-                  <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-semibold text-teal-300 flex-shrink-0">{s.name.split(" ").map(w => w[0]).slice(0, 2).join("")}</div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm text-slate-200 group-hover:text-teal-300 truncate">{s.name} <span className="text-xs text-slate-400">· {s.title}</span></div>
-                  </div>
-                  {openTasks.length > 0 && <span className="text-xs bg-amber-900 text-amber-300 rounded-full px-1.5 font-semibold flex-shrink-0">{openTasks.length}</span>}
-                  {overdue > 0 && <span className="text-xs bg-rose-900 text-rose-300 rounded-full px-1.5 font-semibold flex-shrink-0">{overdue}!</span>}
-                </button>
-              );
-            })}
-            {(node.children || []).map(c => <Node key={c.id} node={c} depth={depth + 1} />)}
+        <div className="flex flex-col items-end gap-1 flex-shrink-0"><Workload open={open.length} overdue={overdue} /></div>
+      </button>
+    );
+  };
+
+  const Department = ({ dep, last, lit }: { dep: OrgNode; last: boolean; lit: boolean }) => {
+    const t = tally(staffOf(dep));
+    const riskCount = risksByDept[dep.dept ?? dep.name] || 0;
+    const isOpen = q !== "" ? within(dep) || lit : !closed[dep.id];
+    const depLit = lit || unitHit(dep);
+    const dim = q !== "" && !lit && !within(dep);
+    return (
+      <div className="relative pl-5 pb-3">
+        <span className="absolute left-0 top-0 w-px" style={{ background: LINE, height: last ? 28 : "100%" }} />
+        <span className="absolute left-0 top-7 w-5 h-px" style={{ background: LINE }} />
+        <div data-dept={dep.id} className={`rounded-2xl transition-opacity ${dim ? "opacity-35" : ""}`}
+          style={{ background: "rgba(10,30,34,0.55)", border: `1px solid ${unitHit(dep) ? "rgba(45,212,191,0.6)" : "rgba(96,165,250,0.22)"}` }}>
+          <button onClick={() => setClosed((c) => ({ ...c, [dep.id]: !c[dep.id] }))} aria-expanded={isOpen}
+            className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left rounded-2xl hover:bg-white/5 transition-colors">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: TONE.Department + "1f", color: TONE.Department }}><Building2 size={15} /></div>
+            <div className="min-w-0 flex-1">
+              <Level color={TONE.Department}>Department</Level>
+              <div className="text-sm font-semibold text-slate-100 leading-snug">{dep.name}</div>
+              <div className="text-xs text-slate-400 truncate">Led by {dep.head}</div>
+            </div>
+            <span className="text-slate-400 mt-1 flex-shrink-0">{isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</span>
+          </button>
+          <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
+            <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-white/5 text-slate-300 whitespace-nowrap">{plural(t.people, "person", "people")}</span>
+            {riskCount > 0 && (
+              <button onClick={() => navigate({ module: "Enterprise Risk", tab: "Risk Register" })} title="Open the risk register"
+                className="text-[11px] rounded-full px-1.5 py-0.5 bg-teal-400/10 text-teal-300 hover:bg-teal-400/20 whitespace-nowrap inline-flex items-center gap-1"><Shield size={10} /> {plural(riskCount, "risk")}</button>
+            )}
+            <Workload open={t.open} overdue={t.overdue} />
           </div>
-        )}
+          {isOpen && (
+            <div className="px-2 pb-2 space-y-2">
+              {(dep.children ?? []).map((sec) => {
+                const secLit = depLit || unitHit(sec);
+                return (
+                  <div key={sec.id} className={`rounded-xl px-1.5 pt-2 pb-1 ${unitHit(sec) ? "ring-1 ring-teal-400/60" : ""}`} style={{ background: "rgba(255,255,255,0.025)", borderLeft: `2px solid ${TONE.Section}88` }}>
+                    <div className="px-2 pb-1">
+                      <Level color={TONE.Section}>Section</Level>
+                      <div className="text-[13px] font-medium text-slate-200 leading-snug">{sec.name}</div>
+                    </div>
+                    {(sec.staff ?? []).map((s) => <PersonRow key={s.id} s={s} lit={secLit} />)}
+                    {(sec.staff ?? []).length === 0 && <div className="px-2 pb-1 text-xs text-slate-500">No people recorded yet.</div>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     );
   };
 
   return (
     <div>
-      <SectionTitle icon={Network} title="Governance & Accountability" sub="The organization as it really works — divisions, departments, sections and the people under each. Click anyone to see their open work and act on it." />
-      <div className="grid lg:grid-cols-3 gap-4">
-        <Card className="p-5 lg:col-span-2">
-          <div className="font-semibold text-slate-100 text-sm mb-3">Organization structure</div>
-          {ORG.map(n => <Node key={n.id} node={n} depth={0} />)}
-        </Card>
-        <div className="space-y-3">
-          <Card className="p-5">
-            <div className="font-semibold text-slate-100 text-sm mb-1">Why governance leads</div>
-            <p className="text-sm text-slate-300">Every risk, control, BIA, BCP, asset, incident and action traces to a person in this tree. Permissions, approval routes and escalations all flow from where someone sits here.</p>
+      <SectionTitle icon={Network} title="Governance & Accountability"
+        sub="Who leads what, from the board down to each person. Click a department to open or close it, and a person to see their open work." />
+
+      {/* ── Organization at a glance ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+        {([
+          ["Divisions", ORG.length, Layers, TONE.Division],
+          ["Departments", departments.length, Building2, TONE.Department],
+          ["Sections", sections.length, Network, TONE.Section],
+          ["People", total.people, Users, "#cbd5e1"],
+          ["Open tasks", total.open, UserRound, "#fcd34d"],
+          ["Overdue", total.overdue, UserRound, "#fda4af"],
+        ] as const).map(([label, value, Icon, color]) => (
+          <Card key={label} className="px-4 py-3 flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: color + "1a", color }}><Icon size={16} /></div>
+            <div>
+              <div className="text-xl font-semibold text-white leading-none">{value}</div>
+              <div className="text-xs text-slate-400 mt-1">{label}</div>
+            </div>
           </Card>
-          <Card className="p-5">
-            <div className="font-semibold text-slate-100 text-sm mb-3">Accountability snapshot</div>
-            {[["Divisions", ORG.length], ["Departments", ORG.reduce((s, d) => s + (d.children?.length || 0), 0)], ["People with open tasks", allStaff().filter(s => (s.tasks || []).some(t => t.status !== "Closed")).length], ["Overdue across org", allStaff().reduce((s, p) => s + (p.tasks || []).filter(t => t.status === "Overdue").length, 0)]].map(([k, v]) => (
-              <div key={k} className="flex justify-between border-b border-slate-50 py-1.5 text-sm"><span className="text-slate-500">{k}</span><span className="font-semibold text-slate-100">{v}</span></div>
-            ))}
-          </Card>
-        </div>
+        ))}
       </div>
+
+      <Card className="p-5">
+        {/* ── Toolbar ── */}
+        <div className="flex flex-wrap items-center gap-3 mb-2">
+          <div className="font-semibold text-slate-100 text-sm mr-auto">Organization chart</div>
+          <div className="flex items-center gap-2 rounded-xl px-3 py-1.5 glass-field w-full sm:w-72">
+            <Search size={14} className="text-slate-400 flex-shrink-0" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a person, department or section" aria-label="Find a person, department or section"
+              className="bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none flex-1 min-w-0" />
+            {q !== "" && <button onClick={() => setQuery("")} aria-label="Clear search" className="text-slate-400 hover:text-slate-200"><X size={14} /></button>}
+          </div>
+          <button onClick={() => setAll(!allClosed)} disabled={q !== ""} className="text-xs font-medium rounded-xl px-3 py-2 border border-white/10 text-slate-200 hover:border-teal-400 disabled:opacity-40 transition-colors">
+            {allClosed ? "Expand all" : "Collapse all"}
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 mb-6">
+          {(["Oversight", "Executive", "Division", "Department", "Section"] as const).map((k) => (
+            <span key={k} className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: TONE[k] }} />{k}</span>
+          ))}
+          {q !== "" && <span className="ml-auto text-slate-300">{matches === 0 ? "No matches" : plural(matches, "match", "matches")}</span>}
+        </div>
+
+        {/* ── Top of the house ── */}
+        <div className="flex flex-col items-center">
+          <div className="rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-full" style={{ background: "rgba(167,139,250,0.08)", border: "1px solid rgba(167,139,250,0.35)" }}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: TONE.Oversight + "22", color: TONE.Oversight }}><Landmark size={16} /></div>
+            <div className="min-w-0">
+              <Level color={TONE.Oversight}>Oversight</Level>
+              <div className="text-sm font-semibold text-slate-100">{board.person.name}</div>
+              <div className="text-xs text-slate-400">Approves: {board.approves.join(" · ")}</div>
+            </div>
+          </div>
+          <span className="w-px h-6" style={{ background: LINE }} />
+          <div className="rounded-2xl px-5 py-3 flex items-center gap-3 max-w-full" style={{ background: "linear-gradient(180deg, rgba(34,211,238,0.14), rgba(13,32,38,0.6))", border: "1px solid rgba(103,232,249,0.45)", boxShadow: "0 0 28px rgba(45,212,191,0.12)" }}>
+            <Avatar name={chief.person.name} color={TONE.Executive} size={42} />
+            <div className="min-w-0">
+              <Level color={TONE.Executive}>Executive</Level>
+              <div className="text-base font-semibold text-white leading-tight">{chief.person.name}</div>
+              <div className="text-xs text-slate-300">{chief.person.title} · accountable for all {ORG.length} divisions</div>
+            </div>
+          </div>
+          <span className="w-px h-6" style={{ background: LINE }} />
+        </div>
+
+        {/* ── Divisions side by side, departments and people beneath ── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          {ORG.map((div, i) => {
+            const t = tally(staffOf(div));
+            const divLit = unitHit(div);
+            const dim = q !== "" && !within(div);
+            const deps = div.children ?? [];
+            return (
+              <div key={div.id} className="relative xl:pt-6">
+                {/* connector: bar across the row and a drop to this division */}
+                <span className="hidden xl:block absolute top-0 h-px" style={{ background: LINE, left: i === 0 ? "50%" : -8, right: i === ORG.length - 1 ? "50%" : -8 }} />
+                <span className="hidden xl:block absolute top-0 left-1/2 w-px h-6" style={{ background: LINE }} />
+                <div data-division={div.id} className={`rounded-2xl p-3.5 transition-opacity ${dim ? "opacity-35" : ""}`}
+                  style={{ background: "linear-gradient(180deg, rgba(45,212,191,0.13), rgba(13,32,38,0.55))", border: `1px solid ${divLit ? "rgba(45,212,191,0.75)" : "rgba(45,212,191,0.32)"}`, borderTop: `3px solid ${TONE.Division}` }}>
+                  <Level color={TONE.Division}>Division</Level>
+                  <div className="text-[15px] font-semibold text-white leading-snug min-h-[2.6em]">{div.name}</div>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Avatar name={div.head} color={TONE.Division} size={28} />
+                    <div className="min-w-0">
+                      <div className="text-sm text-slate-100 truncate">{div.head}</div>
+                      <div className="text-xs text-slate-400">Division head</div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-3">
+                    <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-white/5 text-slate-300 whitespace-nowrap">{plural(deps.length, "department")}</span>
+                    <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-white/5 text-slate-300 whitespace-nowrap">{plural(t.people, "person", "people")}</span>
+                    <Workload open={t.open} overdue={t.overdue} />
+                  </div>
+                </div>
+                <div className="ml-5 pt-3 relative">
+                  <span className="absolute left-0 top-0 w-px h-3" style={{ background: LINE }} />
+                  {deps.map((dep, k) => <Department key={dep.id} dep={dep} last={k === deps.length - 1} lit={divLit} />)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ── Guidance ── */}
+        <div className="mt-3 rounded-xl px-4 py-3 flex items-start gap-3 text-sm" style={{ background: "rgba(45,212,191,0.06)", border: "1px solid rgba(45,212,191,0.18)" }}>
+          <Info size={16} className="text-teal-300 flex-shrink-0 mt-0.5" />
+          <p className="text-slate-300">
+            <span className="font-semibold text-slate-100">Why governance leads.</span> Every risk, control, impact analysis, plan, asset, incident and action traces to a person on this chart. Permissions, approval routes and escalations all follow where someone sits here.
+          </p>
+        </div>
+      </Card>
 
       {sel && (
         <div className="fixed inset-0 z-50 flex justify-end" onClick={() => setSel(null)}>
-          <div className="absolute inset-0 bg-slate-900 bg-opacity-25" />
-          <div className="relative w-full max-w-md bg-slate-800 h-full overflow-y-auto shadow-2xl p-6" onClick={e => e.stopPropagation()}>
+          <div className="absolute inset-0 bg-black/40" />
+          <div className="relative w-full max-w-md bg-[#0b1d22] border-l border-white/5 h-full overflow-y-auto shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-slate-700 flex items-center justify-center text-sm font-semibold text-teal-300">{sel.name.split(" ").map(w => w[0]).slice(0, 2).join("")}</div>
-                <div><div className="font-semibold text-slate-100">{sel.name}</div><div className="text-xs text-slate-500">{sel.title} · {sel.dept}</div></div>
+                <Avatar name={sel.name} size={48} />
+                <div><div className="font-semibold text-slate-100">{sel.name}</div><div className="text-xs text-slate-400">{sel.title} · {sel.dept}</div></div>
               </div>
-              <button onClick={() => setSel(null)} className="text-slate-400 hover:text-slate-200"><X size={18} /></button>
+              <button onClick={() => setSel(null)} aria-label="Close" className="text-slate-400 hover:text-slate-200"><X size={18} /></button>
             </div>
             <div className="flex gap-2 mt-4">
               <button onClick={() => setNotify(sel)} className="flex-1 bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl py-2 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"><Send size={13} /> Notify / Remind</button>
               <button onClick={() => navigate({ module: "Dashboard" })} className="flex-1 border border-slate-700 hover:border-teal-400 rounded-xl py-2 text-sm font-medium text-slate-200 transition-colors">Their dashboard</button>
             </div>
-            <div className="mt-5 text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Ongoing & pending tasks</div>
-            {(sel.tasks || []).filter(t => t.status !== "Closed").length === 0 && <div className="text-sm text-slate-400">No open tasks. ✓</div>}
+            <div className="mt-5 text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Ongoing & pending tasks</div>
+            {openTasks(sel).length === 0 && <div className="text-sm text-slate-400">No open tasks. ✓</div>}
             <div className="space-y-2">
               {(sel.tasks || []).map((t, i) => (
-                <button key={i} onClick={() => navigate(t.go)} className="w-full text-left rounded-xl border border-slate-700 px-3 py-2.5 hover:border-teal-400 transition-colors">
+                <button key={i} onClick={() => t.go && navigate(t.go)} className="w-full text-left rounded-xl border border-slate-700 px-3 py-2.5 hover:border-teal-400 transition-colors">
                   <div className="flex items-start justify-between gap-2">
                     <span className="text-sm text-slate-100 flex-1">{t.t}</span>
                     <span className={`text-xs rounded-full px-2 py-0.5 font-medium whitespace-nowrap ${taskTone(t.status)}`}>{t.status}</span>
