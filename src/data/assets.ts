@@ -1,11 +1,11 @@
 import type { Asset, InfosecRisk, SoaControl } from "@/types/domain";
 
 export const ASSETS: Asset[] = [
-  { id: "AST-01", name: "ERP Core", type: "Application", owner: "Jin Park", dept: "Information Technology", C: 4, I: 5, A: 5, classification: "Confidential", crit: "Critical", bia: "BIA-IT", erm: "ERM-001", rto: "4h", rpo: "1h" },
-  { id: "AST-02", name: "Identity & Access Service", type: "Application", owner: "Omar Velasquez", dept: "Information Technology", C: 5, I: 5, A: 5, classification: "Restricted", crit: "Critical", bia: "BIA-IT", erm: "ERM-001", rto: "2h", rpo: "15m" },
-  { id: "AST-03", name: "CRM System", type: "Cloud Service", owner: "Khalid Rahman", dept: "Operations", C: 4, I: 4, A: 4, classification: "Confidential", crit: "High", bia: "BIA-OPS", erm: "ERM-007", rto: "8h", rpo: "4h" },
-  { id: "AST-04", name: "Primary Data Centre", type: "Facility", owner: "Jin Park", dept: "Information Technology", C: 3, I: 4, A: 5, classification: "Internal", crit: "Critical", bia: "BIA-IT", erm: "ERM-010", rto: "8h", rpo: "—" },
-  { id: "AST-05", name: "HR Records Database", type: "Database", owner: "Head of HC", dept: "Human Capital", C: 5, I: 4, A: 3, classification: "Restricted", crit: "High", bia: null, erm: null, rto: "24h", rpo: "24h" },
+  { id: "AST-01", name: "ERP Core", type: "Application", owner: "Jin Park", dept: "Information Technology", C: 4, I: 5, A: 5, classification: "Confidential", crit: "Critical", bia: "BIA-IT", erm: "ERM-001", rto: "4h", rpo: "1h", supports: ["BIA-IT-P4", "BIA-FIN-P1", "BIA-FIN-P2"] },
+  { id: "AST-02", name: "Identity & Access Service", type: "Application", owner: "Omar Velasquez", dept: "Information Technology", C: 5, I: 5, A: 5, classification: "Restricted", crit: "Critical", bia: "BIA-IT", erm: "ERM-001", rto: "2h", rpo: "15m", supports: ["BIA-IT-P2", "BIA-IT-P4", "BIA-IT-P5"] },
+  { id: "AST-03", name: "CRM System", type: "Cloud Service", owner: "Khalid Rahman", dept: "Operations", C: 4, I: 4, A: 4, classification: "Confidential", crit: "High", bia: "BIA-OPS", erm: "ERM-007", rto: "8h", rpo: "4h", supports: ["BIA-OPS-P1", "BIA-OPS-P2", "BIA-IT-P4"] },
+  { id: "AST-04", name: "Primary Data Centre", type: "Facility", owner: "Jin Park", dept: "Information Technology", C: 3, I: 4, A: 5, classification: "Internal", crit: "Critical", bia: "BIA-IT", erm: "ERM-010", rto: "8h", rpo: "—", supports: ["BIA-IT-P2", "BIA-IT-P3", "BIA-IT-P4"] },
+  { id: "AST-05", name: "HR Records Database", type: "Database", owner: "Head of HC", dept: "Human Capital", C: 5, I: 4, A: 3, classification: "Restricted", crit: "High", bia: null, erm: null, rto: "24h", rpo: "24h", supports: [] },
 ];
 
 export const INFOSEC_RISKS: InfosecRisk[] = [

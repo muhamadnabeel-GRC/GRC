@@ -7,7 +7,7 @@
  * runtime — colours keyed by data, chart props, SVG fills.
  */
 import type { LucideIcon } from "lucide-react";
-import { Activity, AlertTriangle, CheckCircle2, ListChecks, PenLine, Plus, Send, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, ListChecks, PenLine, Plus, Send, ShieldAlert, Wrench } from "lucide-react";
 import type { InherentRating, ResidualClass } from "@/types/domain";
 
 export const colors = {
@@ -88,6 +88,7 @@ export const ACT_CAT_STYLE: Record<string, [string, LucideIcon]> = {
   Submission: ["#a16207", Send],
   Alert: ["#b02a26", AlertTriangle],
   Exercise: ["#2dd4bf", Activity],
+  Override: ["#fbbf24", ShieldAlert],
 };
 
 /* ─────────────────────────── charts ─────────────────────────── */

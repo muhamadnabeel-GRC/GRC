@@ -151,6 +151,8 @@ export interface CorrectiveAction {
   clause: string;
   dept?: string;
   note?: string;
+  /** Set when the action was raised from an integration finding. */
+  findingId?: string;
 }
 
 /* ─────────────────────────── ISMS (ISO 27001) ─────────────────────────── */
@@ -170,6 +172,8 @@ export interface Asset {
   erm: string | null;
   rto: string;
   rpo: string;
+  /** Critical-process ids (BiaRow.id) this asset supports — the ISMS ↔ BCMS link. */
+  supports?: string[];
 }
 
 export interface InfosecRisk {
@@ -317,6 +321,8 @@ export interface Bcp {
   nextTest: string | null;
   testResult: string;
   scenarios: string[];
+  /** Critical-process ids (BiaRow.id) this plan recovers. */
+  covers?: string[];
 }
 
 /* ─────────────────────────── Compliance ─────────────────────────── */
@@ -424,4 +430,21 @@ export interface ToastDetail {
   msg: string;
   type: ToastType;
   id: number;
+}
+
+/* ─────────────────────────── Integrity overrides ─────────────────────────── */
+
+export type AssetRatingField = "C" | "I" | "A" | "crit";
+
+/** A logged decision to keep an asset rating below the minimum its links require. */
+export interface RatingOverride {
+  id: string;
+  assetId: string;
+  field: AssetRatingField;
+  required: number | string;
+  chosen: number | string;
+  justification: string;
+  actor: string;
+  role: string;
+  ts: string;
 }

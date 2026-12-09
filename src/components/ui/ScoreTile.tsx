@@ -1,9 +1,23 @@
-// @ts-nocheck
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 
-export const ScoreTile = ({ label, value, sub, tone = "#2dd4bf", pct = 100, icon: Icon, delay = 0 }) => {
+interface ScoreTileProps {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  tone?: string;
+  /** 0–100: how much of the ring to fill */
+  pct?: number;
+  icon?: LucideIcon;
+  /** ms before the ring animates in (stagger a row of tiles) */
+  delay?: number;
+}
+
+/** HUD ring gauge KPI tile: tick scale, glowing arc, inner counter-arc; animates on mount. */
+
+export const ScoreTile = ({ label, value, sub, tone = "#2dd4bf", pct = 100, icon: Icon, delay = 0 }: ScoreTileProps) => {
   const [draw, setDraw] = useState(0);
-  useEffect(() => { const t = setTimeout(() => setDraw(1), 80 + delay); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => setDraw(1), 80 + delay); return () => clearTimeout(t); }, [delay]);
   const R = 27, circ = 2 * Math.PI * R, frac = Math.max(0.03, Math.min(1, (pct || 0) / 100));
   const arc = 2 * Math.PI * 21; // secondary inner arc
   return (

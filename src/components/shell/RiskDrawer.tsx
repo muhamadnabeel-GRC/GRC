@@ -1,19 +1,22 @@
 // @ts-nocheck
-import { Activity, AlertTriangle, Database, GitBranch, Lock, X } from "lucide-react";
+import { AlertTriangle, X } from "lucide-react";
 import { Dot, Pill } from "@/components/ui/Pill";
-import { ASSETS } from "@/data/assets";
+import { RiskLinkagePanel } from "@/components/linkage/RiskLinkagePanel";
+import { riskLinkage } from "@/lib/linkage";
+import { useLinkageContext } from "@/store/useLinkage";
 import { controlAdequacy, inherentRating, residualClass } from "@/lib/methodology";
 import { LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 
 /* ════════════════════════ RISK DETAIL DRAWER ════════════════════════ */
-export const RiskDrawer = ({ risk, onClose, openAsset }) => {
+export const RiskDrawer = ({ risk, risks, onClose, openAsset }) => {
+  const linkCtx = useLinkageContext(risks);
   if (!risk) return null;
   const score = risk.L + risk.I;
   const res = residualClass(score, risk.ctrl);
   return (
     <div className="fixed inset-0 z-40 flex justify-end" onClick={onClose}>
       <div className="absolute inset-0 bg-slate-900 bg-opacity-20" />
-      <div className="relative w-full max-w-xl bg-slate-800 h-full overflow-y-auto shadow-2xl p-6" onClick={e => e.stopPropagation()}>
+      <div className="relative w-full max-w-2xl bg-[#0b1d22] h-full overflow-y-auto shadow-2xl p-6" onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between mb-1">
           <div>
             <div className="text-xs text-slate-400 font-mono">{risk.id} · {risk.category}</div>
@@ -40,22 +43,9 @@ export const RiskDrawer = ({ risk, onClose, openAsset }) => {
           ))}
         </div>
 
-        <div className="mt-5">
-          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Connected across the platform</div>
-          <div className="flex flex-wrap gap-2">
-            {risk.links.bia && <span className="text-xs bg-cyan-900 text-cyan-300 rounded-full px-2.5 py-1 flex items-center gap-1"><Activity size={12} /> {risk.links.bia}</span>}
-            {risk.links.incidents > 0 && <span className="text-xs bg-amber-900 text-amber-300 rounded-full px-2.5 py-1 flex items-center gap-1"><AlertTriangle size={12} /> {risk.links.incidents} incident(s)</span>}
-            {(risk.links.assetIds || []).map(aid => {
-              const a = ASSETS.find(x => x.id === aid);
-              return a && (
-                <button key={aid} onClick={() => openAsset(a)} className="text-xs bg-violet-900 text-violet-300 rounded-full px-2.5 py-1 flex items-center gap-1 hover:bg-violet-900 transition-colors font-medium" title="Open asset record with its ISO 27001 risk assessment">
-                  <Database size={12} /> {a.name} ↗
-                </button>
-              );
-            })}
-            {risk.links.infosec.map(i => <span key={i} className="text-xs bg-slate-700 text-slate-200 rounded-full px-2.5 py-1 flex items-center gap-1"><Lock size={12} /> {i}</span>)}
-            <span className="text-xs bg-slate-700 text-slate-200 rounded-full px-2.5 py-1 flex items-center gap-1"><GitBranch size={12} /> KRI: {risk.kri}</span>
-          </div>
+        <div className="mt-6">
+          <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Integrated linkage · ERM → ISMS → BCMS</div>
+          <RiskLinkagePanel linkage={riskLinkage(risk, linkCtx)} ctx={linkCtx} onOpenAsset={openAsset} stacked />
         </div>
 
         {(res === "Continuous Review" || res === "Active Management") && (

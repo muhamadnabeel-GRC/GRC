@@ -17,9 +17,12 @@ import { STANDARDS } from "@/data/constants";
 import { KRIS } from "@/data/risks";
 import { residualClass, riskVisible, rtoPriority } from "@/lib/methodology";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
+import { useLinkageContext } from "@/store/useLinkage";
+import { IntegratedRiskTab } from "@/modules/dashboard/IntegratedRiskTab";
 
-export const DashboardModule = ({ risks, role, openRisk, navigate, deptScope }) => {
+export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, deptScope }) => {
   const [tab, setTab] = useState("Centralized Overview");
+  const linkCtx = useLinkageContext(risks);
   const [drill, setDrill] = useState("All departments");
   const isMaster = !deptScope;
   const effDept = isMaster ? (drill === "All departments" ? null : drill) : deptScope;
@@ -78,7 +81,9 @@ export const DashboardModule = ({ risks, role, openRisk, navigate, deptScope }) 
         title={isMaster ? "GRC Dashboard — " + scopeName : `${deptScope} — ${role === "Department Head" ? "Department Cockpit" : "Champion Workspace"}`}
         sub={isMaster ? "Organization-wide picture with drill-down to any department." : "Your department's risks, continuity and security posture — plus enterprise risks shared with you."} />
       <ScopeBar isMaster={isMaster} drill={drill} setDrill={setDrill} dept={deptScope} />
-      <TabBar tabs={["Centralized Overview", "ERM", "BCMS", "ISMS"]} active={tab} onChange={setTab} />
+      <TabBar tabs={["Centralized Overview", "Integrated Risk", "ERM", "BCMS", "ISMS"]} active={tab} onChange={setTab} />
+
+      {tab === "Integrated Risk" && <IntegratedRiskTab risks={scoped} ctx={linkCtx} openRisk={openRisk} openAsset={openAsset} />}
 
       {/* ════ CENTRALIZED OVERVIEW — leader-first posture across Risk · BCM · InfoSec · Compliance ════ */}
       {/* ════ CENTRALIZED OVERVIEW — leader posture: how healthy, where's the exposure, what's critical ════ */}

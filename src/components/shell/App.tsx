@@ -15,6 +15,7 @@ import { MODULES, ROLES } from "@/data/constants";
 import { DEPTS } from "@/data/org";
 import { KRIS, seedRisks } from "@/data/risks";
 import { residualClass } from "@/lib/methodology";
+import { personaFor, useGrc } from "@/store/grc";
 import { ActivityLog } from "@/modules/activity/ActivityLog";
 import { Admin } from "@/modules/admin/Admin";
 import { BCM } from "@/modules/bcm/BCM";
@@ -40,6 +41,10 @@ export default function App() {
   const [govOpen, setGovOpen] = useState(true);
   const [aiOpen, setAiOpen] = useState(false);
   const [risks, setRisks] = useState(seedRisks);
+  // Restore saved edits (asset ratings, overrides, actions, audit trail) after mount.
+  useEffect(() => { useGrc.persist.rehydrate(); }, []);
+  // The acting user for audit entries follows the role selector until real auth lands.
+  useEffect(() => { useGrc.getState().setUser(personaFor(role, myDept)); }, [role, myDept]);
   useEffect(() => {
     fetch("/api/risks")
       .then(res => (res.ok ? res.json() : Promise.reject(res.statusText)))
@@ -153,13 +158,13 @@ export default function App() {
           <div className="p-6 min-h-full" style={{ background: "radial-gradient(1100px 600px at 84% -8%, rgba(45,212,191,.10), transparent 55%), radial-gradient(900px 600px at -8% 108%, rgba(34,150,160,.10), transparent 50%), #08161b" }}>
           {module === "Home" && <LandingHub navigate={navigate} role={role} />}
           {module === "Governance" && <Governance navigate={navigate} />}
-          {module === "Dashboard" && <DashboardModule risks={risks} role={role} openRisk={setSelRisk} navigate={navigate} deptScope={deptScope} />}
+          {module === "Dashboard" && <DashboardModule risks={risks} role={role} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}
           {module === "My Work" && <MyWork role={role} deptScope={deptScope} navigate={navigate} />}
           {module === "Learning & Development" && <Learning navigate={navigate} />}
           {module === "Activity Log" && <ActivityLog deptScope={deptScope} />}
           {module === "Relationship Graph" && <RelationshipGraph risks={risks} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} />}
-          {module === "Enterprise Risk" && <ERM risks={risks} addRisk={r => { setRisks(rs => [...rs, r]); createRisk(r); }} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
-          {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} risks={risks} addRisk={r => { setRisks(rs => [...rs, r]); createRisk(r); }} />}
+          {module === "Enterprise Risk" && <ERM risks={risks} openAsset={setSelAsset} addRisk={r => { setRisks(rs => [...rs, r]); createRisk(r); }} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
+          {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={r => { setRisks(rs => [...rs, r]); createRisk(r); }} />}
           {module === "Information Security" && <InfoSec tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} />}
           {module === "Compliance Mapping" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Compliance mapping is managed centrally</div><p className="text-sm text-slate-500 mt-1.5">Clause-level mapping and evidence approval sit with the GRC Owner, CISO and BCM Specialist. Your department contributes through assigned corrective actions and evidence requests, which appear in your Corrective Actions module.</p></Card> : <Compliance />)}
           {module === "Incidents & Issues" && <Incidents navigate={navigate} deptScope={deptScope} />}
@@ -171,7 +176,7 @@ export default function App() {
       </div>
 
       <Assistant open={aiOpen} setOpen={setAiOpen} navigate={navigate} context={aiContext} />
-      <RiskDrawer risk={selRisk && { ...selRisk }} onClose={() => setSelRisk(null)} openAsset={a => { setSelRisk(null); setSelAsset(a); }} />
+      <RiskDrawer risk={selRisk && { ...selRisk }} risks={risks} onClose={() => setSelRisk(null)} openAsset={a => { setSelRisk(null); setSelAsset(a); }} />
       <AssetDrawer asset={selAsset && { ...selAsset }} onClose={() => setSelAsset(null)} openRisk={r => setSelRisk(r)} risks={risks} />
       <CommandPalette open={cmdOpen} setOpen={setCmdOpen} navigate={navigate} risks={risks} openRisk={setSelRisk} />
       <Toaster />

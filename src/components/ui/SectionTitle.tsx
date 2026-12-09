@@ -1,6 +1,14 @@
-// @ts-nocheck
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 
-export const SectionTitle = ({ icon: Icon, title, sub, right }) => (
+interface SectionTitleProps {
+  icon?: LucideIcon;
+  title: ReactNode;
+  sub?: ReactNode;
+  right?: ReactNode;
+}
+
+export const SectionTitle = ({ icon: Icon, title, sub, right }: SectionTitleProps) => (
   <div className="flex items-end justify-between mb-4">
     <div>
       <div className="flex items-center gap-2">

@@ -6,10 +6,15 @@ import { BCM_WEDGES } from "@/components/pdca/wedges";
 import { Card } from "@/components/ui/Card";
 import { TabBar } from "@/components/ui/TabBar";
 import { BCPS, BIA_FULL, BIA_ROWS } from "@/data/bia";
+import { floorViolations, parseHours, processAssets, processPlans, processRisks } from "@/lib/linkage";
+import { riskResidual } from "@/lib/methodology";
+import { useLinkageContext } from "@/store/useLinkage";
+import { RES_COLORS } from "@/styles/theme";
 import { tfLabel } from "@/lib/methodology";
 import { BIAModule } from "@/modules/bcm/BIAModule";
 
-export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, risks, addRisk }) => {
+export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, risks, addRisk }) => {
+  const linkCtx = useLinkageContext(risks);
   const tabs = ["Journey", "Business Impact Analysis", "Critical Processes", "Business Continuity Plans", "Testing & Exercises"];
   const biaRows = BIA_ROWS.filter(b => !deptScope || b.dept === deptScope);
   const bcps = BCPS.filter(b => !deptScope || b.dept === deptScope);
@@ -42,7 +47,7 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, risks, addRisk
       {tab === "Critical Processes" && (
         <Card className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["Priority", "Process", "Department", "RTO", "MTPD", "RPO", "Recovery capability", "Linked plan"].map(h => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+            <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["Priority", "Process", "Department", "RTO", "MTPD", "RPO", "Depends on assets (ISMS)", "Threatened by (ERM)", "Recovery capability", "Linked plan"].map(h => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
             <tbody>
               {biaRows.filter(b => b.critical).sort((a, b) => a.rto - b.rto).map((b, i) => (
                 <tr key={b.id} className="border-t border-slate-700">
@@ -52,8 +57,14 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, risks, addRisk
                   <td className="px-4 py-3 text-slate-200 font-semibold">{tfLabel(b.rto)}</td>
                   <td className="px-4 py-3 text-slate-500">{tfLabel(b.mtpd)}</td>
                   <td className="px-4 py-3 text-slate-500">{b.rpo}</td>
-                  <td className="px-4 py-3">{b.gap ? <span className="text-xs bg-orange-900 text-orange-300 rounded-full px-2 py-0.5">Gap identified</span> : <span className="text-xs bg-emerald-900 text-emerald-300 rounded-full px-2 py-0.5">Meets requirement</span>}</td>
-                  <td className="px-4 py-3 text-xs text-teal-300 font-medium">{bcps.find(p => p.bia === b.id)?.id || "—"}</td>
+                  <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{processAssets(b.id, linkCtx).map(a => { const slow = (parseHours(a.rto) ?? 0) > b.rto; const under = floorViolations(a, linkCtx).some(v => !v.override); return (
+                    <button key={a.id} onClick={() => openAsset(a)} title={slow ? `Asset RTO ${a.rto} is slower than this process (${tfLabel(b.rto)})` : under ? "Asset rated below what this process requires" : `C${a.C}/I${a.I}/A${a.A} · RTO ${a.rto}`}
+                      className={`text-[11px] rounded-full px-2 py-0.5 whitespace-nowrap ${slow || under ? "bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/50" : "bg-violet-500/15 text-violet-200"}`}>{a.name}{slow ? ` · ${a.rto}` : ""}</button>); })}
+                    {!processAssets(b.id, linkCtx).length && <span className="text-xs text-slate-500">—</span>}</div></td>
+                  <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{processRisks(b.id, linkCtx).map(r => <button key={r.id} onClick={() => openRisk(r)} title={r.title} className="text-[11px] rounded-full px-2 py-0.5 whitespace-nowrap" style={{ background: RES_COLORS[riskResidual(r)].bg, color: RES_COLORS[riskResidual(r)].text }}>{r.id}</button>)}
+                    {!processRisks(b.id, linkCtx).length && <span className="text-xs text-slate-500">—</span>}</div></td>
+                  <td className="px-4 py-3">{(() => { const slow = processAssets(b.id, linkCtx).filter(a => (parseHours(a.rto) ?? 0) > b.rto); return b.gap || slow.length ? <span className="text-xs bg-orange-900 text-orange-300 rounded-full px-2 py-0.5" title={[b.gap, ...slow.map(a => `${a.name} recovers in ${a.rto}`)].filter(Boolean).join(" · ")}>Gap identified</span> : <span className="text-xs bg-emerald-900 text-emerald-300 rounded-full px-2 py-0.5">Meets requirement</span>; })()}</td>
+                  <td className="px-4 py-3 text-xs font-medium">{processPlans(b.id, linkCtx).map(p => p.id).join(", ") ? <span className="text-teal-300">{processPlans(b.id, linkCtx).map(p => p.id).join(", ")}</span> : <span className="text-rose-300">No plan</span>}</td>
                 </tr>
               ))}
             </tbody>

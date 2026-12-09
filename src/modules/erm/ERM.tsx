@@ -1,5 +1,10 @@
 // @ts-nocheck
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { DomainChips } from "@/components/linkage/DomainChips";
+import { RiskLinkagePanel } from "@/components/linkage/RiskLinkagePanel";
+import { riskLinkage } from "@/lib/linkage";
+import { useLinkageContext } from "@/store/useLinkage";
 import { AlertTriangle, ArrowRight, CheckCircle2, ChevronRight, Clock, Plus, Send, Shield, Sparkles } from "lucide-react";
 import { Bar, BarChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AiRiskFramer } from "@/components/ai/AiRiskFramer";
@@ -17,7 +22,9 @@ import { controlAdequacy, inherentRating, isSharedView, residualClass, riskVisib
 import { toast } from "@/lib/toast";
 import { LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 
-export const ERM = ({ risks, addRisk, openRisk, tab, setTab, deptScope }) => {
+export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope }) => {
+  const linkCtx = useLinkageContext(risks);
+  const [expanded, setExpanded] = useState(null);
   const tabs = ["Journey", "Overview", "Identify a Risk", "Assessment Workshop", "Controls & Reassessment", "Treatment", "Risk Register", "KRI Monitoring", "Methodology"];
   const [filt, setFilt] = useState({ dept: "All", res: "All", rating: "All" });
   const enriched = risks.filter(r => riskVisible(r, deptScope)).map(r => ({ ...r, score: r.L + r.I, res: residualClass(r.L + r.I, r.ctrl), rating: inherentRating(r.L + r.I) }));
@@ -613,19 +620,22 @@ export const ERM = ({ risks, addRisk, openRisk, tab, setTab, deptScope }) => {
               <option>All</option>{Object.keys(RES_COLORS).map(d => <option key={d}>{d}</option>)}
             </select>
             {deptScope && <span className="self-center text-xs bg-teal-900 text-teal-300 rounded-full px-2.5 py-1 font-medium">Scoped to {deptScope} + shared risks</span>}
-            <div className="ml-auto text-xs text-slate-400 self-center">{visible.length} risks · click a row for the full record</div>
+            <div className="ml-auto text-xs text-slate-400 self-center">{visible.length} risks · expand a row to see its assets, critical processes and plans</div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">
-                {["ID", "Tier", "Risk", "Department", "Owner", "L", "I", "Score", "Inherent", "Ctrl", "Residual class", "Lifecycle"].map(h => <th key={h} className="px-4 py-2.5 font-medium whitespace-nowrap">{h}</th>)}
+                {["", "ID", "Tier", "Risk", "Reaches", "Department", "Owner", "L", "I", "Score", "Inherent", "Ctrl", "Residual class", "Lifecycle"].map(h => <th key={h} className="px-4 py-2.5 font-medium whitespace-nowrap">{h}</th>)}
               </tr></thead>
               <tbody>
-                {visible.map(r => (
-                  <tr key={r.id} onClick={() => openRisk(r)} className="border-t border-slate-700 hover:bg-teal-900 cursor-pointer transition-colors">
+                {visible.map(r => { const lk = riskLinkage(r, linkCtx); const isOpen = expanded === r.id; return (
+                  <Fragment key={r.id}>
+                  <tr onClick={() => setExpanded(isOpen ? null : r.id)} className={`border-t border-slate-700 cursor-pointer transition-colors ${isOpen ? "bg-teal-900/40" : "hover:bg-teal-900"}`}>
+                    <td className="pl-4 py-3 text-slate-400"><ChevronDown size={14} className={`transition-transform ${isOpen ? "" : "-rotate-90"}`} /></td>
                     <td className="px-4 py-3 font-mono text-xs text-slate-400">{r.id}</td>
                     <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 font-semibold ${r.tier === 1 ? "bg-teal-900 text-teal-300" : "bg-slate-700 text-slate-500"}`}>T{r.tier}</span></td>
                     <td className="px-4 py-3 text-slate-100 font-medium max-w-xs"><span className="truncate block">{r.title}{isSharedView(r, deptScope) && <span className="ml-1.5 text-xs bg-cyan-900 text-cyan-300 rounded-full px-1.5 py-0.5 font-medium align-middle">Shared with you</span>}</span></td>
+                    <td className="px-4 py-3 whitespace-nowrap"><DomainChips domains={lk.domains} expected={lk.expected} size="sm" />{lk.findings.some(f => f.severity === "high") && <span className="ml-1 text-[10px] rounded-full px-1.5 py-0.5 bg-rose-500/15 text-rose-300 font-semibold" title="High integrated findings">{lk.findings.filter(f => f.severity === "high").length}!</span>}</td>
                     <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{r.dept}</td>
                     <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{r.owner}</td>
                     <td className="px-4 py-3 text-slate-300">{r.L}</td>
@@ -636,7 +646,13 @@ export const ERM = ({ risks, addRisk, openRisk, tab, setTab, deptScope }) => {
                     <td className="px-4 py-3"><Pill map={RES_COLORS} label={r.res} /></td>
                     <td className="px-4 py-3 whitespace-nowrap"><span className="text-xs text-slate-300 flex items-center"><Dot color={LIFE_COLORS[r.lifecycle] || "#94a3b8"} />{r.lifecycle}</span></td>
                   </tr>
-                ))}
+                  {isOpen && (
+                    <tr className="bg-black/20"><td colSpan={14} className="px-4 py-4">
+                      <RiskLinkagePanel linkage={lk} ctx={linkCtx} onOpenAsset={openAsset} onOpenRisk={() => openRisk(r)} />
+                    </td></tr>
+                  )}
+                  </Fragment>
+                ); })}
               </tbody>
             </table>
           </div>

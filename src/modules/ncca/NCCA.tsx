@@ -4,20 +4,21 @@ import { CheckCircle2, PenLine, Plus, Wrench, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { Stat } from "@/components/ui/Stat";
-import { ACTIONS } from "@/data/actions";
+import { useGrc } from "@/store/grc";
 import { riskVisible } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
 
 /* ════════════════════════ NCCA MODULE ════════════════════════ */
 export const NCCA = ({ deptScope, risks }) => {
-  const [rows, setRows] = useState(ACTIONS);
+  const rows = useGrc(s => s.actions);
+  const setRows = useGrc(s => s.setActions);
   const [edit, setEdit] = useState(null);          // action being edited (object) or "new"
   const [draft, setDraft] = useState(null);
   const visibleRiskIds = risks.filter(r => riskVisible(r, deptScope)).map(r => r.id);
   const acts = rows.filter(a => !deptScope || (a.risk && visibleRiskIds.includes(a.risk)));
   const STATUSES = ["Open", "In Progress", "Pending Validation", "Overdue", "Closed"];
   const PRIORITIES = ["Critical", "High", "Medium", "Low"];
-  const SOURCES = ["Audit Finding", "Incident RCA", "BCP Test Finding", "Control Testing", "KRI Breach", "Compliance Gap", "Management Review"];
+  const SOURCES = ["Integration Finding", "Audit Finding", "Incident RCA", "BCP Test Finding", "Control Testing", "KRI Breach", "Compliance Gap", "Management Review"];
   const stTone = (s) => s === "Overdue" ? "bg-rose-900 text-rose-300" : s === "In Progress" ? "bg-amber-900 text-amber-300" : s === "Pending Validation" ? "bg-violet-900 text-violet-300" : s === "Closed" ? "bg-emerald-900 text-emerald-300" : "bg-slate-700 text-slate-300";
   const prTone = (p) => p === "Critical" ? "bg-rose-900 text-rose-300" : p === "High" ? "bg-orange-900 text-orange-300" : "bg-slate-700 text-slate-300";
 

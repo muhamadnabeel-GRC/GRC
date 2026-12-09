@@ -23,8 +23,7 @@ export const LandingHub = ({ navigate, role }) => {
 
   return (
     <div className="max-w-5xl mx-auto pt-6">
-      <div className="relative rounded-3xl overflow-hidden mb-7 px-6 pt-8 pb-9" style={{ background: "linear-gradient(160deg,#0e2a2f,#08161b 72%)", border: "1px solid rgba(255,255,255,.07)", boxShadow: "0 24px 70px rgba(2,6,23,.45)" }}>
-        <div className="absolute inset-0" style={{ background: "radial-gradient(680px 280px at 76% 8%, rgba(45,212,191,.12), transparent 60%), radial-gradient(560px 260px at 18% 96%, rgba(124,99,196,.12), transparent 55%)" }} />
+      <div className="relative mb-7 px-6 pt-4 pb-6 overflow-hidden">
         <div className="relative flex flex-col items-center text-center">
           <GrcEmblem />
           <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-teal-300 via-cyan-300 to-teal-400 bg-clip-text text-transparent mt-1">Keystone</h1>

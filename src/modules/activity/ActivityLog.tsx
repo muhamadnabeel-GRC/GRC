@@ -3,11 +3,12 @@ import { useState } from "react";
 import { Building2, FileText, GitBranch, Search, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
-import { ACTIVITY } from "@/data/constants";
+import { useGrc } from "@/store/grc";
 import { toast } from "@/lib/toast";
 import { ACT_CAT_STYLE } from "@/styles/theme";
 
 export const ActivityLog = ({ deptScope }) => {
+  const ACTIVITY = useGrc(s => s.activity);
   const [q, setQ] = useState("");
   const [fDept, setFDept] = useState(deptScope || "All");
   const [fModule, setFModule] = useState("All");

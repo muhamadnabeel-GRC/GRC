@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Aurora Glass / Command Centre tokens (handover §6). Mirrored in src/styles/theme.ts
+   for values chosen at runtime. Tailwind v4 reads its theme from CSS, so this block
+   plays the role of tailwind.config.ts. */
+@theme {
+  --color-canvas: #08161b;
+  --color-panel: #0e2329;
+  --color-teal: #2dd4bf;
+  --color-cyan: #22d3ee;
+  --color-ink: #f1f5f9;
+  --color-ink-2: #94a3b8;
+  --color-ink-3: #64748b;
+  --color-field: rgba(10, 30, 34, 0.66);
+  --color-tab-active: rgba(45, 212, 191, 0.16);
+  --color-domain-erm: #2dd4bf;
+  --color-domain-isms: #a78bfa;
+  --color-domain-bcms: #22d3ee;
+  --font-display: Poppins, Nunito, system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Frosted-glass card */
+@utility glass-card {
+  background: linear-gradient(180deg, rgba(24, 52, 58, 0.62), rgba(13, 32, 38, 0.66));
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(125, 211, 212, 0.14);
+  box-shadow: inset 0 1px 0 rgba(180, 235, 235, 0.1), 0 10px 26px rgba(0, 0, 0, 0.34);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Dark glass form fields — never light inputs */
+@utility glass-field {
+  background: rgba(10, 30, 34, 0.66);
+  border: 1px solid rgba(125, 211, 212, 0.18);
+  color: #e2e8f0;
 }
 
+/* Teal glow */
+@utility glow-teal {
+  filter: drop-shadow(0 0 8px #2dd4bf);
+}
+
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #08161b;
+  color: #f1f5f9;
 }

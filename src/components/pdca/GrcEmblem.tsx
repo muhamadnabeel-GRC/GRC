@@ -10,7 +10,7 @@ export const GrcEmblem = () => {
     </div>
   );
   return (
-    <div className="relative mx-auto" style={{ width: 260, height: 220, perspective: 900 }}>
+    <div className="relative mx-auto pointer-events-none" style={{ width: 260, height: 220, perspective: 900 }}>
       <div className="absolute inset-0" style={{ animation: "grcFloat 6s ease-in-out infinite", transformStyle: "preserve-3d" }}>
         <div className="absolute left-1/2 top-1/2 rounded-full" style={{ width: 230, height: 230, marginLeft: -115, marginTop: -115, background: "radial-gradient(circle at 50% 45%, rgba(45,212,191,.30), transparent 62%)", filter: "blur(16px)" }} />
         {ring(248, "rgba(56,189,248,.40)", 20, true, "#38bdf8")}
