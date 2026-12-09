@@ -150,9 +150,6 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               <ScoreTile label="InfoSec Posture" value={`${soaImpl}%`} tone="#67e8f9" pct={soaImpl} delay={320} />
             </div>
 
-            {/* Critical services & systems — what the organization cannot be without */}
-            <CriticalServices ctx={linkCtx} dept={effDept} openRisk={openRisk} openAsset={openAsset} navigate={navigate} />
-
             {/* Row 2 — hero donut · compliance radar · category mix */}
             <div className="grid lg:grid-cols-12 gap-4">
               <Card className="p-5 lg:col-span-4">
@@ -263,6 +260,9 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 </div>
               </Card>
             </div>
+
+            {/* Critical services & systems — what the organization cannot be without */}
+            <CriticalServices ctx={linkCtx} dept={effDept} openRisk={openRisk} openAsset={openAsset} navigate={navigate} />
           </div>
                 );
       })()}

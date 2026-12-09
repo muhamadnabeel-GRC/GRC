@@ -28,6 +28,8 @@ export const LandingHub = ({ navigate, role }) => {
           <GrcEmblem />
           <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-teal-300 via-cyan-300 to-teal-400 bg-clip-text text-transparent mt-1">Keystone</h1>
           <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 mt-3 text-xs font-medium" style={{ background: "rgba(45,212,191,.12)", color: "#5eead4", border: "1px solid rgba(45,212,191,.25)" }}><span className="w-1.5 h-1.5 rounded-full" style={{ background: "#2dd4bf", boxShadow: "0 0 8px #2dd4bf" }} /> Integrated GRC Command Centre</div>
+          <p className="mt-5 text-xl md:text-2xl font-semibold text-slate-100 max-w-2xl leading-snug">Welcome to your integrated <span className="text-teal-300">Risk</span>, <span className="text-cyan-300">Business Continuity</span> and <span className="text-violet-300">Information Security</span> platform</p>
+          <p className="mt-2 text-sm md:text-base text-slate-400 max-w-xl">One risk, one picture — every asset, service and plan connected.</p>
         </div>
       </div>
 
