@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { useState } from "react";
-import { ArrowRight, BarChart3, ChevronRight, Clock, FileText, Sparkles, Target } from "lucide-react";
+import { ArrowRight, BarChart3, ChevronRight, Clock, FileText, Sparkles } from "lucide-react";
+import { KeystoneMark } from "@/components/brand/KeystoneMark";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { ACTIONS } from "@/data/actions";
@@ -51,7 +52,7 @@ export const Reports = ({ risks, navigate }) => {
           <div className="p-8 border-b border-slate-700">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-teal-700 flex items-center justify-center"><Target size={22} className="text-white" /></div>
+                <KeystoneMark size={44} />
                 <div><div className="font-bold text-slate-100 text-lg leading-tight">Risk & Resilience Committee Pack</div><div className="text-sm text-slate-500">Demo Organization · {today}</div></div>
               </div>
               <div className="text-right text-xs text-slate-400">Keystone GRC<br />Confidential — Board use</div>
