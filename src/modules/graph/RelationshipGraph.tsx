@@ -55,14 +55,30 @@ interface GEdge {
 }
 
 const W = 1400;
-const H = 640;
+const H = 664;
 const CX = 510;
-const CY = H / 2 + 8;
+/** Height the columns of items may spread over. */
+const SPAN = 530;
+/** The column headings sit in a strip along the top; everything else is centred in the space below it. */
+const HEAD_Y = 6;
+const HEAD_H = 48;
+const CY = HEAD_Y + HEAD_H + 18 + (SPAN + 40) / 2;
 const ORB = 62;
 const NODE_H = 40;
 const RING = { left: 262, asset: 192, process: 452, plan: 702 };
 const FONT = "'Google Sans', system-ui, sans-serif";
 const RISK = "risk";
+/**
+ * The four columns as lanes: [left edge, width]. Each is wide enough for the widest
+ * item its column can hold, so a heading and the items under it always line up.
+ */
+const LANE = {
+  defence: [8, 308],
+  asset: [CX + RING.asset - 40, 248],
+  process: [CX + RING.process - 46, 246],
+  plan: [CX + RING.plan - 44, 226],
+} as const;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 const nodeW = (label: string, sub: string, max: number) => Math.min(max, Math.max(118, Math.round(Math.max(label.length * 6.9, sub.length * 5.6) + 34)));
@@ -72,10 +88,10 @@ const nodeW = (label: string, sub: string, max: number) => Math.min(max, Math.ma
  * towards the risk at its ends, so the rings read as ripples spreading outwards.
  */
 const arc = (n: number, r: number, bulge: number, step: number, left: boolean): [number, number][] => {
-  const gap = n > 1 ? Math.min(step, (H - 110) / (n - 1)) : 0;
+  const gap = n > 1 ? Math.min(step, SPAN / (n - 1)) : 0;
   return Array.from({ length: n }, (_, k) => {
     const dy = (k - (n - 1) / 2) * gap;
-    const t = dy / ((H - 110) / 2);
+    const t = dy / (SPAN / 2);
     return [CX + (left ? -1 : 1) * (r - bulge * t * t), CY + dy];
   });
 };
@@ -244,12 +260,25 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
     const i = pool.findIndex((x) => x.id === risk.id);
     setSelId(pool[(i + d + pool.length) % pool.length].id);
   };
-  const headings: [string, number, boolean][] = [
-    ["WHAT KEEPS IT IN CHECK", CX - RING.left + 60, true],
-    ["ASSETS IT HITS", CX + RING.asset - 30, false],
-    ["PROCESSES THAT STOP", CX + RING.process - 40, false],
-    ["HOW WE RECOVER", CX + RING.plan - 40, false],
+  const count = (k: Kind) => nodes.filter((n) => n.kind === k).length;
+  const shownOf = (shown: number, total: number, one: string, many: string, tail: string) =>
+    shown < total ? `${shown} of ${total} ${many} shown` : `${plural(shown, one, many)}${tail}`;
+  const defenceParts = [
+    count("control") && plural(count("control"), "control"),
+    count("kri") && plural(count("kri"), "indicator"),
+    count("action") && plural(count("action"), "action"),
+    count("incident") && plural(count("incident"), "incident"),
+  ].filter(Boolean);
+  const criticalShown = nodes.filter((n) => n.kind === "process" && !n.faded).length;
+  /** One heading per column, drawn as the cap of its lane. */
+  const lanes: { key: string; title: string; sub: string; x: number; w: number; color: string; empty: string | null }[] = [
+    { key: "defence", title: "What keeps it in check", sub: defenceParts.join(" · ") || "Nothing linked yet", x: LANE.defence[0], w: LANE.defence[1], color: KIND.control.color, empty: defenceParts.length ? null : "No controls, indicators or actions are linked to this risk yet" },
+    { key: "asset", title: "Assets it hits", sub: count("asset") ? shownOf(count("asset"), l.assets.length, "asset", "assets", " affected") : "None linked", x: LANE.asset[0], w: LANE.asset[1], color: KIND.asset.color, empty: count("asset") ? null : "No information assets are linked" },
+    { key: "process", title: "Processes that stop", sub: count("process") ? `${shownOf(count("process"), l.processes.length, "process", "processes", "")} · ${criticalShown} critical` : "None linked", x: LANE.process[0], w: LANE.process[1], color: KIND.process.color, empty: count("process") ? null : "No processes depend on these assets" },
+    { key: "plan", title: "How we recover", sub: count("plan") || count("gap") ? [count("plan") && plural(count("plan"), "continuity plan"), count("gap") && `${count("gap")} without a plan`].filter(Boolean).join(" · ") : "None linked", x: LANE.plan[0], w: LANE.plan[1], color: KIND.plan.color, empty: count("plan") || count("gap") ? null : "No continuity plans are involved" },
   ];
+  const RISK_HEAD_W = 224;
+  const headMid = HEAD_Y + HEAD_H / 2;
   const kindsShown = (Object.keys(KIND) as Kind[]).filter((k) => nodes.some((n) => n.kind === k));
 
   return (
@@ -323,15 +352,50 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
                 </filter>
               </defs>
 
-              {/* blast-radius rings */}
+              {/* lanes: one soft column per heading, so every item sits under the heading it belongs to */}
               <circle cx={CX} cy={CY} r={190} fill="url(#rgHalo)" />
-              {[RING.asset - 14, RING.process - 14, RING.plan - 14].map((r) => (
-                <circle key={r} cx={CX} cy={CY} r={r} fill="none" stroke="rgba(40,52,90,0.06)" strokeWidth="1" strokeDasharray="2 7" />
+              {lanes.map((ln) => (
+                <g key={ln.key}>
+                  <rect x={ln.x} y={HEAD_Y + HEAD_H + 6} width={ln.w} height={H - HEAD_Y - HEAD_H - 12} rx={16} fill="rgba(40,52,90,0.028)" />
+                  <rect x={ln.x} y={HEAD_Y} width={ln.w} height={HEAD_H} rx={13} fill="rgba(255,255,255,0.85)" stroke="rgba(40,52,90,0.12)" strokeWidth="1" />
+                  <rect x={ln.x + 10} y={HEAD_Y + 11} width={4} height={HEAD_H - 22} rx={2} fill={ln.color} />
+                  <text x={ln.x + 24} y={HEAD_Y + 20} fontSize="13.5" fontWeight="700" fill="#2a3350" style={{ fontFamily: FONT }}>
+                    {ln.title}
+                  </text>
+                  <text x={ln.x + 24} y={HEAD_Y + 36} fontSize="11" fill="#68728a" style={{ fontFamily: FONT }}>
+                    {ln.sub}
+                  </text>
+                  {ln.empty && (
+                    <foreignObject x={ln.x + 16} y={CY - 30} width={ln.w - 32} height={60} style={{ pointerEvents: "none" }}>
+                      <div style={{ height: "100%", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontFamily: FONT, fontSize: 12, lineHeight: 1.35, color: "#8a93a8" }}>{ln.empty}</div>
+                    </foreignObject>
+                  )}
+                </g>
               ))}
-              {headings.map(([t, x, left]) => (
-                <text key={t} x={x} y={20} textAnchor={left ? "end" : "start"} fontSize="11.5" fontWeight="700" fill="#7c869c" style={{ fontFamily: FONT, letterSpacing: "1.4px" }}>
-                  {t}
-                </text>
+              {/* the risk has its own heading, between what holds it back and what it would reach */}
+              <rect x={CX - RISK_HEAD_W / 2} y={HEAD_Y} width={RISK_HEAD_W} height={HEAD_H} rx={13} fill="rgba(255,255,255,0.85)" stroke={accent} strokeOpacity="0.45" strokeWidth="1" />
+              <rect x={CX - RISK_HEAD_W / 2 + 10} y={HEAD_Y + 11} width={4} height={HEAD_H - 22} rx={2} fill={accent} />
+              <text x={CX - RISK_HEAD_W / 2 + 24} y={HEAD_Y + 20} fontSize="13.5" fontWeight="700" fill="#2a3350" style={{ fontFamily: FONT }}>
+                The risk
+              </text>
+              <text x={CX - RISK_HEAD_W / 2 + 24} y={HEAD_Y + 36} fontSize="11" fill="#68728a" style={{ fontFamily: FONT }}>
+                {risk.id} · {res}
+              </text>
+              {/* arrows between the headings: read the graph left to right */}
+              {([
+                [LANE.defence[0] + LANE.defence[1], CX - RISK_HEAD_W / 2],
+                [CX + RISK_HEAD_W / 2, LANE.asset[0]],
+              ] as const).map(([a, b]) => (
+                <g key={a} stroke="#9aa3b8" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={`M ${a + 10} ${headMid} H ${b - 12}`} strokeDasharray="2 5" />
+                  <path d={`M ${b - 16} ${headMid - 4.5} l 5 4.5 l -5 4.5`} />
+                </g>
+              ))}
+              {[LANE.process[0], LANE.plan[0]].map((x) => (
+                <g key={x}>
+                  <circle cx={x - 3} cy={headMid} r={9} fill="#ffffff" stroke="rgba(40,52,90,0.16)" strokeWidth="1" />
+                  <path d={`M ${x - 5} ${headMid - 4} l 4 4 l -4 4`} stroke="#7c869c" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </g>
               ))}
 
               {/* links: a faint line, a stream of moving dashes and one travelling spark */}
