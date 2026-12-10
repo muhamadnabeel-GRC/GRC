@@ -1,6 +1,6 @@
 "use client";
-import { Fragment, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Download, GitMerge, Search, X } from "lucide-react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, ChevronDown, Download, GitMerge, Search, X } from "lucide-react";
 import { DomainChips } from "@/components/linkage/DomainChips";
 import { Card } from "@/components/ui/Card";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -10,10 +10,10 @@ import { riskLinkage, type LinkageContext } from "@/lib/linkage";
 import { controlAdequacyLabel, impactLabel, isSharedView, likelihoodLabel } from "@/lib/methodology";
 import { LEVELS, REGISTER_COLUMNS, filterRows, registerCsv, registerLines, sortRows, type ColumnGroup, type RegisterFilter, type RegisterRow, type SortKey } from "@/lib/riskRegister";
 import { CATEGORY_GROUPS, RISK_CATEGORIES, categoryGroup, categoryShort, CATEGORY_GROUP_COLOR } from "@/lib/riskTaxonomy";
-import { RES_COLORS } from "@/styles/theme";
+import { LEVEL_FILL, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import type { ResidualClass, Risk, RiskLevel } from "@/types/domain";
 import { ratingTone } from "./ControlsPanel";
-import { AttentionPill, Box, Fact, LevelPill, ghostBtn } from "./parts";
+import { AttentionPill, Box, LevelPill, ghostBtn } from "./parts";
 import { Progress, STATUS_TONE } from "./TreatmentPanel";
 
 const GROUP_COLOR: Record<ColumnGroup, string> = { "Risk register": "#65948d", "Current controls": "#6892ae", "Risk treatment": "#c08a6c" };
@@ -54,94 +54,141 @@ interface Props {
   goStep: (tab: string, id: string) => void;
 }
 
+type Tone = { bg: string; text: string; bar: string };
+const NEUTRAL_TONE: Tone = { bg: "rgba(59,66,92,0.07)", text: "#3d4a68", bar: "#a9b1c4" };
+const levelTone = (level: RiskLevel): Tone => ({ bg: RATE_COLORS[level].bg, text: RATE_COLORS[level].text, bar: LEVEL_FILL[level] });
+
+/** One stage of the rating journey: the rating in colour on top, the figures behind it underneath. */
+const Stage = ({ n, title, when, tone, headline, second, stats, action }: { n: number; title: string; when: string; tone: Tone; headline: ReactNode; second?: ReactNode; stats: { label: string; value: ReactNode }[]; action: ReactNode }) => (
+  <div className="flex-1 min-w-[15rem] rounded-2xl bg-white border border-line overflow-hidden flex flex-col">
+    <div className="px-4 py-3 flex-1" style={{ background: tone.bg, borderTop: `3px solid ${tone.bar}` }}>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="text-xs font-semibold text-slate-200">{n} · {title}</div>
+          <div className="text-[11px] text-slate-500">{when}</div>
+        </div>
+        {action}
+      </div>
+      <div className="text-xl font-semibold leading-tight mt-2" style={{ color: tone.text }}>{headline}</div>
+      {second && <div className="text-xs mt-1" style={{ color: tone.text }}>{second}</div>}
+    </div>
+    <dl className="grid grid-cols-3 divide-x divide-line border-t border-line">
+      {stats.map((s) => (
+        <div key={s.label} className="px-3 py-2 min-w-0">
+          <dt className="text-[11px] leading-tight text-slate-500">{s.label}</dt>
+          <dd className="text-sm font-medium text-slate-100 mt-0.5 break-words">{s.value}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+);
+
+const StageArrow = () => <div className="hidden xl:flex items-center text-slate-500" aria-hidden><ArrowRight size={18} /></div>;
+
+/** A plain label and value line, for details that are not ratings. */
+const Line = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="grid grid-cols-[8rem_1fr] gap-3 py-1.5 border-b border-line last:border-0">
+    <dt className="text-xs text-slate-500 pt-0.5">{label}</dt>
+    <dd className="text-sm text-slate-100 break-words">{children}</dd>
+  </div>
+);
+
+const stageLink = "text-xs text-teal-300 font-medium hover:underline whitespace-nowrap";
+
 const Record = ({ r, linkCtx, openRisk, goStep }: { r: RegisterRow } & Pick<Props, "linkCtx" | "openRisk" | "goStep">) => {
   const lk = riskLinkage(r, linkCtx);
   const gaps = lk.findings.filter((f) => f.severity === "high").length;
   const today = new Date().toISOString().slice(0, 10);
+  const parts = r.cause && r.event && r.impact ? [["Because of", r.cause], ["this may happen", r.event], ["resulting in", r.impact]] : null;
   return (
     <div className="space-y-3">
-      <div className="grid xl:grid-cols-3 gap-3">
-        <Box title="1 · Risk register" hint="Identification and inherent rating" color={GROUP_COLOR["Risk register"]} right={<button onClick={() => goStep("Assessment Workshop", r.id)} className="text-xs text-teal-300 hover:underline whitespace-nowrap">Reassess</button>}>
-          <p className="text-sm text-slate-300 mb-3">{r.statement}</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Fact label="Risk ID">{r.id}</Fact>
-            <Fact label="Dept. risk ref.">{r.ref}</Fact>
-            <Fact label="Risk category">{r.category}</Fact>
-            <Fact label="Risk owner">{r.owner}</Fact>
-            <Fact label="Department">{r.dept}</Fact>
-            <Fact label="Section">{r.section}</Fact>
-            <Fact label="Process">{r.process}</Fact>
-            <Fact label="Next review">{r.review}</Fact>
-            <Fact label="Inherent impact">{r.I} · {impactLabel(r.I)}</Fact>
-            <Fact label="Inherent likelihood">{r.L} · {likelihoodLabel(r.L)}</Fact>
-            <Fact label="Inherent risk score">{r.score}</Fact>
-            <Fact label="Risk rating (inherent)"><LevelPill level={r.inherent} /></Fact>
-          </div>
+      {/* the ratings, kept apart from the descriptive details */}
+      <section className="rounded-2xl bg-inset border border-line p-3" aria-label="How the rating changes">
+        <div className="flex flex-wrap items-baseline gap-x-3 px-1 pb-2.5">
+          <h4 className="text-sm font-semibold text-slate-100">How the rating changes</h4>
+          <p className="text-xs text-slate-500">Read left to right: before any controls, with today’s controls, and after the planned treatment.</p>
+        </div>
+        <div className="flex flex-wrap items-stretch gap-2">
+          <Stage n={1} title="Before controls" when="Inherent rating" tone={levelTone(r.inherent)} headline={r.inherent} second="Risk rating (inherent)"
+            action={<button onClick={() => goStep("Assessment Workshop", r.id)} className={stageLink}>Reassess</button>}
+            stats={[{ label: "Impact", value: `${r.I} · ${impactLabel(r.I)}` }, { label: "Likelihood", value: `${r.L} · ${likelihoodLabel(r.L)}` }, { label: "Risk score", value: r.score }]} />
+          <StageArrow />
+          <Stage n={2} title="With today’s controls" when="Residual rating" tone={levelTone(r.residualLevel)} headline={r.residual} second={`Attention level · risk rating ${r.residualLevel}`}
+            action={<button onClick={() => goStep("Controls & Reassessment", r.id)} className={stageLink}>Edit controls</button>}
+            stats={[{ label: "Controls in place", value: r.controls.length }, { label: "Average control rating", value: r.hasControls ? r.ctrlRating : "—" }, { label: "Control adequacy", value: r.hasControls ? r.adequacy.replace(/\s\d+$/, "") : "No controls" }]} />
+          <StageArrow />
+          <Stage n={3} title="After treatment" when="Final (target) rating" tone={r.awaiting ? NEUTRAL_TONE : levelTone(r.finalLevel)} headline={r.awaiting ? "Awaiting assessment" : r.final} second={r.awaiting ? "The target is set once the additional controls are rated." : `Attention level · risk rating ${r.finalLevel}`}
+            action={<button onClick={() => goStep("Treatment", r.id)} className={stageLink}>Edit treatment</button>}
+            stats={[{ label: "Treatment decision", value: r.treatment || "—" }, { label: "Additional controls", value: r.treatments.length ? `${r.treatments.length} · ${r.completion ?? 0}% done` : "None" }, { label: "Their adequacy", value: r.addAdequacy ? r.addAdequacy.replace(/\s\d+$/, "") : "—" }]} />
+        </div>
+      </section>
+
+      <div className="grid xl:grid-cols-3 gap-3 items-start">
+        <Box title="About this risk" hint="What could go wrong, and where it sits" color={GROUP_COLOR["Risk register"]}>
+          {parts ? (
+            <div className="space-y-2 mb-3">
+              {parts.map(([k, v]) => (
+                <div key={k}>
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{k}</div>
+                  <p className="text-sm text-slate-100 leading-relaxed">{v}</p>
+                </div>
+              ))}
+            </div>
+          ) : <p className="text-sm text-slate-100 leading-relaxed mb-3">{r.statement}</p>}
+          <dl className="border-t border-line pt-1">
+            <Line label="Risk category">{r.category}</Line>
+            <Line label="Risk owner">{r.owner}</Line>
+            <Line label="Department">{r.dept} <span className="text-slate-500">· {r.section}</span></Line>
+            <Line label="Process">{r.process}</Line>
+            <Line label="Next review">{r.review}</Line>
+          </dl>
         </Box>
 
-        <Box title="2 · Current controls" hint="What is in place and what risk is left" color={GROUP_COLOR["Current controls"]} right={<button onClick={() => goStep("Controls & Reassessment", r.id)} className="text-xs text-sky-300 hover:underline whitespace-nowrap">Edit controls</button>}>
-          {r.controls.length === 0 && <div className="text-sm text-slate-400 mb-3">No controls recorded.</div>}
-          <div className="space-y-1.5 mb-3">
+        <Box title={`Current controls (${r.controls.length})`} hint="What is in place today to prevent or detect it" color={GROUP_COLOR["Current controls"]}>
+          {r.controls.length === 0 && <div className="text-sm text-slate-400">No controls recorded.</div>}
+          <ul className="divide-y divide-line">
             {r.controls.map((c) => (
-              <div key={c.ref} className="rounded-lg bg-inset px-3 py-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="text-sm text-slate-100"><span className="font-mono text-[11px] text-slate-500 mr-1.5">{c.ref}</span>{c.name}</div>
-                  <span className={`text-xs font-semibold whitespace-nowrap ${ratingTone(c.rating)}`}>{controlAdequacyLabel(c.rating)}</span>
-                </div>
-                {c.description && <p className="text-xs text-slate-400 mt-1">{c.description}</p>}
-                <div className="text-[11px] text-slate-500 mt-1">{c.type} · {c.automation} · {c.frequency}</div>
-              </div>
+              <li key={c.ref} className="py-2 first:pt-0 flex items-start justify-between gap-3">
+                <span className="text-sm text-slate-100">{c.name}</span>
+                <span className={`text-[11px] font-semibold whitespace-nowrap rounded-full bg-inset px-2 py-0.5 ${ratingTone(c.rating)}`}>Rating {controlAdequacyLabel(c.rating).replace(/^(.*)\s(\d+)$/, "$2 · $1")}</span>
+              </li>
             ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Fact label="Average control rating">{r.hasControls ? r.ctrlRating : "—"}</Fact>
-            <Fact label="Control adequacy">{r.hasControls ? r.adequacy : "No controls"}</Fact>
-            <Fact label="Attention level (residual)"><AttentionPill level={r.residual} /></Fact>
-            <Fact label="Risk rating (residual)"><LevelPill level={r.residualLevel} /></Fact>
-            <Fact label="Risk status">{r.status}</Fact>
-            <Fact label="Additional mitigation needed?">{r.needsMitigation ? "Yes" : "No"}</Fact>
+          </ul>
+          <div className="mt-2 rounded-lg bg-inset px-3 py-2 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+            <span>Additional mitigation needed? <span className="font-semibold text-slate-100">{r.needsMitigation ? "Yes" : "No"}</span></span>
+            <button onClick={() => goStep("Controls & Reassessment", r.id)} className={stageLink}>Open full control details</button>
           </div>
         </Box>
 
-        <Box title="3 · Risk treatment" hint="Additional controls and the target" color={GROUP_COLOR["Risk treatment"]} right={<button onClick={() => goStep("Treatment", r.id)} className="text-xs text-orange-300 hover:underline whitespace-nowrap">Edit treatment</button>}>
-          {r.treatments.length === 0 && <div className="text-sm text-slate-400 mb-3">{r.needsMitigation ? "Mitigation is needed but nothing is planned yet." : "No additional controls planned."}</div>}
-          <div className="space-y-1.5 mb-3">
-            {r.treatments.map((t) => (
-              <div key={t.ref} className="rounded-lg bg-inset px-3 py-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="text-sm text-slate-100"><span className="font-mono text-[11px] text-slate-500 mr-1.5">{t.ref}</span>{t.name}</div>
-                  <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium whitespace-nowrap ${STATUS_TONE[t.status]}`}>{t.status}</span>
-                </div>
-                {t.description && <p className="text-xs text-slate-400 mt-1">{t.description}</p>}
-                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 mt-1.5 text-[11px] text-slate-400">
-                  <span>Owner: <span className="text-slate-200">{t.owner || "—"}</span></span>
-                  <span>Approval: <span className={t.approval === "Approved" ? "text-emerald-300" : "text-amber-300"}>{t.approval}</span></span>
-                  <span>Start: <span className="text-slate-200">{t.start || "—"}</span></span>
-                  <span>End: <span className={t.status !== "Completed" && t.end && t.end < today ? "text-rose-300" : "text-slate-200"}>{t.end || "—"}</span></span>
-                  <span>Cost: <span className="text-slate-200">{t.cost || "—"}</span></span>
-                  <span>Effectiveness: <span className="text-slate-200">{t.effectiveness}</span></span>
-                  <span className="col-span-2">Additional control rating: <span className={t.rating === null ? "text-slate-300" : ratingTone(t.rating)}>{t.rating === null ? "Not assessed yet" : controlAdequacyLabel(t.rating)}</span></span>
-                </div>
-                <div className="mt-1.5"><Progress value={t.completion} overdue={t.status !== "Completed" && !!t.end && t.end < today} /></div>
-                {t.remarks && <p className="text-[11px] text-slate-400 mt-1.5 italic">{t.remarks}</p>}
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Fact label="Treatment decision">{r.treatment}</Fact>
-            <Fact label="Additional control adequacy">{r.addAdequacy ?? "—"}</Fact>
-            <Fact label="Attention level (final)">{r.awaiting ? "Awaiting assessment" : <AttentionPill level={r.final} />}</Fact>
-            <Fact label="Risk rating (final)">{r.awaiting ? "—" : <LevelPill level={r.finalLevel} />}</Fact>
-          </div>
-          {r.remarks && <div className="mt-2"><Fact label="Remarks">{r.remarks}</Fact></div>}
+        <Box title={`Additional controls planned (${r.treatments.length})`} hint="The treatment that will bring the risk down" color={GROUP_COLOR["Risk treatment"]}>
+          {r.treatments.length === 0 && <div className="text-sm text-slate-400">{r.needsMitigation ? "Mitigation is needed but nothing is planned yet." : "No additional controls planned."}</div>}
+          <ul className="divide-y divide-line">
+            {r.treatments.map((t) => {
+              const late = t.status !== "Completed" && !!t.end && t.end < today;
+              return (
+                <li key={t.ref} className="py-2 first:pt-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-sm text-slate-100">{t.name}</span>
+                    <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium whitespace-nowrap ${STATUS_TONE[t.status]}`}>{t.status}</span>
+                  </div>
+                  <div className="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500">
+                    <div className="flex-1"><Progress value={t.completion} overdue={late} /></div>
+                    <span className="whitespace-nowrap">{t.owner || "No owner"} · due <span className={late ? "text-rose-300 font-medium" : "text-slate-300"}>{t.end || "not set"}{late ? " (overdue)" : ""}</span></span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {r.treatments.length > 0 && <div className="mt-2 text-right"><button onClick={() => goStep("Treatment", r.id)} className={stageLink}>Open full treatment details</button></div>}
+          {r.remarks && <div className="mt-2 rounded-lg bg-inset px-3 py-2 text-xs text-slate-400"><span className="font-semibold text-slate-100">Remarks on the risk.</span> {r.remarks}</div>}
         </Box>
       </div>
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-violet-400/20 bg-violet-500/[0.05] px-3 py-2">
-        <GitMerge size={14} className="text-violet-300" />
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-inset px-3 py-2">
+        <GitMerge size={14} className="text-slate-400" />
         <span className="text-xs text-slate-300">Linked across</span>
         <DomainChips domains={lk.domains} expected={lk.expected} />
         <span className="text-xs text-slate-400">{lk.assets.length} asset{lk.assets.length === 1 ? "" : "s"} · {lk.processes.length} process{lk.processes.length === 1 ? "" : "es"} · {lk.ismsRisks.length} asset risk{lk.ismsRisks.length === 1 ? "" : "s"}</span>
-        {gaps > 0 && <span className="text-[11px] rounded-full px-2 py-0.5 bg-rose-500/15 text-rose-300 font-semibold">{gaps} gap{gaps > 1 ? "s" : ""} to fix</span>}
+        {gaps > 0 && <span className="text-[11px] rounded-full px-2 py-0.5 bg-rose-500/15 text-rose-300 font-semibold">{gaps} linkage gap{gaps > 1 ? "s" : ""} to fix</span>}
         <button onClick={() => openRisk(r)} className={`${ghostBtn} ml-auto !py-1.5 !text-xs`}>See what it is linked to</button>
       </div>
     </div>
