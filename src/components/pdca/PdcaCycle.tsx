@@ -17,7 +17,7 @@ const CY = R_OUT + STAGE_GAP + 14;
 const H = CY * 2;
 const R_MID = (R_IN + R_OUT) / 2;
 const PILL_H = 34;
-const FONT = "Inter, system-ui, sans-serif";
+const FONT = "Ubuntu, system-ui, sans-serif";
 
 /** Angle 0° is the top of the circle; angles increase clockwise. */
 const pol = (r: number, deg: number): [number, number] => {

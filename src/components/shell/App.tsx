@@ -78,7 +78,7 @@ export default function App() {
   }, [risks, role, module]);
 
   return (
-    <div className="h-screen flex text-slate-100 app-canvas" style={{ fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" }}>
+    <div className="h-screen flex text-slate-100 app-canvas">
       {/* Left hover nav: a frosted rail that opens on hover */}
       <nav onMouseEnter={() => setNavOpen(true)} onMouseLeave={() => setNavOpen(false)}
         className={`flex-shrink-0 transition-all duration-300 ease-out flex flex-col border-r border-white/80 ${navOpen ? "w-60" : "w-16"}`}

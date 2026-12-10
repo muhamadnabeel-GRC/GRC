@@ -61,7 +61,7 @@ const CY = H / 2 + 8;
 const ORB = 62;
 const NODE_H = 40;
 const RING = { left: 262, asset: 192, process: 452, plan: 702 };
-const FONT = "Inter, system-ui, sans-serif";
+const FONT = "Ubuntu, system-ui, sans-serif";
 const RISK = "risk";
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);

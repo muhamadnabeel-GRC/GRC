@@ -35,7 +35,7 @@ export const ScoreTile = ({ label, value, sub, tone = "#12766e", pct = 100, icon
           {/* faint counter inner arc for depth */}
           <circle cx="40" cy="40" r="21" fill="none" stroke="rgba(40,52,90,0.112)" strokeWidth="1"
             strokeDasharray={`${draw * frac * 0.55 * arc} ${arc}`} transform="rotate(90 40 40)" style={{ transition: "stroke-dasharray 1.1s ease" }} />
-          <text x="40" y="46.5" textAnchor="middle" fontSize="19" fontWeight="700" fill="#1b2236" style={{ fontFamily: "Poppins, Nunito, system-ui, sans-serif" }}>{value}</text>
+          <text x="40" y="46.5" textAnchor="middle" fontSize="19" fontWeight="700" fill="#1b2236" style={{ fontFamily: "Ubuntu, system-ui, sans-serif" }}>{value}</text>
         </svg>
         <div className="min-w-0">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-300 leading-snug">{label}</div>

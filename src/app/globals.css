@@ -1,5 +1,71 @@
 @import "tailwindcss";
 
+/* ── Ubuntu, served from this site (public/fonts/ubuntu) so it never depends on
+   an outside font service. Ubuntu has no 600 weight: semibold text uses Medium,
+   which keeps headings soft rather than heavy. ─────────────────────────────── */
+@font-face {
+  font-family: "Ubuntu";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/ubuntu/ubuntu-latin-ext-400-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ubuntu";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url("/fonts/ubuntu/ubuntu-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Ubuntu";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500 600;
+  src: url("/fonts/ubuntu/ubuntu-latin-ext-500-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ubuntu";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500 600;
+  src: url("/fonts/ubuntu/ubuntu-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Ubuntu";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700 900;
+  src: url("/fonts/ubuntu/ubuntu-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ubuntu";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700 900;
+  src: url("/fonts/ubuntu/ubuntu-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Ubuntu Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 600;
+  src: url("/fonts/ubuntu/ubuntu-mono-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Ubuntu Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700 900;
+  src: url("/fonts/ubuntu/ubuntu-mono-latin-700-normal.woff2") format("woff2");
+}
+
 /* ─────────────────────────────────────────────────────────────────────────────
    Soft Glass theme.
 
@@ -36,7 +102,9 @@
   --color-domain-erm: #1b867d;
   --color-domain-isms: #814cdb;
   --color-domain-bcms: #1987a1;
-  --font-display: Poppins, Nunito, system-ui, sans-serif;
+  --font-sans: "Ubuntu", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Ubuntu Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: "Ubuntu", ui-sans-serif, system-ui, sans-serif;
 
   --color-slate-50: #131a2c;
   --color-slate-100: #1b2236;
@@ -214,12 +282,12 @@ select:disabled {
 }
 /* A borderless input that lives inside its own shell (search boxes) stays see-through. */
 input.bg-transparent {
-  background-color: transparent;
+  background-color: transparent !important;
 }
 input.bg-transparent:focus,
 input.bg-transparent:focus-visible {
-  box-shadow: none;
-  outline: none;
+  box-shadow: none !important;
+  outline: none !important;
 }
 /* …and the shell shows the focus instead. */
 .field-shell:focus-within {

@@ -40,8 +40,8 @@ export const shadows = {
 } as const;
 
 export const fonts = {
-  display: "Poppins, Nunito, system-ui, sans-serif",
-  body: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+  display: "Ubuntu, ui-sans-serif, system-ui, sans-serif",
+  body: "Ubuntu, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
 } as const;
 
 /** Frosted-glass card style — mirrors the .glass-card utility for places that need it as an object. */
