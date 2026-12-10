@@ -17,7 +17,6 @@ export type ModuleName =
   | "Enterprise Risk"
   | "Business Continuity"
   | "Information Security"
-  | "Relationship Graph"
   | "Policies & Procedures"
   | "Compliance Mapping"
   | "Incidents & Issues"

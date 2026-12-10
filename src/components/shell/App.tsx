@@ -25,7 +25,6 @@ import { Compliance } from "@/modules/compliance/Compliance";
 import { DashboardModule } from "@/modules/dashboard/DashboardModule";
 import { ERM } from "@/modules/erm/ERM";
 import { Governance } from "@/modules/governance/Governance";
-import { RelationshipGraph } from "@/modules/graph/RelationshipGraph";
 import { LandingHub } from "@/modules/home/LandingHub";
 import { Incidents } from "@/modules/incidents/Incidents";
 import { InfoSec } from "@/modules/isms/InfoSec";
@@ -64,9 +63,9 @@ export default function App() {
   // Cleared when the page is opened from the side menu instead.
   const [jump, setJump] = useState({});
 
-  const navigate = ({ module: m, tab, filter }) => {
+  const navigate = ({ module: m, tab, filter, view }) => {
     setModule(m);
-    setJump({ dashTab: m === "Dashboard" ? tab : undefined, ermFilter: m === "Enterprise Risk" ? filter : undefined });
+    setJump({ dashTab: m === "Dashboard" ? tab : undefined, dashView: m === "Dashboard" ? view : undefined, ermFilter: m === "Enterprise Risk" ? filter : undefined });
     if (tab) {
       if (m === "Enterprise Risk") setErmTab(tab);
       if (m === "Business Continuity") setBcmTab(tab);
@@ -165,11 +164,10 @@ export default function App() {
           <div className="p-6 pl-9 lg:pr-8 lg:pl-11 lg:py-7 min-h-full">
           {module === "Home" && <LandingHub navigate={navigate} role={role} />}
           {module === "Governance" && <Governance navigate={navigate} />}
-          {module === "Dashboard" && <DashboardModule risks={risks} role={role} startTab={jump.dashTab} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}
+          {module === "Dashboard" && <DashboardModule risks={risks} role={role} startTab={jump.dashTab} startView={jump.dashView} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}
           {module === "My Work" && <MyWork role={role} deptScope={deptScope} navigate={navigate} />}
           {module === "Learning & Development" && <Learning navigate={navigate} />}
           {module === "Activity Log" && <ActivityLog deptScope={deptScope} />}
-          {module === "Relationship Graph" && <RelationshipGraph risks={risks} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} />}
           {module === "Enterprise Risk" && <ERM navigate={navigate} risks={risks} startFilter={jump.ermFilter} openAsset={setSelAsset} addRisk={addRisk} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
           {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={addRisk} />}
           {module === "Information Security" && <InfoSec navigate={navigate} tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={addRisk} />}

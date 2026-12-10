@@ -1,6 +1,6 @@
 "use client";
-import { Fragment, useMemo, useState } from "react";
-import { Activity, ArrowRight, ChevronDown, ChevronRight, GitMerge, Layers, ShieldAlert, Wrench } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, ArrowRight, ChevronDown, ChevronRight, GitMerge, Layers, ListTree, Network, ShieldAlert, Wrench } from "lucide-react";
 import { DomainChips } from "@/components/linkage/DomainChips";
 import { FindingList, RiskLinkagePanel } from "@/components/linkage/RiskLinkagePanel";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -10,6 +10,7 @@ import { Pill } from "@/components/ui/Pill";
 import { ScoreTile } from "@/components/ui/ScoreTile";
 import { allFindings, assetFindings, floorViolations, riskLinkage, type LinkageContext } from "@/lib/linkage";
 import { rtoPriority, tfLabel } from "@/lib/methodology";
+import { RelationshipGraph } from "@/modules/graph/RelationshipGraph";
 import { useGrc } from "@/store/grc";
 import { RES_COLORS } from "@/styles/theme";
 import type { Asset, Risk } from "@/types/domain";
@@ -20,7 +21,17 @@ interface IntegratedRiskTabProps {
   openRisk: (r: Risk) => void;
   openAsset: (a: Asset) => void;
   navigate?: (to: { module: string; tab?: string }) => void;
+  /** Open straight on the graph (used by search and links). */
+  startView?: IntegratedView;
 }
+
+export type IntegratedView = "register" | "graph";
+
+/** The two ways to read the same linkage: every risk in a table, or one risk drawn out. */
+const VIEWS: { id: IntegratedView; label: string; hint: string; icon: typeof ListTree }[] = [
+  { id: "register", label: "Linkage register", hint: "Every risk and the systems it reaches, in one table", icon: ListTree },
+  { id: "graph", label: "Relationship graph", hint: "One risk drawn out: what keeps it in check and how far it reaches", icon: Network },
+];
 
 const RES_ORDER = ["Active Management", "Continuous Review", "Periodic Monitoring", "No Major Concern"];
 
@@ -28,9 +39,20 @@ const RES_ORDER = ["Active Management", "Continuous Review", "Periodic Monitorin
  * Dashboard › Integrated Risk — how each enterprise risk reaches the ISMS and BCMS,
  * and the cross-system gaps that need attention.
  */
-export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate }: IntegratedRiskTabProps) => {
+export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate, startView }: IntegratedRiskTabProps) => {
   const overrides = useGrc((s) => s.overrides);
   const [open, setOpen] = useState<string | null>(null);
+  const [view, setView] = useState<IntegratedView>(startView ?? "register");
+  /** The risk the graph opens on: the one last followed from the register. */
+  const [graphRisk, setGraphRisk] = useState<string | null>(null);
+  const showInGraph = (id: string) => { setGraphRisk(id); setView("graph"); };
+  // The graph sits below the summary, so bring it to the top of the screen whenever it opens.
+  const switchRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (view !== "graph") return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    switchRef.current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+  }, [view, graphRisk]);
   const [onlyLinked, setOnlyLinked] = useState(true);
   const [tierF, setTierF] = useState<"All" | 1 | 2>("All");
 
@@ -78,7 +100,7 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate }:
                   </span>
                 </span>
               ))}
-              <span className="text-slate-500 ml-1">Click any risk below to follow its chain.</span>
+              <span className="text-slate-500 ml-1">Read it as a table, or pick one risk and see it drawn out.</span>
             </div>
           </div>
         </div>
@@ -91,9 +113,29 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate }:
         <ScoreTile label="Asset ratings below minimum" value={watchlist.filter((a) => floorViolations(a, ctx).some((v) => !v.override)).length} sub={`${overrides.length} ${overrides.length === 1 ? "override" : "overrides"} logged`} pct={watchlist.length ? 100 : 0} tone="#7c6245" icon={ShieldAlert} delay={240} />
       </div>
 
+      {/* The same linkage, two ways: a table of every risk, or one risk drawn out. */}
+      <div ref={switchRef} className="flex flex-wrap items-center gap-3 scroll-mt-4">
+        <div className="inline-flex rounded-2xl bg-inset-2 border border-line p-1" role="tablist" aria-label="How to view the linkage" data-integrated-views>
+          {VIEWS.map((v) => (
+            <button key={v.id} role="tab" aria-selected={view === v.id} title={v.hint} onClick={() => setView(v.id)} data-integrated-view={v.id}
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium ${view === v.id ? "btn-primary" : "text-slate-400 hover:text-slate-100"}`}>
+              <v.icon size={15} /> {v.label}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs text-slate-500">{VIEWS.find((v) => v.id === view)?.hint}.</span>
+      </div>
+
+      {view === "graph" && !risks.length && <Card className="p-6 text-sm text-slate-500">There are no risks in this scope to draw yet.</Card>}
+      {view === "graph" && risks.length > 0 && (
+        <RelationshipGraph key={graphRisk ?? "first"} embedded risks={risks} startId={graphRisk} openRisk={openRisk} openAsset={openAsset} navigate={navigate ?? (() => {})} />
+      )}
+
+      {view === "register" && (
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-line">
           <div className="text-sm font-semibold text-slate-100">Risk linkage register</div>
+          <span className="text-xs text-slate-500">Click a risk to follow its chain.</span>
           <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Filter by tier">
             {([["All", "All tiers"], [1, "Tier 1 · Organizational"], [2, "Tier 2 · Departmental"]] as const).map(([v, l]) => (
               <button key={v} onClick={() => setTierF(v)} className={`text-xs rounded-lg px-2.5 py-1 font-medium transition-colors ${tierF === v ? "bg-teal-500/20 text-teal-200" : "text-slate-400 hover:text-slate-200"}`}>
@@ -173,6 +215,12 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate }:
                       <tr className="bg-inset">
                         <td colSpan={7} className="px-4 py-4">
                           <RiskLinkagePanel linkage={l} ctx={ctx} onOpenAsset={openAsset} onOpenRisk={() => openRisk(l.risk)} />
+                          <div className="mt-3 flex justify-end">
+                            <button type="button" onClick={() => showInGraph(l.risk.id)} data-show-graph={l.risk.id}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-lg px-3 py-1.5 bg-white border border-line text-slate-200 hover:border-slate-500">
+                              <Network size={13} /> See {l.risk.id} in the relationship graph
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     )}
@@ -190,8 +238,9 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate }:
           </table>
         </div>
       </Card>
+      )}
 
-      {(watchlist.length > 0 || unlinkedIsms.length > 0) && (
+      {view === "register" && (watchlist.length > 0 || unlinkedIsms.length > 0) && (
         <Card className="p-5">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-100 mb-1">
             <ShieldAlert size={15} className="text-amber-300" /> Needs attention

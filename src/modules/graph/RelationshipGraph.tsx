@@ -16,6 +16,10 @@ interface RelationshipGraphProps {
   openRisk: (r: Risk) => void;
   openAsset: (a: Asset) => void;
   navigate: (to: { module: string; tab?: string }) => void;
+  /** The risk to show first. */
+  startId?: string | null;
+  /** Shown inside another page (the Integrated Risk dashboard): no page heading of its own. */
+  embedded?: boolean;
 }
 
 type Kind = "control" | "kri" | "action" | "incident" | "asset" | "process" | "plan" | "gap";
@@ -106,9 +110,9 @@ const orbEdge = (x: number, y: number): [number, number] => {
 };
 
 /* ════════════════════ RELATIONSHIP GRAPH — one risk, its defences and its blast radius ════════════════════ */
-export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: RelationshipGraphProps) => {
+export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startId, embedded }: RelationshipGraphProps) => {
   const ctx = useLinkageContext(risks);
-  const [selId, setSelId] = useState<string | null>(risks[0]?.id ?? null);
+  const [selId, setSelId] = useState<string | null>(startId ?? risks[0]?.id ?? null);
   const [hover, setHover] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const risk = risks.find((r) => r.id === selId) ?? risks[0];
@@ -283,7 +287,7 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
 
   return (
     <div>
-      <SectionTitle icon={Network} title="Relationship Graph" sub="Pick a risk to see what keeps it in check and how far it would reach if it happened. Hover any item to trace its path; click to open it." />
+      {!embedded && <SectionTitle icon={Network} title="Relationship Graph" sub="Pick a risk to see what keeps it in check and how far it would reach if it happened. Hover any item to trace its path; click to open it." />}
       <div>
         <Card className="p-4">
           <div className="flex flex-wrap items-center gap-2 mb-3 pb-3 border-b border-line">

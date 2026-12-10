@@ -27,7 +27,7 @@ import { IntegratedRiskTab } from "@/modules/dashboard/IntegratedRiskTab";
 const DASH_TABS = ["Overview", "Integrated Risk", "Enterprise Risk", "Business Continuity", "Information Security"];
 const DASH_TAB_ICONS = { "Overview": LayoutDashboard, "Integrated Risk": Link2, "Enterprise Risk": Shield, "Business Continuity": Activity, "Information Security": Lock };
 
-export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, deptScope, startTab }) => {
+export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, deptScope, startTab, startView }) => {
   const [tab, setTab] = useState(startTab || "Overview");
   const linkCtx = useLinkageContext(risks);
   const [drill, setDrill] = useState("All departments");
@@ -94,7 +94,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       <ScopeBar isMaster={isMaster} drill={drill} setDrill={setDrill} dept={deptScope} />
       <TabBar tabs={DASH_TABS} icons={DASH_TAB_ICONS} active={tab} onChange={setTab} />
 
-      {tab === "Integrated Risk" && <IntegratedRiskTab risks={scoped} ctx={linkCtx} openRisk={openRisk} openAsset={openAsset} navigate={navigate} />}
+      {tab === "Integrated Risk" && <IntegratedRiskTab risks={scoped} ctx={linkCtx} openRisk={openRisk} openAsset={openAsset} navigate={navigate} startView={startView} />}
 
       {/* ════ CENTRALIZED OVERVIEW — leader-first posture across Risk · BCM · InfoSec · Compliance ════ */}
       {/* ════ CENTRALIZED OVERVIEW — leader posture: how healthy, where's the exposure, what's critical ════ */}

@@ -83,7 +83,6 @@ export const MODULES: ModuleDef[] = [
   { name: "Enterprise Risk", icon: Shield },
   { name: "Business Continuity", icon: Activity },
   { name: "Information Security", icon: Lock },
-  { name: "Relationship Graph", icon: GitBranch },
   { name: "Policies & Procedures", icon: ScrollText },
   { name: "Compliance Mapping", icon: BookOpen },
   { name: "Incidents & Issues", icon: AlertTriangle },
@@ -103,7 +102,7 @@ export interface NavGroup {
 }
 export const NAV_GROUPS: NavGroup[] = [
   { title: "Governance & Compliance", icon: Landmark, hint: "Who decides, the rules they set, and the standards those rules are checked against", items: ["Governance", "Policies & Procedures", "Compliance Mapping"] },
-  { title: "Resilience", icon: ShieldCheck, hint: "Risk, continuity and information security, and how they link", items: ["Enterprise Risk", "Business Continuity", "Information Security", "Relationship Graph"] },
+  { title: "Resilience", icon: ShieldCheck, hint: "Risk, continuity and information security", items: ["Enterprise Risk", "Business Continuity", "Information Security"] },
   { title: "Incidents & Improvement", icon: LifeBuoy, hint: "What went wrong, and the actions that fix it", items: ["Incidents & Issues", "Corrective Actions"] },
 ];
 export const ROLES: Role[] = ["GRC Administrator", "Department Head", "Risk / BCM Champion", "HSE Coordinator", "Normal Staff"];
