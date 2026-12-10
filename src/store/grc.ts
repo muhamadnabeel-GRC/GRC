@@ -11,11 +11,14 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { ACTIONS } from "@/data/actions";
 import { ASSETS, INFOSEC_RISKS } from "@/data/assets";
 import { ACTIVITY } from "@/data/constants";
+import { INCIDENT_EVENTS } from "@/data/incidents";
 import { POLICY_DOCS, POLICY_DRAFTS, POLICY_SUGGESTIONS } from "@/data/policies";
 import { seedRisks } from "@/data/risks";
+import { apply as applyIncident, nextIncidentRef, type Command as IncidentCommand, type Result as IncidentResult } from "@/lib/incidents";
 import { decide, markPublished, submit, toPolicyDoc, withdraw } from "@/lib/policyDraft";
 import type { PolicyReviewResult } from "@/lib/policyReview";
 import { completeRisk, nextControlRef, nextTreatmentRef, withControls } from "@/lib/riskRegister";
+import type { IncidentEvent } from "@/types/incident";
 import type { ActivityEntry, Asset, CorrectiveAction, InfosecRisk, PolicyDoc, PolicyDraft, PolicyReviewEngine, PolicyRiskSuggestion, RatingOverride, Risk, RiskControl, RiskTreatment, Role, SuggestionStatus } from "@/types/domain";
 
 export interface CurrentUser {
@@ -34,12 +37,20 @@ export const personaFor = (role: Role, dept: string): CurrentUser => {
       return { name: `Head of ${dept}`, title: `Head of ${dept}`, role, dept };
     case "Risk / BCM Champion":
       return { name: `${dept} Champion`, title: `Risk / BCM Champion · ${dept}`, role, dept };
+    case "HSE Coordinator":
+      // In the demo this persona also holds the HSE reviewer authority.
+      return { name: "Rana Saeed", title: "HSE Coordinator", role, dept: "Operations" };
     default:
       return { name: "Alex Morgan", title: `Officer · ${dept}`, role, dept };
   }
 };
 
 const nowIso = () => new Date().toISOString().slice(0, 16);
+/** Local date and time, so incident decisions line up with the "when it happened" times people enter. */
+const nowLocal = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
 let seq = 0;
 const uid = (p: string) => `${p}-${Date.now().toString(36)}${(seq++).toString(36)}`;
 
@@ -63,6 +74,8 @@ interface GrcState {
   policyDrafts: PolicyDraft[];
   /** Suggestion the user chose to turn into a risk (carried into the Identify a Risk form; not saved). */
   draftSuggestionId: string | null;
+  /** Incident portal: Risk and HSE events, including each reporter's private drafts. */
+  incidents: IncidentEvent[];
 
   setUser: (u: CurrentUser) => void;
   /** Append to the audit trail. Entries are never edited or removed. */
@@ -101,6 +114,11 @@ interface GrcState {
    * approval publishes the document to the library and returns it.
    */
   decideDraft: (id: string, decision: "approve" | "return", note: string) => { draft?: PolicyDraft; published?: PolicyDoc };
+  /** Keep a report that is still being written (add, or replace the one with the same id). */
+  saveIncident: (inc: IncidentEvent) => void;
+  removeIncident: (id: string) => void;
+  /** Apply a workflow decision to a case as the current user. Nothing changes when it is refused. */
+  incidentCommand: (id: string, cmd: IncidentCommand) => IncidentResult;
   resetDemo: () => void;
 }
 
@@ -108,6 +126,7 @@ const initial = () => ({
   assets: ASSETS, ismsRisks: INFOSEC_RISKS, risks: seedRisks, overrides: [] as RatingOverride[], actions: ACTIONS, activity: ACTIVITY,
   policies: POLICY_DOCS, policySuggestions: POLICY_SUGGESTIONS, draftSuggestionId: null as string | null,
   policyDrafts: POLICY_DRAFTS,
+  incidents: INCIDENT_EVENTS,
 });
 
 const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -216,12 +235,25 @@ export const useGrc = create<GrcState>()(
         }));
         return { draft: done, published: doc };
       },
+      saveIncident: (inc) => set((s) => ({ incidents: s.incidents.some((x) => x.id === inc.id) ? s.incidents.map((x) => (x.id === inc.id ? inc : x)) : [inc, ...s.incidents] })),
+      // Only an unsubmitted draft can be deleted; a submitted event keeps its reference for good.
+      removeIncident: (id) => set((s) => ({ incidents: s.incidents.filter((x) => x.id !== id || x.ref !== null) })),
+      incidentCommand: (id, cmd) => {
+        const inc = get().incidents.find((x) => x.id === id);
+        if (!inc) return { ok: false, error: "That case no longer exists." };
+        const res = applyIncident(inc, cmd, get().user, { now: nowLocal(), nextRef: () => nextIncidentRef(get().incidents) });
+        if (!res.ok) return res;
+        set((s) => ({ incidents: s.incidents.map((x) => (x.id === id ? res.inc : x)) }));
+        const last = res.inc.history[res.inc.history.length - 1];
+        if (cmd.type !== "comment" && last) get().log({ action: last.action.toLowerCase(), object: res.inc.ref ?? "incident", module: "Incidents & Issues", category: "Incident", detail: `${res.inc.title}${last.reason ? `. Reason: ${last.reason}` : ""}`, dept: res.inc.dept });
+        return res;
+      },
       resetDemo: () => set(initial()),
     }),
     {
       name: "keystone-grc-v2",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, risks: s.risks, overrides: s.overrides, actions: s.actions, activity: s.activity, policies: s.policies, policySuggestions: s.policySuggestions, policyDrafts: s.policyDrafts }),
+      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, risks: s.risks, overrides: s.overrides, actions: s.actions, activity: s.activity, policies: s.policies, policySuggestions: s.policySuggestions, policyDrafts: s.policyDrafts, incidents: s.incidents }),
       // Rehydrated from App after mount, so server and first client render match.
       skipHydration: true,
     },

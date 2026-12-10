@@ -34,7 +34,7 @@ export interface NavTarget {
 }
 export type Navigate = (to: NavTarget) => void;
 
-export type Role = "GRC Administrator" | "Department Head" | "Risk / BCM Champion" | "Normal Staff";
+export type Role = "GRC Administrator" | "Department Head" | "Risk / BCM Champion" | "HSE Coordinator" | "Normal Staff";
 
 /** null = enterprise-wide view (GRC Administrator); otherwise the department in scope. */
 export type DeptScope = string | null;

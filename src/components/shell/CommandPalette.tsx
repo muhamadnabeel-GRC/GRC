@@ -13,7 +13,7 @@ export const CommandPalette = ({ open, setOpen, navigate, risks, openRisk }) => 
     { type: "Action", label: "Report a risk", icon: Plus, run: () => navigate({ module: "Enterprise Risk", tab: "Identify a Risk" }) },
     { type: "Action", label: "Initiate a BIA", icon: Plus, run: () => navigate({ module: "Business Continuity", tab: "Business Impact Analysis" }) },
     { type: "Action", label: "Add an asset", icon: Plus, run: () => navigate({ module: "Information Security", tab: "Asset Inventory" }) },
-    { type: "Action", label: "Report an incident", icon: AlertTriangle, run: () => navigate({ module: "Incidents & Issues" }) },
+    { type: "Action", label: "Report an incident", icon: AlertTriangle, run: () => navigate({ module: "Incidents & Issues", tab: "Report an incident" }) },
     { type: "Action", label: "View my work", icon: ListChecks, run: () => navigate({ module: "My Work" }) },
     { type: "Action", label: "Open activity log", icon: GitBranch, run: () => navigate({ module: "Activity Log" }) },
   ];

@@ -15,7 +15,7 @@ export const LandingHub = ({ navigate, role }) => {
   const quick = [
     { icon: Shield, t: "Report a risk", go: { module: "Enterprise Risk", tab: "Identify a Risk" } },
     { icon: Activity, t: "Start a BIA", go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
-    { icon: AlertTriangle, t: "Report an incident", go: { module: "Incidents & Issues" } },
+    { icon: AlertTriangle, t: "Report an incident", go: { module: "Incidents & Issues", tab: "Report an incident" } },
     { icon: Lock, t: "Add an asset", go: { module: "Information Security", tab: "Asset Inventory" } },
     { icon: BookOpen, t: "Check compliance", go: { module: "Compliance Mapping" } },
     { icon: Network, t: "View org structure", go: { module: "Governance" } },
@@ -27,8 +27,7 @@ export const LandingHub = ({ navigate, role }) => {
         <div className="relative flex flex-col items-center text-center">
           <GrcEmblem />
           <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-[#232c47] via-[#3d4a68] to-[#557e79] bg-clip-text text-transparent mt-1 pb-1">Keystone</h1>
-          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 mt-3 text-xs font-medium" style={{ background: "rgba(255,255,255,0.7)", color: "#414b66", border: "1px solid rgba(40,52,90,0.12)" }}><span className="w-1.5 h-1.5 rounded-full" style={{ background: "#65948d" }} /> Integrated GRC Command Centre</div>
-          <p className="mt-4 text-sm md:text-base text-slate-400 max-w-xl">One risk, one picture — every asset, service and plan connected.</p>
+          <p className="mt-4 text-sm md:text-base text-slate-300 max-w-2xl">One integrated platform where enterprise risk, information security and business continuity work as a single connected system.</p>
         </div>
       </div>
 

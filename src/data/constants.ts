@@ -57,7 +57,7 @@ export const LEARN: Record<string, LearnGuide> = {
   risk: { title: "Enterprise Risk (ISO 31000)", steps: ["Identify the risk as cause → event → impact", "Assess likelihood and impact with an SME voting workshop", "Capture controls and rate adequacy (1–10) to derive residual class", "Treat where residual is Continuous Review or Active Management", "Monitor with KRIs and scheduled reviews"], go: { module: "Enterprise Risk", tab: "Overview" } },
   bcp: { title: "Business Continuity Plans", steps: ["Start from an approved BIA and its critical processes", "Define recovery strategies for people, premise, technology, vendors", "Document step-by-step recovery actions with owners and timings", "Validate cumulative recovery time against the RTO", "Test through exercises; feed gaps to corrective actions"], go: { module: "Business Continuity", tab: "Business Continuity Plans" } },
   infosec: { title: "Information Security (ISO 27001)", steps: ["Inventory assets and rate Confidentiality, Integrity, Availability", "Assess risk as asset × threat × vulnerability × CIA", "Map Annex A controls and maintain the Statement of Applicability", "Treat residual risk and track evidence", "Roll asset-level risk up into the enterprise register"], go: { module: "Information Security", tab: "Asset Inventory" } },
-  incident: { title: "Incident Management", steps: ["Log the incident with impact across all dimensions", "Classify Bronze / Silver / Gold by severity", "Escalate — Silver may activate a BCP, Gold convenes crisis", "Run root-cause analysis where required", "Close with corrective actions and update the risk register"], go: { module: "Incidents & Issues" } },
+  incident: { title: "Incident Reporting", steps: ["Choose the kind: a Risk Incident or an HSE Incident", "Describe what happened, when, where and how serious it is", "Send it: the report gets one reference that never changes", "The Risk Specialist or HSE Coordinator assigns an owner, who investigates and records actions", "The case closes after review, and the lessons feed the risk register"], go: { module: "Incidents & Issues", tab: "Report an incident" } },
   compliance: { title: "Compliance Mapping", steps: ["Pick a standard (ISO 31000/22301/27001, NCEMA)", "Each clause maps to a live operational record", "Track status, evidence and next review per clause", "Gaps raise corrective actions automatically", "Export an audit-ready evidence pack"], go: { module: "Compliance Mapping" } },
 };
 export const HUB_DEST: { kw: string[]; label: string; go: NavTarget; icon: LucideIcon }[] = [
@@ -93,7 +93,7 @@ export const MODULES: ModuleDef[] = [
   { name: "Activity Log", icon: GitBranch },
   { name: "Administration", icon: Settings },
 ];
-export const ROLES: Role[] = ["GRC Administrator", "Department Head", "Risk / BCM Champion", "Normal Staff"];
+export const ROLES: Role[] = ["GRC Administrator", "Department Head", "Risk / BCM Champion", "HSE Coordinator", "Normal Staff"];
 
 /* ════════════════════ ACTIVITY / AUDIT TRAIL ════════════════════ */
 export const ACTIVITY: ActivityEntry[] = [

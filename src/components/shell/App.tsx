@@ -38,7 +38,7 @@ export default function App() {
   const [module, setModule] = useState("Home");
   const [role, setRole] = useState("GRC Administrator");
   const [myDept, setMyDept] = useState("Operations");
-  const deptScope = (role === "Department Head" || role === "Risk / BCM Champion") ? myDept : role === "Normal Staff" ? myDept : null;
+  const deptScope = (role === "Department Head" || role === "Risk / BCM Champion") ? myDept : (role === "Normal Staff" || role === "HSE Coordinator") ? myDept : null;
   const [navOpen, setNavOpen] = useState(false);
   const [govOpen, setGovOpen] = useState(true);
   const [aiOpen, setAiOpen] = useState(false);
@@ -55,6 +55,7 @@ export default function App() {
   const [bcmTab, setBcmTab] = useState("Journey");
   const [isTab, setIsTab] = useState("Journey");
   const [polTab, setPolTab] = useState("Document library");
+  const [incTab, setIncTab] = useState("Report an incident");
   const [cmdOpen, setCmdOpen] = useState(false);
 
   const navigate = ({ module: m, tab }) => {
@@ -64,6 +65,7 @@ export default function App() {
       if (m === "Business Continuity") setBcmTab(tab);
       if (m === "Information Security") setIsTab(tab);
       if (m === "Policies & Procedures") setPolTab(tab);
+      if (m === "Incidents & Issues") setIncTab(tab);
     }
   };
 
@@ -141,7 +143,7 @@ export default function App() {
           {module === "Information Security" && <InfoSec navigate={navigate} tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={addRisk} />}
           {module === "Policies & Procedures" && <Policies risks={risks} deptScope={deptScope} navigate={navigate} openRisk={setSelRisk} tab={polTab} setTab={setPolTab} />}
           {module === "Compliance Mapping" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Compliance mapping is managed centrally</div><p className="text-sm text-slate-500 mt-1.5">Clause-level mapping and evidence approval sit with the GRC Owner, CISO and BCM Specialist. Your department contributes through assigned corrective actions and evidence requests, which appear in your Corrective Actions module.</p></Card> : <Compliance />)}
-          {module === "Incidents & Issues" && <Incidents navigate={navigate} deptScope={deptScope} />}
+          {module === "Incidents & Issues" && <Incidents navigate={navigate} tab={incTab} setTab={setIncTab} actAs={(r, d) => { setRole(r); if (DEPTS.includes(d)) setMyDept(d); }} />}
           {module === "Corrective Actions" && <NCCA deptScope={deptScope} risks={risks} />}
           {module === "Reports & Analytics" && <Reports risks={risks} navigate={navigate} />}
           {module === "Administration" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Administration is restricted</div><p className="text-sm text-slate-500 mt-1.5">Governance structure, workflow, taxonomy and standards configuration require the GRC Administrator role.</p></Card> : <Admin />)}

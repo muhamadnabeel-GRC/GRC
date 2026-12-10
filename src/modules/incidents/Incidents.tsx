@@ -1,55 +1,198 @@
-// @ts-nocheck
-import { AlertTriangle, Plus } from "lucide-react";
+"use client";
+import { useState } from "react";
+import { AlertTriangle, Download, FilePlus2, FolderOpen, LayoutDashboard, Search, UserRound } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
-import { INCIDENTS } from "@/data/actions";
+import { TabBar } from "@/components/ui/TabBar";
+import { DEPTS } from "@/data/org";
+import { HSE_PATH, RISK_PATH, SEVERITIES, canSee, filterIncidents, incidentsCsv, isHseTeam, isSpecialist, needsMe, waitingFor, type IncidentFilter } from "@/lib/incidents";
+import { toast } from "@/lib/toast";
+import { useGrc } from "@/store/grc";
+import type { NavTarget, Role } from "@/types/domain";
+import type { IncidentEvent } from "@/types/incident";
+import { CaseDetail } from "./CaseDetail";
+import { IncidentDashboard } from "./IncidentDashboard";
+import { ReportForm } from "./ReportForm";
+import { SeverityPill, StatusPill, StreamChip, Tag, ghostBtn, inputCls, linkBtn, primaryBtn, selectCls, when } from "./ui";
 
-/* ════════════════════════ INCIDENTS MODULE ════════════════════════ */
-export const Incidents = ({ navigate, deptScope }) => {
-  const incidents = INCIDENTS.filter(i => !deptScope || i.dept === deptScope);
-  const lvl = (l) => l === 3 ? ["Gold · Crisis", "bg-rose-900 text-rose-300"] : l === 2 ? ["Silver · BCP-level", "bg-amber-900 text-amber-300"] : ["Bronze · SOP-managed", "bg-inset-2 text-slate-300"];
+export const INCIDENT_TABS = ["Report an incident", "My reports", "Cases", "Dashboard"] as const;
+export type IncidentTab = (typeof INCIDENT_TABS)[number];
+const TAB_ICONS = { "Report an incident": FilePlus2, "My reports": UserRound, Cases: FolderOpen, Dashboard: LayoutDashboard };
+const STATUSES = [...new Set([...RISK_PATH, ...HSE_PATH, "Returned", "On hold", "Reopened", "Duplicate", "Not accepted"])];
+
+interface Props {
+  navigate: (t: NavTarget) => void;
+  tab: string;
+  setTab: (t: IncidentTab) => void;
+  /** Step into another demo role without leaving the page. */
+  actAs: (role: Role, dept: string) => void;
+}
+
+/** One line per case. `action` is the button at the end of the row. */
+const CaseTable = ({ rows, me, action }: { rows: IncidentEvent[]; me: (i: IncidentEvent) => boolean; action: (i: IncidentEvent) => React.ReactNode }) => (
+  <Card className="overflow-x-auto">
+    <table className="w-full text-sm min-w-[52rem]">
+      <thead>
+        <tr className="text-left text-xs text-slate-500 border-b border-line">
+          <th className="px-4 py-2.5 font-medium">Reference</th>
+          <th className="px-2 py-2.5 font-medium">Incident</th>
+          <th className="px-2 py-2.5 font-medium">Department</th>
+          <th className="px-2 py-2.5 font-medium">Happened</th>
+          <th className="px-2 py-2.5 font-medium">Severity</th>
+          <th className="px-2 py-2.5 font-medium">Status</th>
+          <th className="px-2 py-2.5 font-medium">Waiting for</th>
+          <th className="px-4 py-2.5" />
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((i) => (
+          <tr key={i.id} data-row={i.ref ?? i.id} className="border-b border-line last:border-0 align-top">
+            <td className="px-4 py-3 font-mono text-xs text-slate-400 whitespace-nowrap">{i.ref ?? "Draft"}</td>
+            <td className="px-2 py-3">
+              <div className="font-medium text-slate-100">{i.title || "Untitled draft"}</div>
+              <div className="mt-1 flex flex-wrap gap-1.5"><StreamChip stream={i.stream} />{me(i) && <Tag tone="green">Waiting for you</Tag>}</div>
+            </td>
+            <td className="px-2 py-3 text-slate-300">{i.dept}</td>
+            <td className="px-2 py-3 text-xs text-slate-400 whitespace-nowrap">{i.occurred.unknown ? "Not known" : when(i.occurred.at.slice(0, 10))}</td>
+            <td className="px-2 py-3"><SeverityPill level={i.severity} /></td>
+            <td className="px-2 py-3"><StatusPill status={i.status} /></td>
+            <td className="px-2 py-3 text-xs text-slate-400 max-w-[16rem]">{waitingFor(i)}</td>
+            <td className="px-4 py-3 text-right whitespace-nowrap">{action(i)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </Card>
+);
+
+export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
+  const user = useGrc((s) => s.user);
+  const incidents = useGrc((s) => s.incidents);
+  const removeIncident = useGrc((s) => s.removeIncident);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [formNo, setFormNo] = useState(0);
+  const [filter, setFilter] = useState<IncidentFilter>({});
+
+  const staff = user.role === "Normal Staff";
+  const tabs: readonly IncidentTab[] = staff ? ["Report an incident", "My reports"] : INCIDENT_TABS;
+  const active: IncidentTab = (tabs as readonly string[]).includes(tab) ? (tab as IncidentTab) : tabs[0];
+  const go = (t: IncidentTab) => { setOpenId(null); setTab(t); };
+  const edit = (id: string) => { setOpenId(null); setEditId(id); setFormNo((n) => n + 1); setTab("Report an incident"); };
+  const startNew = () => { setEditId(null); setFormNo((n) => n + 1); };
+  /** Open a case under the tab it belongs to for this person, so "Back to the list" lands somewhere useful. */
+  const openCase = (id: string, asRole: Role = user.role) => { setTab(asRole === "Normal Staff" ? "My reports" : "Cases"); setOpenId(id); };
+  const actAsHere = (role: Role, dept: string) => { actAs(role, dept); if (openId) openCase(openId, role); };
+
+  const mine = incidents.filter((i) => i.reporter === user.name);
+  const visible = incidents.filter((i) => canSee(i, user) && i.status !== "Draft");
+  const shown = filterIncidents(incidents, filter, user).filter((i) => i.status !== "Draft");
+  const waiting = visible.filter((i) => needsMe(i, user)).length;
+  const me = (i: IncidentEvent) => needsMe(i, user);
+  const wide = isSpecialist(user) || isHseTeam(user);
+  const set = (p: Partial<IncidentFilter>) => setFilter((f) => ({ ...f, ...p }));
+
+  const exportCsv = () => {
+    const url = URL.createObjectURL(new Blob([incidentsCsv(shown)], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "incidents.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    toast(`${shown.length} ${shown.length === 1 ? "case" : "cases"} exported. Restricted health details are never included.`);
+  };
+
   return (
     <div>
-      <SectionTitle icon={AlertTriangle} title="Incidents & Issues" sub="Bronze handled by SOPs · Silver may activate a BCP · Gold convenes the crisis team. Every closure feeds the risk register." />
-      <div className="grid lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 space-y-3">
-          {incidents.length === 0 && <Card className="p-5 text-sm text-slate-400">No incidents recorded for your department.</Card>}
-          {incidents.map(i => {
-            const [label, cls] = lvl(i.level);
-            return (
-              <Card key={i.id} className="p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="font-mono text-xs text-slate-400">{i.id}</span>
-                    <span className="font-medium text-slate-100 text-sm truncate">{i.title}</span>
-                  </div>
-                  <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${cls}`}>{label}</span>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-slate-500">
-                  <span>{i.type}</span><span>{i.dept}</span><span>{i.date}</span><span>owner {i.owner}</span>
-                  <span className={`font-medium ${i.status === "Closed" ? "text-slate-400" : "text-amber-300"}`}>{i.status}</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 mt-2.5">
-                  <button onClick={() => navigate({ module: "Enterprise Risk", tab: "Risk Register" })} className="text-xs bg-teal-900 text-teal-300 rounded-full px-2 py-0.5 hover:bg-teal-900">linked risk {i.risk}</button>
-                  {i.bcp && <span className="text-xs bg-cyan-900 text-cyan-300 rounded-full px-2 py-0.5">BCP activated</span>}
-                  {i.rca && <span className="text-xs bg-violet-900 text-violet-300 rounded-full px-2 py-0.5">RCA required</span>}
-                </div>
-              </Card>
-            );
-          })}
+      <SectionTitle icon={AlertTriangle} title="Incidents & Issues"
+        sub="Report something that went wrong, or nearly did. Risk incidents go to the Risk Specialist and HSE incidents to the HSE Coordinator. Each report keeps one reference from the day it is sent until it is closed." />
+      <TabBar tabs={tabs} active={active} onChange={go} icons={TAB_ICONS} />
+
+      {openId ? (
+        <CaseDetail id={openId} back={() => setOpenId(null)} edit={edit} navigate={navigate} actAs={actAsHere} />
+      ) : active === "Report an incident" ? (
+        <ReportForm key={`${user.name}|${editId ?? "new"}|${formNo}`} editId={editId} startNew={startNew} openCase={(id) => { startNew(); setTab("My reports"); setOpenId(id); }} showMyReports={() => { startNew(); go("My reports"); }} />
+      ) : active === "My reports" ? (
+        <div className="space-y-3">
+          <p className="text-sm text-slate-400">
+            Reports sent by {user.name}: <b className="text-slate-200">{mine.filter((i) => i.status !== "Draft").length} sent</b>, <b className="text-slate-200">{mine.filter((i) => i.status === "Draft").length} still in draft</b>
+            {mine.some(me) && <>, <b style={{ color: "#35604f" }}>{mine.filter(me).length} waiting for you</b></>}. Drafts are visible only to you.
+          </p>
+          {mine.length === 0 ? (
+            <Card className="p-6 text-sm text-slate-400">
+              You have not reported anything yet.
+              <div className="mt-3"><button type="button" className={primaryBtn} onClick={() => go("Report an incident")}>Report an incident</button></div>
+            </Card>
+          ) : (
+            <CaseTable rows={mine} me={me} action={(i) =>
+              i.status === "Draft" ? (
+                <span className="inline-flex gap-3">
+                  <button type="button" className={linkBtn} data-act="continue-draft" onClick={() => edit(i.id)}>Continue</button>
+                  <button type="button" className={`${linkBtn} !text-slate-500`} onClick={() => { removeIncident(i.id); toast("Draft deleted."); }}>Delete</button>
+                </span>
+              ) : i.status === "Returned" && i.returnedTo === "reporter" ? (
+                <span className="inline-flex gap-3">
+                  <button type="button" className={linkBtn} data-act="correct" onClick={() => edit(i.id)}>Correct and send again</button>
+                  <button type="button" className={`${linkBtn} !text-slate-500`} onClick={() => setOpenId(i.id)}>Open</button>
+                </span>
+              ) : (
+                <button type="button" className={linkBtn} data-act="open" onClick={() => setOpenId(i.id)}>Open</button>
+              )} />
+          )}
         </div>
-        <Card className="p-5 h-fit">
-          <div className="font-semibold text-slate-100 text-sm mb-3">Escalation chain</div>
-          {["Incident", "Issue", "Risk (register update)", "BCP activation", "Crisis", "Lessons learned", "Corrective action", "Risk register update"].map((s, i, arr) => (
-            <div key={s} className="flex gap-3 relative">
-              <div className="flex flex-col items-center"><div className="w-2.5 h-2.5 rounded-full bg-teal-700 mt-1.5" />{i < arr.length - 1 && <div className="w-px flex-1 bg-slate-600" />}</div>
-              <div className="text-sm text-slate-300 pb-4">{s}</div>
+      ) : active === "Cases" ? (
+        <div className="space-y-3">
+          <Card className="p-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+              <label className="lg:col-span-2 text-xs font-medium text-slate-300">Search by reference or title
+                <span className="relative block">
+                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 mt-0.5 text-slate-500" />
+                  <input className={`${inputCls} pl-8`} data-f="search" value={filter.q ?? ""} onChange={(e) => set({ q: e.target.value })} />
+                </span>
+              </label>
+              {!isHseTeam(user) && (
+                <label className="text-xs font-medium text-slate-300">Type of incident
+                  <select className={selectCls} data-f="stream" value={filter.stream ?? ""} onChange={(e) => set({ stream: e.target.value as IncidentFilter["stream"] })}>
+                    <option value="">Risk and HSE</option><option value="Risk">Risk Incident</option><option value="HSE">HSE Incident</option>
+                  </select>
+                </label>
+              )}
+              <label className="text-xs font-medium text-slate-300">Status
+                <select className={selectCls} value={filter.status ?? ""} onChange={(e) => set({ status: e.target.value })}>
+                  <option value="">Any status</option>{STATUSES.map((s) => <option key={s}>{s}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-medium text-slate-300">Severity
+                <select className={selectCls} value={filter.severity ?? ""} onChange={(e) => set({ severity: e.target.value })}>
+                  <option value="">Any severity</option>{SEVERITIES.map((s) => <option key={s}>{s}</option>)}
+                </select>
+              </label>
+              {wide && (
+                <label className="text-xs font-medium text-slate-300">Department
+                  <select className={selectCls} value={filter.dept ?? ""} onChange={(e) => set({ dept: e.target.value })}>
+                    <option value="">All departments</option>{DEPTS.map((d) => <option key={d}>{d}</option>)}
+                  </select>
+                </label>
+              )}
             </div>
-          ))}
-          <button className="w-full btn-primary text-white rounded-xl py-2.5 text-sm font-semibold transition-colors flex items-center justify-center gap-2"><Plus size={14} /> Report an incident</button>
-          <p className="text-xs text-slate-400 mt-2">The form captures impact across financial, operational, reputational, legal, InfoSec and continuity dimensions, plus immediate action and escalation needs.</p>
-        </Card>
-      </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <label className="text-sm text-slate-200 flex items-center gap-2">
+                <input type="checkbox" data-f="mine" checked={!!filter.mine} onChange={(e) => set({ mine: e.target.checked })} />
+                Only cases waiting for me <Tag tone={waiting ? "green" : "grey"}>{waiting} waiting for you</Tag>
+              </label>
+              <span className="text-xs text-slate-500 flex-1">Showing {shown.length} of the {visible.length} cases {user.name} can see.</span>
+              <button type="button" className={ghostBtn} onClick={exportCsv} disabled={shown.length === 0}><Download size={14} /> Export this list</button>
+            </div>
+          </Card>
+          {shown.length === 0 ? (
+            <Card className="p-6 text-sm text-slate-400">No cases match. Clear a filter to see more.</Card>
+          ) : (
+            <CaseTable rows={shown} me={me} action={(i) => <button type="button" className={linkBtn} data-act="open" onClick={() => setOpenId(i.id)}>Open</button>} />
+          )}
+        </div>
+      ) : (
+        <IncidentDashboard />
+      )}
     </div>
   );
 };

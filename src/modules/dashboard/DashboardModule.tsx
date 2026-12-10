@@ -67,7 +67,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
         <div className="grid grid-cols-2 gap-3">
           {[
             { icon: Plus, t: "Report a risk", d: "Spotted something that could go wrong? Tell us in plain language.", go: { module: "Enterprise Risk", tab: "Identify a Risk" } },
-            { icon: AlertTriangle, t: "Report an incident or issue", d: "Something already happened? Log it so we can respond.", go: { module: "Incidents & Issues" } },
+            { icon: AlertTriangle, t: "Report an incident or issue", d: "Something already happened? Log it so we can respond.", go: { module: "Incidents & Issues", tab: "Report an incident" } },
             { icon: BookOpen, t: "My awareness & training", d: "1 module assigned · BCM awareness due 30 Jun", go: { module: "Administration" } },
             { icon: Eye, t: "My submitted items", d: "2 submitted · 1 approved · 1 under review", go: { module: "Enterprise Risk", tab: "Identify a Risk" } },
           ].map(c => (

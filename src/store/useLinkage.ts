@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { INCIDENTS } from "@/data/actions";
+import { isCounted, toLinkedIncident } from "@/lib/incidents";
 import { BCPS, BIA_RISK_LINKS, BIA_ROWS } from "@/data/bia";
 import { KRIS } from "@/data/risks";
 import type { LinkageContext } from "@/lib/linkage";
@@ -12,6 +12,9 @@ export const useLinkageContext = (risks: Risk[]): LinkageContext => {
   const overrides = useGrc((s) => s.overrides);
   const ismsRisks = useGrc((s) => s.ismsRisks);
   const actions = useGrc((s) => s.actions);
+  const events = useGrc((s) => s.incidents);
+  // Accepted events only: drafts, pending reports, duplicates and reports not accepted are not incidents.
+  const incidents = useMemo(() => events.filter(isCounted).map(toLinkedIncident), [events]);
   return useMemo(
     () => ({
       risks,
@@ -21,10 +24,10 @@ export const useLinkageContext = (risks: Risk[]): LinkageContext => {
       bcps: BCPS,
       kris: KRIS,
       actions,
-      incidents: INCIDENTS,
+      incidents,
       biaRiskLinks: BIA_RISK_LINKS,
       overrides,
     }),
-    [risks, assets, ismsRisks, overrides, actions],
+    [risks, assets, ismsRisks, overrides, actions, incidents],
   );
 };
