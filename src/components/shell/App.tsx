@@ -1,18 +1,19 @@
 // @ts-nocheck
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { Building2, Lock, Search, Sparkles } from "lucide-react";
+import { Building2, ChevronDown, Lock, Search, Sparkles } from "lucide-react";
 import { KeystoneMark } from "@/components/brand/KeystoneMark";
 import { AssetDrawer } from "@/components/shell/AssetDrawer";
 import { Assistant } from "@/components/shell/Assistant";
 import { CommandPalette } from "@/components/shell/CommandPalette";
+import { NAV_ARCH, NAV_SURFACE_CLIP, NavArch } from "@/components/shell/NavArch";
 import { NotificationBell } from "@/components/shell/NotificationBell";
 import { RiskDrawer } from "@/components/shell/RiskDrawer";
 import { Toaster } from "@/components/shell/Toaster";
 import { Card } from "@/components/ui/Card";
 import { ACTIONS } from "@/data/actions";
 import { BIA_ROWS } from "@/data/bia";
-import { MODULES, ROLES } from "@/data/constants";
+import { MODULES, NAV_GROUPS, ROLES } from "@/data/constants";
 import { DEPTS } from "@/data/org";
 import { KRIS } from "@/data/risks";
 import { riskResidual } from "@/lib/methodology";
@@ -40,7 +41,8 @@ export default function App() {
   const [myDept, setMyDept] = useState("Operations");
   const deptScope = (role === "Department Head" || role === "Risk / BCM Champion") ? myDept : (role === "Normal Staff" || role === "HSE Coordinator") ? myDept : null;
   const [navOpen, setNavOpen] = useState(false);
-  const [govOpen, setGovOpen] = useState(true);
+  // Menu sections the user has folded away (all open to begin with).
+  const [navClosed, setNavClosed] = useState({});
   const [aiOpen, setAiOpen] = useState(false);
   // The risk register lives with the other saved records, so edits in one module show everywhere.
   const risks = useGrc(s => s.risks);
@@ -81,32 +83,57 @@ export default function App() {
 
   return (
     <div className="h-screen flex text-slate-100 app-canvas">
-      {/* Left hover nav: a frosted rail that opens on hover */}
+      {/* Left hover nav: a frosted panel, bent gently forward, that opens on hover */}
       <nav onMouseEnter={() => setNavOpen(true)} onMouseLeave={() => setNavOpen(false)}
-        className={`flex-shrink-0 transition-all duration-300 ease-out flex flex-col border-r border-white/80 ${navOpen ? "w-60" : "w-16"}`}
-        style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.78), rgba(255,255,255,0.56))", backdropFilter: "blur(18px) saturate(1.15)", boxShadow: "1px 0 0 rgba(40,52,90,0.06), 8px 0 28px -18px rgba(59,66,92,0.3)" }}>
-        <div className="flex items-center gap-2.5 px-4 h-16 border-b border-line">
+        className={`relative z-40 flex-shrink-0 transition-all duration-300 ease-out flex flex-col ${navOpen ? "w-64" : "w-16"}`}>
+        {/* One frosted surface for the panel and its curved lip */}
+        <div aria-hidden="true" className="absolute inset-y-0 left-0 -z-10 pointer-events-none"
+          style={{ right: -NAV_ARCH, clipPath: NAV_SURFACE_CLIP, background: "linear-gradient(180deg, rgba(255,255,255,0.78), rgba(255,255,255,0.56))", backdropFilter: "blur(18px) saturate(1.15)" }} />
+        <NavArch />
+        <div className="flex items-center gap-2.5 px-4 h-16 -mr-4 border-b border-line">
           <KeystoneMark size={34} className="flex-shrink-0 -ml-px" />
           {navOpen && <div><div className="font-semibold text-sm leading-tight text-slate-50">Keystone GRC</div><div className="text-xs text-slate-500 leading-tight">Govern · Assure · Recover</div></div>}
         </div>
-        <div className="flex-1 py-3 space-y-1 px-2 overflow-y-auto">
-          {MODULES.map(m => {
-            const active = module === m.name;
-            return (
-              <button key={m.name} onClick={() => setModule(m.name)} title={navOpen ? undefined : m.name} aria-current={active ? "page" : undefined}
-                className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${active ? "btn-primary" : "text-slate-400 hover:bg-inset-2 hover:text-slate-100"}`}>
-                <m.icon size={17} className="flex-shrink-0" />
-                {navOpen && <span className="truncate">{m.name}</span>}
-              </button>
-            );
-          })}
+        <div className="flex-1 py-3 space-y-1 px-2 overflow-y-auto overflow-x-hidden">
+          {(() => {
+            // Icons keep one column whether the menu is open or closed, in a section or not,
+            // so nothing shifts sideways under the pointer when the menu opens.
+            const item = (m, inSection = false) => {
+              const active = module === m.name;
+              return (
+                <button key={m.name} data-module={m.name} onClick={() => setModule(m.name)} title={navOpen ? undefined : m.name} aria-current={active ? "page" : undefined}
+                  className={`w-full flex items-center gap-3 rounded-xl ${inSection ? "pl-[11px]" : "pl-4"} pr-3 py-2 text-sm font-medium ${active ? "btn-primary" : "text-slate-400 hover:bg-inset-2 hover:text-slate-100"}`}>
+                  <m.icon size={17} className="flex-shrink-0" />
+                  {navOpen && <span className="truncate">{m.name}</span>}
+                </button>
+              );
+            };
+            return MODULES.map(m => {
+              const g = NAV_GROUPS.find(x => x.items.includes(m.name));
+              if (!g) return item(m);
+              if (g.items[0] !== m.name) return null; // drawn with the first module of its section
+              const open = !navClosed[g.title];
+              const holdsCurrent = g.items.includes(module);
+              return (
+                <div key={g.title} data-nav-group={g.title} className="rounded-2xl border border-line bg-inset/70 p-1">
+                  <button type="button" onClick={() => setNavClosed(c => ({ ...c, [g.title]: open }))} aria-expanded={open}
+                    title={navOpen ? g.hint : `${g.title}: ${g.hint}`}
+                    className={`w-full flex items-center gap-3 rounded-lg pl-3 pr-1.5 h-7 text-[11px] font-semibold uppercase tracking-[0.07em] ${!open && holdsCurrent ? "bg-white text-slate-100 shadow-[0_1px_3px_rgba(40,52,90,0.14)]" : "text-slate-500"} hover:text-slate-100`}>
+                    <g.icon size={15} className="flex-shrink-0" />
+                    {navOpen && <><span className="truncate">{g.title}</span><ChevronDown size={14} className={`ml-auto flex-shrink-0 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} /></>}
+                  </button>
+                  {open && <div className="space-y-1 mt-0.5">{g.items.map(n => item(MODULES.find(x => x.name === n), true))}</div>}
+                </div>
+              );
+            });
+          })()}
         </div>
         {navOpen && <div className="p-3 text-xs text-slate-500 border-t border-line">Generic enterprise prototype · all data illustrative</div>}
       </nav>
 
       {/* Center */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="relative z-30 h-16 flex items-center gap-3 px-6 flex-shrink-0 border-b border-white/80" style={{ background: "rgba(255,255,255,0.62)", backdropFilter: "blur(18px) saturate(1.15)", boxShadow: "0 1px 0 rgba(40,52,90,0.06)" }}>
+        <header className="relative z-30 h-16 flex items-center gap-3 pl-9 pr-6 flex-shrink-0 border-b border-white/80" style={{ background: "rgba(255,255,255,0.62)", backdropFilter: "blur(18px) saturate(1.15)", boxShadow: "0 1px 0 rgba(40,52,90,0.06)" }}>
           <button type="button" className="flex items-center gap-2 rounded-full px-4 py-2 flex-1 max-w-md cursor-pointer bg-white border border-slate-700 hover:border-slate-600 shadow-[0_1px_2px_rgba(40,52,90,0.05)] text-left" onClick={() => setCmdOpen(true)}>
             <Search size={15} className="text-slate-500" />
             <span className="text-sm text-slate-500">Search or jump to…</span>
@@ -130,7 +157,7 @@ export default function App() {
         </header>
 
         <main className="flex-1 overflow-y-auto">
-          <div className="p-6 lg:px-8 lg:py-7 min-h-full">
+          <div className="p-6 pl-9 lg:pr-8 lg:pl-11 lg:py-7 min-h-full">
           {module === "Home" && <LandingHub navigate={navigate} role={role} />}
           {module === "Governance" && <Governance navigate={navigate} />}
           {module === "Dashboard" && <DashboardModule risks={risks} role={role} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}

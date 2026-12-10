@@ -1,6 +1,6 @@
-import type { ActivityEntry, LearnGuide, ModuleDef, NavTarget, Role, Standard } from "@/types/domain";
+import type { ActivityEntry, LearnGuide, ModuleDef, ModuleName, NavTarget, Role, Standard } from "@/types/domain";
 import type { LucideIcon } from "lucide-react";
-import { Activity, AlertTriangle, BarChart3, BookOpen, FileText, GitBranch, GraduationCap, ListChecks, Lock, Network, ScrollText, Settings, Shield, Target, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, BookOpen, FileText, GitBranch, GraduationCap, Landmark, ListChecks, Lock, Network, ScrollText, Settings, Shield, ShieldCheck, Target, Wrench } from "lucide-react";
 
 export const STANDARDS: Standard[] = [
   { id: "iso31000", name: "ISO 31000:2018", scope: "Enterprise Risk Management", score: 78, clauses: [
@@ -92,6 +92,18 @@ export const MODULES: ModuleDef[] = [
   { name: "Learning & Development", icon: GraduationCap },
   { name: "Activity Log", icon: GitBranch },
   { name: "Administration", icon: Settings },
+];
+/** Menu sections: modules that belong together sit under one title in the side menu. */
+export interface NavGroup {
+  title: string;
+  icon: LucideIcon;
+  /** One line shown under the title on hover, saying what the section holds. */
+  hint: string;
+  items: ModuleName[];
+}
+export const NAV_GROUPS: NavGroup[] = [
+  { title: "Governance & Policy", icon: Landmark, hint: "Who decides, and the rules they set", items: ["Governance", "Policies & Procedures"] },
+  { title: "Resilience", icon: ShieldCheck, hint: "Risk, continuity and information security", items: ["Enterprise Risk", "Business Continuity", "Information Security"] },
 ];
 export const ROLES: Role[] = ["GRC Administrator", "Department Head", "Risk / BCM Champion", "HSE Coordinator", "Normal Staff"];
 
