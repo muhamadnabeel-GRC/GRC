@@ -12,13 +12,13 @@ import type { Navigate, OrgNode, StaffMember } from "@/types/domain";
    Board → Director General → divisions (side by side) → departments →
    sections → people. Every level shows who leads it and the open work under it. */
 
-const LINE = "rgba(94,234,212,0.30)";
+const LINE = "rgba(31,158,145,0.3)";
 const TONE = {
-  Oversight: "#a78bfa",
-  Executive: "#67e8f9",
-  Division: "#2dd4bf",
-  Department: "#60a5fa",
-  Section: "#fbbf24",
+  Oversight: "#8b63e6",
+  Executive: "#55bdd3",
+  Division: "#1f9e91",
+  Department: "#4e86e3",
+  Section: "#dea020",
 } as const;
 
 const initials = (name: string) => name.split(" ").map((w) => w[0]).slice(0, 2).join("");
@@ -30,7 +30,7 @@ const tally = (people: StaffMember[]) => ({
   overdue: people.reduce((s, p) => s + openTasks(p).filter((t) => t.status === "Overdue").length, 0),
 });
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-const taskTone = (s: string) => (s === "Overdue" ? "bg-rose-500/15 text-rose-300" : s === "In Progress" ? "bg-amber-500/15 text-amber-300" : "bg-white/10 text-slate-300");
+const taskTone = (s: string) => (s === "Overdue" ? "bg-rose-500/15 text-rose-300" : s === "In Progress" ? "bg-amber-500/15 text-amber-300" : "bg-inset-2 text-slate-300");
 
 const Avatar = ({ name, color = TONE.Division, size = 32 }: { name: string; color?: string; size?: number }) => (
   <div className="rounded-full flex items-center justify-center font-semibold flex-shrink-0" style={{ width: size, height: size, fontSize: size * 0.36, color, background: color + "1f", border: `1px solid ${color}55` }}>
@@ -85,8 +85,8 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
     const dim = q !== "" && !lit && !personHit(s);
     return (
       <button onClick={() => setSel(s)} data-person={s.id}
-        className={`w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white/5 group ${dim ? "opacity-35" : ""} ${personHit(s) ? "ring-1 ring-teal-400/60 bg-teal-400/5" : ""}`}>
-        <Avatar name={s.name} color="#94a3b8" size={30} />
+        className={`w-full flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-inset group ${dim ? "opacity-35" : ""} ${personHit(s) ? "ring-1 ring-teal-400/60 bg-teal-400/5" : ""}`}>
+        <Avatar name={s.name} color="#56607a" size={30} />
         <div className="min-w-0 flex-1">
           <div className="text-sm text-slate-100 group-hover:text-teal-300 truncate">{s.name}</div>
           <div className="text-xs text-slate-400 leading-snug">{s.title}</div>
@@ -107,9 +107,9 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
         <span className="absolute left-0 top-0 w-px" style={{ background: LINE, height: last ? 28 : "100%" }} />
         <span className="absolute left-0 top-7 w-5 h-px" style={{ background: LINE }} />
         <div data-dept={dep.id} className={`rounded-2xl transition-opacity ${dim ? "opacity-35" : ""}`}
-          style={{ background: "rgba(10,30,34,0.55)", border: `1px solid ${unitHit(dep) ? "rgba(45,212,191,0.6)" : "rgba(96,165,250,0.22)"}` }}>
+          style={{ background: "rgba(255,255,255,0.7)", border: `1px solid ${unitHit(dep) ? "rgba(31,158,145,0.6)" : "rgba(78,134,227,0.22)"}` }}>
           <button onClick={() => setClosed((c) => ({ ...c, [dep.id]: !c[dep.id] }))} aria-expanded={isOpen}
-            className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left rounded-2xl hover:bg-white/5 transition-colors">
+            className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left rounded-2xl hover:bg-inset transition-colors">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: TONE.Department + "1f", color: TONE.Department }}><Building2 size={15} /></div>
             <div className="min-w-0 flex-1">
               <Level color={TONE.Department}>Department</Level>
@@ -119,7 +119,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
             <span className="text-slate-400 mt-1 flex-shrink-0">{isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</span>
           </button>
           <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
-            <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-white/5 text-slate-300 whitespace-nowrap">{plural(t.people, "person", "people")}</span>
+            <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-inset text-slate-300 whitespace-nowrap">{plural(t.people, "person", "people")}</span>
             {riskCount > 0 && (
               <button onClick={() => navigate({ module: "Enterprise Risk", tab: "Risk Register" })} title="Open the risk register"
                 className="text-[11px] rounded-full px-1.5 py-0.5 bg-teal-400/10 text-teal-300 hover:bg-teal-400/20 whitespace-nowrap inline-flex items-center gap-1"><Shield size={10} /> {plural(riskCount, "risk")}</button>
@@ -131,7 +131,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
               {(dep.children ?? []).map((sec) => {
                 const secLit = depLit || unitHit(sec);
                 return (
-                  <div key={sec.id} className={`rounded-xl px-1.5 pt-2 pb-1 ${unitHit(sec) ? "ring-1 ring-teal-400/60" : ""}`} style={{ background: "rgba(255,255,255,0.025)", borderLeft: `2px solid ${TONE.Section}88` }}>
+                  <div key={sec.id} className={`rounded-xl px-1.5 pt-2 pb-1 ${unitHit(sec) ? "ring-1 ring-teal-400/60" : ""}`} style={{ background: "rgba(40,52,90,0.025)", borderLeft: `2px solid ${TONE.Section}88` }}>
                     <div className="px-2 pb-1">
                       <Level color={TONE.Section}>Section</Level>
                       <div className="text-[13px] font-medium text-slate-200 leading-snug">{sec.name}</div>
@@ -159,14 +159,14 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
           ["Divisions", ORG.length, Layers, TONE.Division],
           ["Departments", departments.length, Building2, TONE.Department],
           ["Sections", sections.length, Network, TONE.Section],
-          ["People", total.people, Users, "#cbd5e1"],
-          ["Open tasks", total.open, UserRound, "#fcd34d"],
-          ["Overdue", total.overdue, UserRound, "#fda4af"],
+          ["People", total.people, Users, "#414b66"],
+          ["Open tasks", total.open, UserRound, "#e8bd45"],
+          ["Overdue", total.overdue, UserRound, "#ec8a9a"],
         ] as const).map(([label, value, Icon, color]) => (
           <Card key={label} className="px-4 py-3 flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: color + "1a", color }}><Icon size={16} /></div>
             <div>
-              <div className="text-xl font-semibold text-white leading-none">{value}</div>
+              <div className="text-xl font-semibold text-slate-50 leading-none">{value}</div>
               <div className="text-xs text-slate-400 mt-1">{label}</div>
             </div>
           </Card>
@@ -177,13 +177,13 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
         {/* ── Toolbar ── */}
         <div className="flex flex-wrap items-center gap-3 mb-2">
           <div className="font-semibold text-slate-100 text-sm mr-auto">Organization chart</div>
-          <div className="flex items-center gap-2 rounded-xl px-3 py-1.5 glass-field w-full sm:w-72">
+          <div className="flex items-center gap-2 rounded-xl px-3 py-1.5 glass-field field-shell w-full sm:w-72">
             <Search size={14} className="text-slate-400 flex-shrink-0" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a person, department or section" aria-label="Find a person, department or section"
               className="bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none flex-1 min-w-0" />
             {q !== "" && <button onClick={() => setQuery("")} aria-label="Clear search" className="text-slate-400 hover:text-slate-200"><X size={14} /></button>}
           </div>
-          <button onClick={() => setAll(!allClosed)} disabled={q !== ""} className="text-xs font-medium rounded-xl px-3 py-2 border border-white/10 text-slate-200 hover:border-teal-400 disabled:opacity-40 transition-colors">
+          <button onClick={() => setAll(!allClosed)} disabled={q !== ""} className="text-xs font-medium rounded-xl px-3 py-2 border border-line text-slate-200 hover:border-teal-400 disabled:opacity-40 transition-colors">
             {allClosed ? "Expand all" : "Collapse all"}
           </button>
         </div>
@@ -196,7 +196,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
 
         {/* ── Top of the house ── */}
         <div className="flex flex-col items-center">
-          <div className="rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-full" style={{ background: "rgba(167,139,250,0.08)", border: "1px solid rgba(167,139,250,0.35)" }}>
+          <div className="rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-full" style={{ background: "rgba(124,85,224,0.08)", border: "1px solid rgba(124,85,224,0.35)" }}>
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: TONE.Oversight + "22", color: TONE.Oversight }}><Landmark size={16} /></div>
             <div className="min-w-0">
               <Level color={TONE.Oversight}>Oversight</Level>
@@ -205,11 +205,11 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
             </div>
           </div>
           <span className="w-px h-6" style={{ background: LINE }} />
-          <div className="rounded-2xl px-5 py-3 flex items-center gap-3 max-w-full" style={{ background: "linear-gradient(180deg, rgba(34,211,238,0.14), rgba(13,32,38,0.6))", border: "1px solid rgba(103,232,249,0.45)", boxShadow: "0 0 28px rgba(45,212,191,0.12)" }}>
+          <div className="rounded-2xl px-5 py-3 flex items-center gap-3 max-w-full" style={{ background: "linear-gradient(180deg, rgba(31,156,184,0.14), rgba(255,255,255,0.75))", border: "1px solid rgba(31,156,184,0.45)", boxShadow: "0 0 28px rgba(31,158,145,0.12)" }}>
             <Avatar name={chief.person.name} color={TONE.Executive} size={42} />
             <div className="min-w-0">
               <Level color={TONE.Executive}>Executive</Level>
-              <div className="text-base font-semibold text-white leading-tight">{chief.person.name}</div>
+              <div className="text-base font-semibold text-slate-50 leading-tight">{chief.person.name}</div>
               <div className="text-xs text-slate-300">{chief.person.title} · accountable for all {ORG.length} divisions</div>
             </div>
           </div>
@@ -229,9 +229,9 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
                 <span className="hidden xl:block absolute top-0 h-px" style={{ background: LINE, left: i === 0 ? "50%" : -8, right: i === ORG.length - 1 ? "50%" : -8 }} />
                 <span className="hidden xl:block absolute top-0 left-1/2 w-px h-6" style={{ background: LINE }} />
                 <div data-division={div.id} className={`rounded-2xl p-3.5 transition-opacity ${dim ? "opacity-35" : ""}`}
-                  style={{ background: "linear-gradient(180deg, rgba(45,212,191,0.13), rgba(13,32,38,0.55))", border: `1px solid ${divLit ? "rgba(45,212,191,0.75)" : "rgba(45,212,191,0.32)"}`, borderTop: `3px solid ${TONE.Division}` }}>
+                  style={{ background: "linear-gradient(180deg, rgba(31,158,145,0.13), rgba(255,255,255,0.7))", border: `1px solid ${divLit ? "rgba(31,158,145,0.75)" : "rgba(31,158,145,0.32)"}`, borderTop: `3px solid ${TONE.Division}` }}>
                   <Level color={TONE.Division}>Division</Level>
-                  <div className="text-[15px] font-semibold text-white leading-snug min-h-[2.6em]">{div.name}</div>
+                  <div className="text-[15px] font-semibold text-slate-50 leading-snug min-h-[2.6em]">{div.name}</div>
                   <div className="flex items-center gap-2 mt-2">
                     <Avatar name={div.head} color={TONE.Division} size={28} />
                     <div className="min-w-0">
@@ -240,8 +240,8 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5 mt-3">
-                    <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-white/5 text-slate-300 whitespace-nowrap">{plural(deps.length, "department")}</span>
-                    <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-white/5 text-slate-300 whitespace-nowrap">{plural(t.people, "person", "people")}</span>
+                    <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-inset text-slate-300 whitespace-nowrap">{plural(deps.length, "department")}</span>
+                    <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-inset text-slate-300 whitespace-nowrap">{plural(t.people, "person", "people")}</span>
                     <Workload open={t.open} overdue={t.overdue} />
                   </div>
                 </div>
@@ -255,7 +255,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
         </div>
 
         {/* ── Guidance ── */}
-        <div className="mt-3 rounded-xl px-4 py-3 flex items-start gap-3 text-sm" style={{ background: "rgba(45,212,191,0.06)", border: "1px solid rgba(45,212,191,0.18)" }}>
+        <div className="mt-3 rounded-xl px-4 py-3 flex items-start gap-3 text-sm" style={{ background: "rgba(31,158,145,0.06)", border: "1px solid rgba(31,158,145,0.18)" }}>
           <Info size={16} className="text-teal-300 flex-shrink-0 mt-0.5" />
           <p className="text-slate-300">
             <span className="font-semibold text-slate-100">Why governance leads.</span> Every risk, control, impact analysis, plan, asset, incident and action traces to a person on this chart. Permissions, approval routes and escalations all follow where someone sits here.
@@ -265,8 +265,8 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
 
       {sel && (
         <div className="fixed inset-0 z-50 flex justify-end" onClick={() => setSel(null)}>
-          <div className="absolute inset-0 bg-black/40" />
-          <div className="relative w-full max-w-md bg-[#0b1d22] border-l border-white/5 h-full overflow-y-auto shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="absolute inset-0 bg-[rgba(27,34,54,0.34)] backdrop-blur-[3px]" />
+          <div className="relative w-full max-w-md bg-white border-l border-line h-full overflow-y-auto shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <Avatar name={sel.name} size={48} />
@@ -275,7 +275,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
               <button onClick={() => setSel(null)} aria-label="Close" className="text-slate-400 hover:text-slate-200"><X size={18} /></button>
             </div>
             <div className="flex gap-2 mt-4">
-              <button onClick={() => setNotify(sel)} className="flex-1 bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl py-2 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"><Send size={13} /> Notify / Remind</button>
+              <button onClick={() => setNotify(sel)} className="flex-1 btn-primary text-white rounded-xl py-2 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"><Send size={13} /> Notify / Remind</button>
               <button onClick={() => navigate({ module: "Dashboard" })} className="flex-1 border border-slate-700 hover:border-teal-400 rounded-xl py-2 text-sm font-medium text-slate-200 transition-colors">Their dashboard</button>
             </div>
             <div className="mt-5 text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Ongoing & pending tasks</div>

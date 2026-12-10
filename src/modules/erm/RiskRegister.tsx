@@ -16,12 +16,12 @@ import { ratingTone } from "./ControlsPanel";
 import { AttentionPill, Box, Fact, LevelPill, ghostBtn } from "./parts";
 import { Progress, STATUS_TONE } from "./TreatmentPanel";
 
-const GROUP_COLOR: Record<ColumnGroup, string> = { "Risk register": "#2dd4bf", "Current controls": "#38bdf8", "Risk treatment": "#fb923c" };
+const GROUP_COLOR: Record<ColumnGroup, string> = { "Risk register": "#1f9e91", "Current controls": "#2f96cf", "Risk treatment": "#e2772d" };
 const LEVEL_ATTENTION: Record<RiskLevel, ResidualClass> = { Extreme: "Active Management", Significant: "Continuous Review", Moderate: "Periodic Monitoring", Low: "No Major Concern" };
 
 export const CategoryTag = ({ category }: { category: string }) => {
   const g = categoryGroup(category);
-  const c = CATEGORY_GROUP_COLOR[g] ?? "#94a3b8";
+  const c = CATEGORY_GROUP_COLOR[g] ?? "#56607a";
   return (
     <span className="inline-flex items-start gap-1.5 text-xs text-slate-200 max-w-[11rem]">
       <span className="w-2 h-2 rounded-full flex-shrink-0 mt-1" style={{ background: c }} />
@@ -83,7 +83,7 @@ const Record = ({ r, linkCtx, openRisk, goStep }: { r: RegisterRow } & Pick<Prop
           {r.controls.length === 0 && <div className="text-sm text-slate-400 mb-3">No controls recorded.</div>}
           <div className="space-y-1.5 mb-3">
             {r.controls.map((c) => (
-              <div key={c.ref} className="rounded-lg bg-black/20 px-3 py-2">
+              <div key={c.ref} className="rounded-lg bg-inset px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-sm text-slate-100"><span className="font-mono text-[11px] text-slate-500 mr-1.5">{c.ref}</span>{c.name}</div>
                   <span className={`text-xs font-semibold whitespace-nowrap ${ratingTone(c.rating)}`}>{controlAdequacyLabel(c.rating)}</span>
@@ -107,7 +107,7 @@ const Record = ({ r, linkCtx, openRisk, goStep }: { r: RegisterRow } & Pick<Prop
           {r.treatments.length === 0 && <div className="text-sm text-slate-400 mb-3">{r.needsMitigation ? "Mitigation is needed but nothing is planned yet." : "No additional controls planned."}</div>}
           <div className="space-y-1.5 mb-3">
             {r.treatments.map((t) => (
-              <div key={t.ref} className="rounded-lg bg-black/20 px-3 py-2">
+              <div key={t.ref} className="rounded-lg bg-inset px-3 py-2">
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-sm text-slate-100"><span className="font-mono text-[11px] text-slate-500 mr-1.5">{t.ref}</span>{t.name}</div>
                   <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium whitespace-nowrap ${STATUS_TONE[t.status]}`}>{t.status}</span>
@@ -179,7 +179,7 @@ export const RiskRegister = ({ rows, deptScope, filter, setFilter, linkCtx, isms
           <div className="text-xs text-slate-400">Every risk in one place. Filter and sort, then open a row for its full record.</div>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <div className="inline-flex rounded-xl bg-black/25 p-1" role="group" aria-label="Register view">
+          <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Register view">
             {([["summary", "Summary"], ["all", "All fields"]] as const).map(([v, l]) => (
               <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`text-xs rounded-lg px-3 py-1.5 font-medium transition-colors ${view === v ? "bg-teal-500/20 text-teal-200" : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
             ))}
@@ -232,8 +232,8 @@ export const RiskRegister = ({ rows, deptScope, filter, setFilter, linkCtx, isms
         </select>
         <InfoTip k="tier" />
         {filter.priority && <button onClick={() => set({ priority: false })} className="text-xs rounded-full px-2.5 py-1 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25 inline-flex items-center gap-1">Priority risks only <X size={11} /></button>}
-        {filter.inherent && <button onClick={() => set({ inherent: "" })} className="text-xs rounded-full px-2.5 py-1 bg-white/5 text-slate-300 hover:bg-white/10 inline-flex items-center gap-1">Inherent: {filter.inherent} <X size={11} /></button>}
-        {(filter.L || filter.I) && <button onClick={() => set({ L: undefined, I: undefined })} className="text-xs rounded-full px-2.5 py-1 bg-white/5 text-slate-300 hover:bg-white/10 inline-flex items-center gap-1">Heat map cell: impact {filter.I} · likelihood {filter.L} <X size={11} /></button>}
+        {filter.inherent && <button onClick={() => set({ inherent: "" })} className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300 hover:bg-inset-2 inline-flex items-center gap-1">Inherent: {filter.inherent} <X size={11} /></button>}
+        {(filter.L || filter.I) && <button onClick={() => set({ L: undefined, I: undefined })} className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300 hover:bg-inset-2 inline-flex items-center gap-1">Heat map cell: impact {filter.I} · likelihood {filter.L} <X size={11} /></button>}
         {active.length > 0 && <button onClick={() => setFilter({})} className="text-xs text-teal-300 hover:underline">Clear filters</button>}
         <div className="ml-auto text-xs text-slate-400">
           <b className="text-slate-200">{shown.length}</b> of {rows.length} risks{deptScope && <span className="ml-2 bg-teal-900 text-teal-300 rounded-full px-2 py-0.5">{deptScope} + shared</span>}
@@ -286,7 +286,7 @@ export const RiskRegister = ({ rows, deptScope, filter, setFilter, linkCtx, isms
                       <td className="px-2.5 py-2.5"><span className={`text-xs font-medium ${r.status === "Active" ? "text-amber-200" : "text-slate-400"}`}>{r.status}</span></td>
                     </tr>
                     {isOpen && (
-                      <tr className="bg-black/25">
+                      <tr className="bg-inset">
                         <td colSpan={COLS.length + 1} className="p-0"><div className="sticky left-0 w-[100cqw] px-4 py-4"><Record r={r} linkCtx={linkCtx} openRisk={openRisk} goStep={goStep} /></div></td>
                       </tr>
                     )}
@@ -308,16 +308,16 @@ export const RiskRegister = ({ rows, deptScope, filter, setFilter, linkCtx, isms
               <thead className="sticky top-0 z-10">
                 <tr>
                   {(Object.keys(GROUP_COLOR) as ColumnGroup[]).map((g) => (
-                    <th key={g} colSpan={REGISTER_COLUMNS.filter((c) => c.group === g).length} className="px-3 py-1.5 text-left font-semibold uppercase tracking-wide text-slate-900" style={{ background: GROUP_COLOR[g] }}>{g}</th>
+                    <th key={g} colSpan={REGISTER_COLUMNS.filter((c) => c.group === g).length} className="px-3 py-1.5 text-left font-semibold uppercase tracking-wide text-ink" style={{ background: GROUP_COLOR[g] }}>{g}</th>
                   ))}
                 </tr>
                 <tr>
-                  {REGISTER_COLUMNS.map((c) => <th key={c.key} className="px-3 py-2 text-left font-medium text-slate-300 whitespace-nowrap bg-[#12292f] border-b border-slate-700" style={{ boxShadow: `inset 0 2px 0 ${GROUP_COLOR[c.group]}` }}>{c.label}</th>)}
+                  {REGISTER_COLUMNS.map((c) => <th key={c.key} className="px-3 py-2 text-left font-medium text-slate-300 whitespace-nowrap bg-white border-b border-slate-700" style={{ boxShadow: `inset 0 2px 0 ${GROUP_COLOR[c.group]}` }}>{c.label}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {registerLines(shown).map((l, i) => (
-                  <tr key={i} className="hover:bg-white/[0.03]">
+                  <tr key={i} className="hover:bg-inset">
                     {REGISTER_COLUMNS.map((c) => {
                       const v = l[c.key];
                       const long = c.key === "statement" || c.key.endsWith("Description") || c.key === "remarks";

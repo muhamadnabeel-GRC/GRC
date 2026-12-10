@@ -25,7 +25,7 @@ const ScaleButtons = ({ scale, value, onPick }: { scale: readonly { v: number; l
   <div className="space-y-1.5">
     {[...scale].reverse().map((s) => (
       <button key={s.v} type="button" onClick={() => onPick(s.v)} aria-pressed={value === s.v} className={`w-full text-left rounded-xl border px-3 py-2 transition-colors flex items-start gap-3 ${value === s.v ? "border-teal-400/70 bg-teal-500/10" : "border-slate-700 hover:border-slate-500"}`}>
-        <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 ${value === s.v ? "bg-teal-500 text-slate-900" : "bg-slate-700 text-slate-300"}`}>{s.v}</span>
+        <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 ${value === s.v ? "bg-teal-500 text-ink" : "bg-inset-2 text-slate-300"}`}>{s.v}</span>
         <span className="min-w-0">
           <span className={`text-sm font-medium ${value === s.v ? "text-teal-100" : "text-slate-200"}`}>{s.label}</span>
           {s.text && <span className="block text-xs text-slate-400 mt-0.5">{s.text}</span>}
@@ -67,10 +67,10 @@ const Assessment = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) =>
       </Card>
 
       <div className="grid xl:grid-cols-2 gap-3">
-        <Box title="Inherent impact" hint="If this happened with no controls at all, how bad would it be?" color="#fb923c">
+        <Box title="Inherent impact" hint="If this happened with no controls at all, how bad would it be?" color="#ad4a12">
           <ScaleButtons scale={IMPACT_SCALE.map((s) => ({ ...s, text: IMPACT_HELP[s.v] }))} value={I} onPick={setI} />
         </Box>
-        <Box title="Inherent likelihood" hint="With no controls at all, how likely is it to happen?" color="#38bdf8">
+        <Box title="Inherent likelihood" hint="With no controls at all, how likely is it to happen?" color="#136491">
           <ScaleButtons scale={LIKELIHOOD_SCALE} value={L} onPick={setL} />
           <div className="mt-3 rounded-xl bg-sky-500/[0.07] border border-sky-400/20 p-3">
             <div className="text-xs font-semibold text-sky-200 flex items-center gap-1.5"><Lightbulb size={12} /> Three things to weigh</div>
@@ -83,16 +83,16 @@ const Assessment = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) =>
         </Box>
       </div>
 
-      <Box title="Result" hint="Read from the matrix: impact counts for more than likelihood." color="#2dd4bf">
+      <Box title="Result" hint="Read from the matrix: impact counts for more than likelihood." color="#12766e">
         <div className="grid md:grid-cols-2 gap-5 items-center">
           <div className="max-w-sm">
             <MatrixGrid active={{ L, I }} onCell={(l, i) => { setL(l); setI(i); }} cell={(l, i) => (l === L && i === I ? "●" : null)} />
           </div>
           <div>
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-black/20 p-3"><div className="text-[11px] text-slate-400">Impact</div><div className="text-xl font-semibold text-slate-100">{I}</div></div>
-              <div className="rounded-xl bg-black/20 p-3"><div className="text-[11px] text-slate-400">Likelihood</div><div className="text-xl font-semibold text-slate-100">{L}</div></div>
-              <div className="rounded-xl bg-black/20 p-3"><div className="text-[11px] text-slate-400">Risk score</div><div className="text-xl font-semibold text-slate-100">{inherentScore(L, I)}</div></div>
+              <div className="rounded-xl bg-inset p-3"><div className="text-[11px] text-slate-400">Impact</div><div className="text-xl font-semibold text-slate-100">{I}</div></div>
+              <div className="rounded-xl bg-inset p-3"><div className="text-[11px] text-slate-400">Likelihood</div><div className="text-xl font-semibold text-slate-100">{L}</div></div>
+              <div className="rounded-xl bg-inset p-3"><div className="text-[11px] text-slate-400">Risk score</div><div className="text-xl font-semibold text-slate-100">{inherentScore(L, I)}</div></div>
             </div>
             <div className="mt-3 rounded-xl p-3 text-center" style={{ background: RATE_COLORS[rating].bg }}>
               <div className="text-[11px]" style={{ color: RATE_COLORS[rating].text }}>Risk rating (inherent)</div>

@@ -4,14 +4,19 @@ interface TabBarProps<T extends string> {
   onChange: (tab: T) => void;
 }
 
-/** Dark glass pill tabs with a teal-glass active state. */
+/**
+ * Segmented control. The track is a tinted well and the selected tab is a solid
+ * navy pill, so tabs never look like the white form cards underneath them.
+ */
 export const TabBar = <T extends string>({ tabs, active, onChange }: TabBarProps<T>) => (
-  <div data-tabbar className="flex gap-1 flex-wrap mb-5 rounded-xl p-1 w-fit max-w-full bg-[rgba(10,30,34,0.6)] border border-[rgba(125,211,212,0.12)] shadow-[inset_0_1px_0_rgba(180,235,235,0.06)]">
+  <div data-tabbar role="tablist" className="flex gap-1 flex-wrap mb-6 rounded-2xl p-1 w-fit max-w-full bg-inset-2 border border-line shadow-[inset_0_1px_2px_rgba(40,52,90,0.08)]">
     {tabs.map((t) => (
       <button
         key={t}
+        role="tab"
+        aria-selected={active === t}
         onClick={() => onChange(t)}
-        className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${active === t ? "bg-tab-active text-teal-300" : "text-slate-400 hover:text-slate-200"}`}
+        className={`px-3.5 py-1.5 rounded-xl text-sm font-medium ${active === t ? "btn-primary" : "text-slate-400 hover:text-slate-100 hover:bg-white/70"}`}
       >
         {t}
       </button>

@@ -18,7 +18,7 @@ export const Compliance = () => {
           <Card key={s.id} className={`p-4 ${std === s.id ? "border-teal-600 ring-1 ring-teal-600" : ""}`} onClick={() => setStd(s.id)}>
             <div className="flex justify-between items-start"><div className="font-semibold text-slate-100">{s.name}</div><span className="text-lg font-semibold" style={{ color: s.score >= 75 ? "#1a7a52" : "#a16207" }}>{s.score}%</span></div>
             <div className="text-xs text-slate-400">{s.scope}</div>
-            <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden mt-2"><div className="h-full rounded-full" style={{ width: s.score + "%", background: "#2dd4bf" }} /></div>
+            <div className="h-1.5 bg-inset-2 rounded-full overflow-hidden mt-2"><div className="h-full rounded-full" style={{ width: s.score + "%", background: "#1f9e91" }} /></div>
           </Card>
         ))}
       </div>
@@ -33,7 +33,7 @@ export const Compliance = () => {
                 <td className="px-4 py-3 text-xs text-teal-300">{c.linked}</td>
                 <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{c.role}</td>
                 <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 font-medium ${stColor(c.status)}`}>{c.status}</span></td>
-                <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 ${c.evidence === "Current" ? "bg-emerald-900 text-emerald-300" : c.evidence === "Missing" ? "bg-rose-900 text-rose-300" : "bg-slate-700 text-slate-500"}`}>{c.evidence}</span></td>
+                <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 ${c.evidence === "Current" ? "bg-emerald-900 text-emerald-300" : c.evidence === "Missing" ? "bg-rose-900 text-rose-300" : "bg-inset-2 text-slate-500"}`}>{c.evidence}</span></td>
                 <td className="px-4 py-3 text-xs text-slate-500">{c.next}</td>
               </tr>
             ))}

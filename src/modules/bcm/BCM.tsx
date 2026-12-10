@@ -1,7 +1,8 @@
 // @ts-nocheck
+import { BackLink } from "@/components/ui/Stepper";
 import { SCORE_CHIP, impactLevel } from "@/styles/theme";
 import React, { useState } from "react";
-import { Activity, CheckCircle2, ChevronRight, CircleDot, Users, Wrench } from "lucide-react";
+import { Activity, CheckCircle2, CircleDot, Users, Wrench } from "lucide-react";
 import { OrangeLanding } from "@/components/pdca/OrangeLanding";
 import { BCM_WEDGES } from "@/components/pdca/wedges";
 import { Card } from "@/components/ui/Card";
@@ -25,22 +26,22 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
   const [openBia, setOpenBia] = useState(null);
 
   const bcmPhases = [
-    { phase: "Plan", label: "Business Impact Analysis", d: "Analyse each process: impact over time, MTPD, RTO, RPO, dependencies.", color: "#2dd4bf", tab: "Business Impact Analysis", badge: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length} approved`, badgeColor: "#2dd4bf" },
-    { phase: "Plan", label: "Critical Processes", d: "Prioritise by RTO/MTPD into Platinum / Gold / Silver / Bronze tiers.", color: "#3b82c4", tab: "Critical Processes", badge: `${biaRows.filter(b => b.critical).length} critical`, badgeColor: "#f87171" },
-    { phase: "Do", label: "Continuity Plans", d: "Recovery strategies & step-by-step BCPs for people, premise, tech, vendors.", color: "#fbbf24", tab: "Business Continuity Plans", badge: `${bcps.filter(b => b.status === "Approved").length}/${bcps.length} approved`, badgeColor: "#fbbf24" },
-    { phase: "Check / Act", label: "Testing & Exercises", d: "Exercise the plans; gaps become corrective actions and register risks.", color: "#fb923c", tab: "Testing & Exercises", badge: "1 test overdue", badgeColor: "#f87171" },
+    { phase: "Plan", label: "Business Impact Analysis", d: "Analyse each process: impact over time, MTPD, RTO, RPO, dependencies.", color: "#12766e", tab: "Business Impact Analysis", badge: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length} approved`, badgeColor: "#1f9e91" },
+    { phase: "Plan", label: "Critical Processes", d: "Prioritise by RTO/MTPD into Platinum / Gold / Silver / Bronze tiers.", color: "#2a5f9e", tab: "Critical Processes", badge: `${biaRows.filter(b => b.critical).length} critical`, badgeColor: "#de5555" },
+    { phase: "Do", label: "Continuity Plans", d: "Recovery strategies & step-by-step BCPs for people, premise, tech, vendors.", color: "#8f5a0a", tab: "Business Continuity Plans", badge: `${bcps.filter(b => b.status === "Approved").length}/${bcps.length} approved`, badgeColor: "#dea020" },
+    { phase: "Check / Act", label: "Testing & Exercises", d: "Exercise the plans; gaps become corrective actions and register risks.", color: "#ad4a12", tab: "Testing & Exercises", badge: "1 test overdue", badgeColor: "#de5555" },
   ];
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Activity} title={deptScope ? `Business Continuity — ${deptScope}` : "Business Continuity Management"}
       sub="Business continuity as a continual cycle (ISO 22301 · NCEMA 7000). Follow the numbered steps, or jump straight to the one you need."
       wedges={BCM_WEDGES()} onPick={setTab} navigate={navigate}
-      stats={[{ label: "BCM readiness", value: "71%", tone: "#2dd4bf" }, { label: "BIA approved", value: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length}` }, { label: "Critical processes", value: biaRows.filter(b => b.critical).length }, { label: "RTO/RPO gaps", value: 2, sub: "linked to ERM", tone: "#fb923c" }]} />;
+      stats={[{ label: "BCM readiness", value: "71%", tone: "#12766e" }, { label: "BIA approved", value: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length}` }, { label: "Critical processes", value: biaRows.filter(b => b.critical).length }, { label: "RTO/RPO gaps", value: 2, sub: "linked to ERM", tone: "#ad4a12" }]} />;
   }
 
   return (
     <div>
-      <button onClick={() => setTab("Journey")} className="text-sm text-teal-300 font-medium flex items-center gap-1 mb-3 hover:underline"><ChevronRight size={14} className="rotate-180" /> BCM journey</button>
+      <div className="mb-4"><BackLink label="BCM journey" onClick={() => setTab("Journey")} /></div>
       <TabBar tabs={tabs.filter(t => t !== "Journey")} active={tab} onChange={setTab} />
 
       {tab === "Business Impact Analysis" && <BIAModule deptScope={deptScope} navigate={navigate} openRisk={openRisk} risks={risks} addRisk={addRisk} />}
@@ -84,7 +85,7 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
                   <div className="font-semibold text-slate-100">{b.process}</div>
                   <div className="text-xs text-slate-500 mt-0.5">Authority to invoke: {b.invoker}</div>
                 </div>
-                <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${b.status === "Approved" ? "bg-emerald-900 text-emerald-300" : "bg-slate-700 text-slate-500"}`}>{b.status}</span>
+                <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${b.status === "Approved" ? "bg-emerald-900 text-emerald-300" : "bg-inset-2 text-slate-500"}`}>{b.status}</span>
               </div>
               {/* approval workflow ribbon — mirrors the BIA lifecycle */}
               {(() => {
@@ -94,7 +95,7 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
                   <div className="flex items-center gap-1 mt-3">
                     {stages.map((st, i) => (
                       <React.Fragment key={st}>
-                        <div className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${i < done ? "bg-teal-900 text-teal-300" : i === done ? "bg-amber-900 text-amber-300" : "bg-slate-700 text-slate-400"}`}>
+                        <div className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${i < done ? "bg-teal-900 text-teal-300" : i === done ? "bg-amber-900 text-amber-300" : "bg-inset-2 text-slate-400"}`}>
                           {i < done ? <CheckCircle2 size={12} /> : <CircleDot size={12} />} {st}
                         </div>
                         {i < stages.length - 1 && <div className={`h-px flex-1 ${i < done ? "bg-teal-200" : "bg-slate-600"}`} />}
@@ -103,12 +104,12 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
                   </div>
                 );
               })()}
-              <div className="flex flex-wrap gap-1.5 mt-3">{b.team.map(t => <span key={t} className="text-xs bg-slate-700 text-slate-300 rounded-full px-2 py-0.5 flex items-center gap-1"><Users size={11} /> {t}</span>)}</div>
+              <div className="flex flex-wrap gap-1.5 mt-3">{b.team.map(t => <span key={t} className="text-xs bg-inset-2 text-slate-300 rounded-full px-2 py-0.5 flex items-center gap-1"><Users size={11} /> {t}</span>)}</div>
               <div className="grid md:grid-cols-3 gap-2 mt-4">
                 {b.scenarios.map(s => {
                   const [head, ...rest] = s.split(" — ");
                   return (
-                    <div key={s} className="rounded-xl bg-slate-700 p-3">
+                    <div key={s} className="rounded-xl bg-inset-2 p-3">
                       <div className="text-xs font-semibold text-slate-200">{head}</div>
                       <p className="text-xs text-slate-500 mt-1">{rest.join(" — ")}</p>
                     </div>

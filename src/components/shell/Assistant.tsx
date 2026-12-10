@@ -46,7 +46,7 @@ Reply in under 150 words, plain language, no markdown headers. If they want to d
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         {msgs.map((m, i) => (
           <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
-            <div className={`rounded-2xl px-3 py-2 text-sm max-w-xs whitespace-pre-wrap ${m.role === "user" ? "bg-teal-700 text-white" : "bg-slate-700 text-slate-100"}`}>
+            <div className={`rounded-2xl px-3 py-2 text-sm max-w-xs whitespace-pre-wrap ${m.role === "user" ? "bg-teal-700 text-white" : "bg-inset-2 text-slate-100"}`}>
               {m.text}
               {m.action && (
                 <button onClick={() => { navigate(m.action); setOpen(false); }} className="mt-2 flex items-center gap-1 text-xs font-semibold text-teal-300 bg-slate-800 rounded-lg px-2 py-1 hover:bg-teal-900 transition-colors w-full">
@@ -72,7 +72,7 @@ Reply in under 150 words, plain language, no markdown headers. If they want to d
         <input value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === "Enter" && ask()}
           placeholder='Try "I want to report a new risk"…'
           className="flex-1 text-sm rounded-xl border border-slate-700 px-3 py-2 focus:outline-none focus:border-teal-400" />
-        <button onClick={ask} disabled={busy} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-50 text-white rounded-xl px-3 transition-colors"><Send size={15} /></button>
+        <button onClick={ask} disabled={busy} className="btn-primary disabled:opacity-50 text-white rounded-xl px-3 transition-colors"><Send size={15} /></button>
       </div>
     </div>
   );

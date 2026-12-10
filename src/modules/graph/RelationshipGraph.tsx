@@ -21,14 +21,14 @@ interface RelationshipGraphProps {
 type Kind = "control" | "kri" | "action" | "incident" | "asset" | "process" | "plan" | "gap";
 
 const KIND: Record<Kind, { color: string; name: string }> = {
-  control: { color: "#34d399", name: "Control" },
-  kri: { color: "#fbbf24", name: "Indicator (KRI)" },
-  action: { color: "#fb923c", name: "Action" },
-  incident: { color: "#f472b6", name: "Incident" },
-  asset: { color: "#a78bfa", name: "Information asset" },
-  process: { color: "#22d3ee", name: "Critical process" },
-  plan: { color: "#60a5fa", name: "Continuity plan" },
-  gap: { color: "#f87171", name: "Gap" },
+  control: { color: "#148864", name: "Control" },
+  kri: { color: "#b7791f", name: "Indicator (KRI)" },
+  action: { color: "#d45f22", name: "Action" },
+  incident: { color: "#c2407f", name: "Incident" },
+  asset: { color: "#6a3fc9", name: "Information asset" },
+  process: { color: "#136f86", name: "Critical process" },
+  plan: { color: "#2c56b8", name: "Continuity plan" },
+  gap: { color: "#b42b2b", name: "Gap" },
 };
 
 interface GNode {
@@ -257,9 +257,9 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
       <SectionTitle icon={Network} title="Relationship Graph" sub="Pick a risk to see what keeps it in check and how far it would reach if it happened. Hover any item to trace its path; click to open it." />
       <div>
         <Card className="p-4">
-          <div className="flex flex-wrap items-center gap-2 mb-3 pb-3 border-b border-white/5">
+          <div className="flex flex-wrap items-center gap-2 mb-3 pb-3 border-b border-line">
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Risk</span>
-            <label className="flex items-center gap-2 rounded-xl glass-field px-2.5 py-1.5 w-44">
+            <label className="flex items-center gap-2 rounded-xl glass-field field-shell px-2.5 py-1.5 w-44">
               <Search size={13} className="text-slate-500" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" className="bg-transparent text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none w-full" />
             </label>
@@ -306,12 +306,12 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
             <svg viewBox={`0 0 ${W} ${H}`} className="w-full select-none" style={{ minWidth: 980 }} onMouseLeave={() => setHover(null)} role="img" aria-label={`Relationship graph for ${risk.id}`}>
               <defs>
                 <radialGradient id="rgOrb" cx="42%" cy="36%" r="72%">
-                  <stop offset="0%" stopColor={accent} stopOpacity="0.55" />
-                  <stop offset="60%" stopColor={accent} stopOpacity="0.2" />
-                  <stop offset="100%" stopColor="#08161b" stopOpacity="0.95" />
+                  <stop offset="0%" stopColor={accent} stopOpacity="0.72" />
+                  <stop offset="60%" stopColor={accent} stopOpacity="0.9" />
+                  <stop offset="100%" stopColor={accent} stopOpacity="1" />
                 </radialGradient>
                 <radialGradient id="rgHalo" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor={accent} stopOpacity="0.22" />
+                  <stop offset="0%" stopColor={accent} stopOpacity="0.16" />
                   <stop offset="100%" stopColor={accent} stopOpacity="0" />
                 </radialGradient>
                 <filter id="rgGlow" x="-80%" y="-80%" width="260%" height="260%">
@@ -326,10 +326,10 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
               {/* blast-radius rings */}
               <circle cx={CX} cy={CY} r={190} fill="url(#rgHalo)" />
               {[RING.asset - 14, RING.process - 14, RING.plan - 14].map((r) => (
-                <circle key={r} cx={CX} cy={CY} r={r} fill="none" stroke="rgba(148,163,184,0.10)" strokeWidth="1" strokeDasharray="2 7" />
+                <circle key={r} cx={CX} cy={CY} r={r} fill="none" stroke="rgba(40,52,90,0.06)" strokeWidth="1" strokeDasharray="2 7" />
               ))}
               {headings.map(([t, x, left]) => (
-                <text key={t} x={x} y={20} textAnchor={left ? "end" : "start"} fontSize="11.5" fontWeight="700" fill="#7c8ba1" style={{ fontFamily: FONT, letterSpacing: "1.4px" }}>
+                <text key={t} x={x} y={20} textAnchor={left ? "end" : "start"} fontSize="11.5" fontWeight="700" fill="#7c869c" style={{ fontFamily: FONT, letterSpacing: "1.4px" }}>
                   {t}
                 </text>
               ))}
@@ -338,7 +338,7 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
               {edges.map((e, i) => {
                 const on = isLit(e.from) && isLit(e.to);
                 return (
-                  <g key={e.id} opacity={on ? 1 : 0.08} style={{ transition: "opacity .25s" }}>
+                  <g key={e.id} opacity={on ? 1 : 0.2} style={{ transition: "opacity .25s" }}>
                     <path d={e.d} fill="none" stroke={e.color} strokeWidth="1.3" opacity="0.28" strokeDasharray={e.dashed ? "5 5" : undefined} />
                     <path d={e.d} fill="none" stroke={e.color} strokeWidth={lit && on ? 2.6 : 2} strokeLinecap="round" strokeDasharray="1 15" className="rg-flow" style={{ animationDuration: `${lit && on ? 0.7 : 1.5}s` }} />
                     <circle r="3" fill={e.color} filter="url(#rgGlow)" className="rg-spark">
@@ -353,10 +353,10 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
                 <circle cx={CX} cy={CY} r={ORB} fill="none" stroke={accent} strokeWidth="1.5" className="rg-pulse" style={{ transformOrigin: `${CX}px ${CY}px` }} />
                 <circle cx={CX} cy={CY} r={ORB + 12} fill="none" stroke={accent} strokeOpacity="0.5" strokeWidth="1.2" strokeDasharray="3 9" className="rg-spin" style={{ transformOrigin: `${CX}px ${CY}px` }} />
                 <circle cx={CX} cy={CY} r={ORB} fill="url(#rgOrb)" stroke={accent} strokeWidth="2" filter="url(#rgGlow)" />
-                <text x={CX} y={CY - 8} textAnchor="middle" fontSize="17" fontWeight="800" fill="#f8fafc" style={{ fontFamily: FONT }}>
+                <text x={CX} y={CY - 8} textAnchor="middle" fontSize="17" fontWeight="800" fill="#ffffff" style={{ fontFamily: FONT }}>
                   {risk.id}
                 </text>
-                <text x={CX} y={CY + 12} textAnchor="middle" fontSize="10.5" fontWeight="700" fill={accent} style={{ fontFamily: FONT }}>
+                <text x={CX} y={CY + 12} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#ffffff" fillOpacity="0.9" style={{ fontFamily: FONT }}>
                   {res}
                 </text>
               </g>
@@ -379,18 +379,18 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
                     onFocus={() => setHover(n.id)}
                     onBlur={() => setHover(null)}
                     className="rg-node"
-                    opacity={on ? (n.faded && !lit ? 0.6 : 1) : 0.14}
+                    opacity={on ? (n.faded && !lit ? 0.7 : 1) : 0.32}
                     style={{ cursor: "pointer", transition: "opacity .25s", outline: "none" }}
                   >
-                    <rect x={x} y={y} width={n.w} height={NODE_H} rx={11} fill="#0c2329" stroke={c} strokeWidth={hover === n.id ? 2 : 1.1} strokeOpacity={hover === n.id ? 1 : 0.6} strokeDasharray={n.kind === "gap" ? "5 4" : undefined} filter={hover === n.id ? "url(#rgGlow)" : undefined} />
+                    <rect x={x} y={y} width={n.w} height={NODE_H} rx={11} fill="#ffffff" stroke={c} strokeWidth={hover === n.id ? 2 : 1.1} strokeOpacity={hover === n.id ? 1 : 0.6} strokeDasharray={n.kind === "gap" ? "5 4" : undefined} filter={hover === n.id ? "url(#rgGlow)" : undefined} />
                     <rect x={x} y={y + 9} width={3.5} height={NODE_H - 18} rx={1.75} fill={c} />
-                    <text x={x + 13} y={y + 16} fontSize="12" fontWeight="600" fill={n.kind === "gap" ? "#fca5a5" : "#e2e8f0"} style={{ fontFamily: FONT }}>
+                    <text x={x + 13} y={y + 16} fontSize="12" fontWeight="600" fill={n.kind === "gap" ? "#b42b2b" : "#2a3350"} style={{ fontFamily: FONT }}>
                       {n.label}
                     </text>
-                    <text x={x + 13} y={y + 30} fontSize="9.8" fill="#94a3b8" style={{ fontFamily: FONT }}>
+                    <text x={x + 13} y={y + 30} fontSize="9.8" fill="#68728a" style={{ fontFamily: FONT }}>
                       {n.sub}
                     </text>
-                    {n.warn && <circle cx={x + n.w - 9} cy={y + 9} r="3.5" fill="#f87171" className="rg-blink" />}
+                    {n.warn && <circle cx={x + n.w - 9} cy={y + 9} r="3.5" fill="#de5555" className="rg-blink" />}
                   </g>
                 );
               })}
@@ -400,7 +400,7 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
                 .rg-pulse { animation: rgPulse 2.8s ease-out infinite; }
                 .rg-spin { animation: rgSpin 22s linear infinite; }
                 .rg-blink { animation: rgBlink 1.6s ease-in-out infinite; }
-                .rg-node:hover rect:first-child, .rg-node:focus-visible rect:first-child { fill: #123138; }
+                .rg-node:hover rect:first-child, .rg-node:focus-visible rect:first-child { fill: #f4f6fb; }
                 @keyframes rgFlow { to { stroke-dashoffset: -32; } }
                 @keyframes rgPulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.55); opacity: 0; } }
                 @keyframes rgSpin { to { transform: rotate(360deg); } }

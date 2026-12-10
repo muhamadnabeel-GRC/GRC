@@ -43,7 +43,7 @@ export const Reports = ({ risks, navigate }) => {
           <button onClick={() => setView("catalog")} className="text-sm text-teal-300 font-medium flex items-center gap-1 hover:underline"><ChevronRight size={14} className="rotate-180" /> All reports</button>
           <div className="flex gap-2">
             <button onClick={genNarrative} disabled={busy} className="text-sm font-semibold text-white bg-violet-600 hover:bg-violet-700 disabled:opacity-50 rounded-xl px-4 py-2 flex items-center gap-1.5 transition-colors">{busy ? <><Clock size={14} className="animate-spin" /> Drafting…</> : <><Sparkles size={14} /> Draft narrative with AI</>}</button>
-            <button onClick={() => window.print()} className="text-sm font-semibold text-white bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md rounded-xl px-4 py-2 flex items-center gap-1.5 transition-colors"><FileText size={14} /> Export / Print PDF</button>
+            <button onClick={() => window.print()} className="text-sm font-semibold text-white btn-primary rounded-xl px-4 py-2 flex items-center gap-1.5 transition-colors"><FileText size={14} /> Export / Print PDF</button>
           </div>
         </div>
 
@@ -69,7 +69,7 @@ export const Reports = ({ risks, navigate }) => {
               <div className="text-xs font-bold uppercase tracking-wider text-teal-300 mb-3">Posture at a glance</div>
               <div className="grid grid-cols-4 gap-3">
                 {[["Risk management", rmScore + "%"], ["Compliance", compAvg + "%"], ["BCM readiness", "71%"], ["InfoSec posture", Math.round((SOA.filter(s => s.impl === "Implemented").length / SOA.length) * 100) + "%"]].map(([l, v]) => (
-                  <div key={l} className="rounded-xl bg-slate-700 p-3 text-center"><div className="text-2xl font-bold text-slate-100">{v}</div><div className="text-xs text-slate-500 mt-0.5">{l}</div></div>
+                  <div key={l} className="rounded-xl bg-inset-2 p-3 text-center"><div className="text-2xl font-bold text-slate-100">{v}</div><div className="text-xs text-slate-500 mt-0.5">{l}</div></div>
                 ))}
               </div>
             </section>
@@ -80,7 +80,7 @@ export const Reports = ({ risks, navigate }) => {
                 <thead><tr className="text-left text-xs text-slate-400 border-b border-slate-700">{["Risk", "Title", "Rating", "Residual"].map(h => <th key={h} className="py-2 font-medium">{h}</th>)}</tr></thead>
                 <tbody>
                   {top.slice(0, 6).map(r => (
-                    <tr key={r.id} className="border-b border-slate-50">
+                    <tr key={r.id} className="border-b border-line">
                       <td className="py-2 font-mono text-xs text-slate-500">{r.id}</td>
                       <td className="py-2 text-slate-200">{r.title}</td>
                       <td className="py-2"><span className="text-xs font-semibold" style={{ color: RATE_COLORS[r.rating].text }}>{r.rating}</span></td>
@@ -95,7 +95,7 @@ export const Reports = ({ risks, navigate }) => {
               <section>
                 <div className="text-xs font-bold uppercase tracking-wider text-teal-300 mb-2">Compliance by standard</div>
                 {STANDARDS.map(s => (
-                  <div key={s.id} className="mb-2"><div className="flex justify-between text-xs mb-1"><span className="text-slate-300">{s.name}</span><span className="font-semibold text-slate-100">{s.score}%</span></div><div className="h-1.5 bg-slate-700 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: s.score + "%", background: s.score >= 75 ? "#34d399" : s.score >= 65 ? "#fbbf24" : "#fb923c" }} /></div></div>
+                  <div key={s.id} className="mb-2"><div className="flex justify-between text-xs mb-1"><span className="text-slate-300">{s.name}</span><span className="font-semibold text-slate-100">{s.score}%</span></div><div className="h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: s.score + "%", background: s.score >= 75 ? "#21a87b" : s.score >= 65 ? "#dea020" : "#e2772d" }} /></div></div>
                 ))}
               </section>
               <section>
@@ -152,7 +152,7 @@ export const Reports = ({ risks, navigate }) => {
             <div className="text-xs text-slate-400 mt-2">{r.a}</div>
             <div className="flex gap-2 mt-3">
               <button onClick={() => toast(`${r.t} exported to Excel (demo)`, "success")} className="text-xs font-medium text-teal-300 bg-teal-900 hover:bg-teal-900 rounded-lg px-2.5 py-1.5 transition-colors">Export Excel</button>
-              <button onClick={() => toast(`${r.t} exported to PDF (demo)`, "success")} className="text-xs font-medium text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-lg px-2.5 py-1.5 transition-colors">Export PDF</button>
+              <button onClick={() => toast(`${r.t} exported to PDF (demo)`, "success")} className="text-xs font-medium text-slate-300 bg-inset-2 hover:bg-slate-600 rounded-lg px-2.5 py-1.5 transition-colors">Export PDF</button>
             </div>
           </Card>
         ))}

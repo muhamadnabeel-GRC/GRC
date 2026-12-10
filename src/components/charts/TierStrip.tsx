@@ -6,8 +6,8 @@ import { RES_COLORS } from "@/styles/theme";
 export const TierStrip = ({ tier1, tier2, openRisk }) => (
   <div className="grid md:grid-cols-2 gap-4">
     {[
-      { label: "Tier 1 · Enterprise risks", desc: "Owned at executive level, overseen by the Risk & Resilience Committee. Shared visibility across affected departments.", list: tier1, accent: "#2dd4bf" },
-      { label: "Tier 2 · Departmental risks", desc: "Managed by department heads and champions. Escalate to Tier 1 on appetite breach or cross-department impact.", list: tier2, accent: "#3b82c4" },
+      { label: "Tier 1 · Enterprise risks", desc: "Owned at executive level, overseen by the Risk & Resilience Committee. Shared visibility across affected departments.", list: tier1, accent: "#1f9e91" },
+      { label: "Tier 2 · Departmental risks", desc: "Managed by department heads and champions. Escalate to Tier 1 on appetite breach or cross-department impact.", list: tier2, accent: "#3b7fc4" },
     ].map(t => (
       <Card key={t.label} className="p-5">
         <div className="flex items-center justify-between mb-1">

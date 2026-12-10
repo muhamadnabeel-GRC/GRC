@@ -51,7 +51,7 @@ export const InfoTip = ({ k, term, text, size = 12, className = "" }: InfoTipPro
         createPortal(
           <div
             role="tooltip"
-            className="fixed z-[100] w-72 rounded-xl border border-teal-400/20 bg-[#0d2228] px-3 py-2.5 text-xs text-slate-300 shadow-2xl pointer-events-none"
+            className="fixed z-[100] w-72 rounded-xl border border-teal-400/20 bg-white px-3 py-2.5 text-xs text-slate-300 shadow-2xl pointer-events-none"
             style={{ left: pos.x, top: pos.y, transform: `translate(-50%, ${pos.below ? "0" : "-100%"})` }}
           >
             {t && <div className="font-semibold text-teal-200 mb-0.5">{t}</div>}

@@ -10,7 +10,7 @@ export const NotifyModal = ({ person, onClose }) => {
   if (!person) return null;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" onClick={onClose}>
-      <div className="absolute inset-0 bg-slate-900 bg-opacity-30" />
+      <div className="absolute inset-0 bg-[rgba(27,34,54,0.34)] backdrop-blur-[3px]" />
       <div className="relative bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()}>
         {!sent ? (
           <>
@@ -21,11 +21,11 @@ export const NotifyModal = ({ person, onClose }) => {
               <button onClick={() => setMode("custom")} className={`flex-1 text-sm rounded-xl border px-3 py-2 ${mode === "custom" ? "border-teal-600 bg-teal-900 text-teal-300 font-medium" : "border-slate-700 text-slate-300"}`}>Custom</button>
             </div>
             {mode === "auto" ? (
-              <div className="text-sm text-slate-300 bg-slate-700 rounded-xl p-3">A standard reminder listing each pending and overdue task with due dates and direct links will be emailed to {person.name.split(" ")[0].toLowerCase()}@org.</div>
+              <div className="text-sm text-slate-300 bg-inset-2 rounded-xl p-3">A standard reminder listing each pending and overdue task with due dates and direct links will be emailed to {person.name.split(" ")[0].toLowerCase()}@org.</div>
             ) : (
               <textarea value={msg} onChange={e => setMsg(e.target.value)} rows={4} placeholder="Add a personal note…" className="w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400" />
             )}
-            <button onClick={() => setSent(true)} className="mt-4 w-full bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors"><Send size={14} /> Send reminder</button>
+            <button onClick={() => setSent(true)} className="mt-4 w-full btn-primary text-white rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors"><Send size={14} /> Send reminder</button>
           </>
         ) : (
           <div className="text-center py-4">

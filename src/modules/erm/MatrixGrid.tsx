@@ -42,7 +42,7 @@ export const MatrixGrid = ({ cell, onCell, active, dimEmpty, labels, size = "sm"
                 onClick={() => onCell?.(L, I)}
                 title={`Impact ${I} ${IMPACT_SCALE[I - 1].label} · Likelihood ${L} ${LIKELIHOOD_SCALE[L - 1].label} → ${rating}`}
                 aria-label={`Impact ${I}, likelihood ${L}: ${rating}`}
-                className={`rounded-lg flex items-center justify-center font-bold transition-transform ${size === "lg" ? "h-14 text-lg" : "h-9 text-sm"} ${onCell ? "hover:scale-105 cursor-pointer" : "cursor-default"} ${on ? "ring-2 ring-white ring-offset-2 ring-offset-[#0e2329]" : ""}`}
+                className={`rounded-lg flex items-center justify-center font-bold transition-transform ${size === "lg" ? "h-14 text-lg" : "h-9 text-sm"} ${onCell ? "hover:scale-105 cursor-pointer" : "cursor-default"} ${on ? "ring-2 ring-white ring-offset-2 ring-offset-[#ffffff]" : ""}`}
                 style={{ background: RATING_CHIP[rating].bg, color: RATING_CHIP[rating].fg, opacity: dimEmpty && empty && !on ? 0.28 : 1 }}
               >
                 {empty ? "" : content}

@@ -37,11 +37,11 @@ Return ONLY a JSON object, no markdown, with keys: "title" (a concise risk title
           <div className="text-sm text-slate-100">{out.statement}</div>
           <div className="grid grid-cols-3 gap-2 mt-3 text-xs">
             {[["Cause", out.cause], ["Event", out.event], ["Consequence", out.impact]].map(([k, v]) => (
-              <div key={k} className="bg-slate-700 rounded-lg p-2"><div className="text-slate-400">{k}</div><div className="text-slate-200 font-medium">{v}</div></div>
+              <div key={k} className="bg-inset-2 rounded-lg p-2"><div className="text-slate-400">{k}</div><div className="text-slate-200 font-medium">{v}</div></div>
             ))}
           </div>
           {out.tip && <div className="text-xs text-violet-300 mt-2 flex items-start gap-1.5"><CircleDot size={11} className="mt-0.5 flex-shrink-0" /> {out.tip}</div>}
-          <button onClick={() => onApply(out)} className="mt-3 text-xs font-semibold text-white bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md rounded-lg px-3 py-1.5 transition-colors flex items-center gap-1.5"><CheckCircle2 size={12} /> Apply to fields</button>
+          <button onClick={() => onApply(out)} className="mt-3 text-xs font-semibold text-white btn-primary rounded-lg px-3 py-1.5 transition-colors flex items-center gap-1.5"><CheckCircle2 size={12} /> Apply to fields</button>
         </div>
       )}
     </div>

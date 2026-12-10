@@ -78,10 +78,10 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
   );
   const scopedSug = suggestions.filter((s) => inScope(s.dept) && policies.some((d) => d.id === s.docId && inScope(d.dept)));
   const tiles = [
-    { n: policies.filter((d) => inScope(d.dept)).length, l: "Documents", c: "#5eead4" },
-    { n: policies.filter((d) => inScope(d.dept) && d.review).length, l: "Reviewed", c: "#a78bfa" },
-    { n: scopedSug.filter((s) => s.status === "new").length, l: "Suggested risks to look at", c: "#fbbf24" },
-    { n: scopedSug.filter((s) => s.status === "added").length, l: "Added to the risk register", c: "#34d399" },
+    { n: policies.filter((d) => inScope(d.dept)).length, l: "Documents", c: "#12665f" },
+    { n: policies.filter((d) => inScope(d.dept) && d.review).length, l: "Reviewed", c: "#6a3fc9" },
+    { n: scopedSug.filter((s) => s.status === "new").length, l: "Suggested risks to look at", c: "#8f5a0a" },
+    { n: scopedSug.filter((s) => s.status === "added").length, l: "Added to the risk register", c: "#0f7a57" },
   ];
 
   const review = async (doc: PolicyDoc) => {
@@ -182,7 +182,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
     <div className="space-y-4">
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex items-start gap-3 flex-1 min-w-[260px]">
-          <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(45,212,191,.12)", color: "#5eead4" }}><ScrollText size={20} /></div>
+          <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(31,158,145,0.12)", color: "#12665f" }}><ScrollText size={20} /></div>
           <div>
             <h1 className="text-xl font-semibold text-slate-100">Policies &amp; Procedures</h1>
             <p className="text-sm text-slate-400 mt-0.5 max-w-2xl">Draft, approve and keep your policies and procedures here. Each one is read for the risks it creates, and those risks are offered to the right department when it identifies risks.</p>
@@ -194,19 +194,20 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
               <Sparkles size={12} /> {connected ? "AI review is on" : "AI not connected · basic scan only"}
             </span>
           )}
-          <button onClick={() => startDraft()} className="bg-gradient-to-b from-violet-500 to-violet-700 hover:from-violet-400 hover:to-violet-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold transition-colors flex items-center gap-2" data-draft-with-ai><Sparkles size={15} /> Draft with AI</button>
-          <button onClick={() => { setTab("Document library"); setAdding((v) => !v); setFormErr(""); }} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold transition-colors flex items-center gap-2"><Plus size={15} /> Add a document</button>
+          <button onClick={() => startDraft()} className="bg-violet-600 hover:bg-violet-700 shadow-sm text-white rounded-xl px-4 py-2 text-sm font-semibold transition-colors flex items-center gap-2" data-draft-with-ai><Sparkles size={15} /> Draft with AI</button>
+          <button onClick={() => { setTab("Document library"); setAdding((v) => !v); setFormErr(""); }} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold transition-colors flex items-center gap-2"><Plus size={15} /> Add a document</button>
         </div>
       </div>
 
-      <div data-tabbar className="flex gap-1 flex-wrap rounded-xl p-1 w-fit max-w-full bg-[rgba(10,30,34,0.6)] border border-[rgba(125,211,212,0.12)]">
+      <div data-tabbar role="tablist" className="flex gap-1 flex-wrap rounded-2xl p-1 w-fit max-w-full bg-inset-2 border border-line shadow-[inset_0_1px_2px_rgba(40,52,90,0.08)]">
         {POLICY_TABS.map((t) => {
           const count = t === "Document library" ? policies.filter((d) => inScope(d.dept)).length : inProgress;
+          const on = tab === t;
           return (
-            <button key={t} onClick={() => setTab(t)} className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 ${tab === t ? "bg-tab-active text-teal-300" : "text-slate-400 hover:text-slate-200"}`}>
+            <button key={t} role="tab" aria-selected={on} onClick={() => setTab(t)} className={`px-3.5 py-1.5 rounded-xl text-sm font-medium flex items-center gap-2 ${on ? "btn-primary" : "text-slate-400 hover:text-slate-100 hover:bg-white/70"}`}>
               {t}
-              <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-white/10 text-slate-300">{count}</span>
-              {t === "Drafting & approvals" && waiting > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold" style={{ background: "#fbbf24", color: "#3a2a02" }}>{waiting} for you</span>}
+              <span className={`text-[11px] rounded-full px-1.5 py-0.5 ${on ? "bg-white/20 text-white" : "bg-inset-2 text-slate-300"}`}>{count}</span>
+              {t === "Drafting & approvals" && waiting > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold" style={{ background: "#f0c75a", color: "#3a2a02" }}>{waiting} for you</span>}
             </button>
           );
         })}
@@ -221,7 +222,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
       <div className="grid md:grid-cols-3 gap-3">
         <GuideNote icon={<span className="w-5 h-5 rounded-full bg-teal-600 text-white text-[11px] font-bold flex items-center justify-center">1</span>} title="Add the document">Upload a PDF or Word file, or paste the text. Say which department it belongs to.</GuideNote>
         <GuideNote tone="violet" icon={<span className="w-5 h-5 rounded-full bg-violet-600 text-white text-[11px] font-bold flex items-center justify-center">2</span>} title="It is read for risks">The AI studies what the document requires and where it is weak, then suggests risks with the clause each one comes from.</GuideNote>
-        <GuideNote tone="amber" icon={<span className="w-5 h-5 rounded-full bg-amber-500 text-slate-900 text-[11px] font-bold flex items-center justify-center">3</span>} title="You decide">Suggestions wait here and on Enterprise Risk → Identify a Risk. Nothing joins the risk register until someone accepts it.</GuideNote>
+        <GuideNote tone="amber" icon={<span className="w-5 h-5 rounded-full bg-amber-500 text-ink text-[11px] font-bold flex items-center justify-center">3</span>} title="You decide">Suggestions wait here and on Enterprise Risk → Identify a Risk. Nothing joins the risk register until someone accepts it.</GuideNote>
       </div>
 
       {adding && (
@@ -241,7 +242,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
                   <label className={label}>What is it?</label>
                   <div className="mt-1 grid grid-cols-2 gap-1 rounded-xl border border-slate-700 p-1">
                     {(["Policy", "Procedure"] as const).map((t) => (
-                      <button key={t} type="button" onClick={() => setForm((f) => ({ ...f, type: t }))} className={`rounded-lg py-1.5 text-sm font-medium transition-colors ${form.type === t ? "bg-teal-600 text-white" : "text-slate-300 hover:text-white"}`}>{t}</button>
+                      <button key={t} type="button" onClick={() => setForm((f) => ({ ...f, type: t }))} className={`rounded-lg py-1.5 text-sm font-medium transition-colors ${form.type === t ? "bg-teal-600 text-white" : "text-slate-300 hover:text-slate-50"}`}>{t}</button>
                     ))}
                   </div>
                   <div className="text-[11px] text-slate-500 mt-1">{form.type === "Policy" ? "A policy says what must be done and why." : "A procedure says how the work is done, step by step."}</div>
@@ -274,7 +275,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
           </div>
           {formErr && <div className="mt-3 text-sm text-amber-200 bg-amber-500/10 border border-amber-400/20 rounded-xl px-3 py-2 flex items-start gap-2"><AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> {formErr}</div>}
           <div className="mt-4 flex items-center gap-3">
-            <button onClick={save} disabled={reading} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 text-white rounded-xl px-5 py-2.5 text-sm font-semibold flex items-center gap-2 disabled:opacity-60"><Sparkles size={14} /> Add and review for risks</button>
+            <button onClick={save} disabled={reading} className="btn-primary text-white rounded-xl px-5 py-2.5 text-sm font-semibold flex items-center gap-2 disabled:opacity-60"><Sparkles size={14} /> Add and review for risks</button>
             <span className="text-xs text-slate-500">The text is saved in this browser and sent to the AI service only to be reviewed.</span>
           </div>
         </Card>
@@ -306,7 +307,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
 
         {docs.length === 0 && (
           <div className="text-center py-10">
-            <FileText size={26} className="mx-auto text-slate-600" />
+            <FileText size={26} className="mx-auto text-slate-500" />
             <div className="text-sm text-slate-300 mt-2">No documents here yet</div>
             <div className="text-xs text-slate-500 mt-1">Add a policy or procedure and it will be reviewed for risks.</div>
           </div>
@@ -338,9 +339,9 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
                     {isBusy ? (
                       <span className="text-xs text-violet-200 flex items-center gap-1.5"><Loader2 size={13} className="animate-spin" /> Reading…</span>
                     ) : !d.review ? (
-                      <span className="text-xs rounded-full px-2.5 py-1 bg-slate-700/60 text-slate-300">Not reviewed yet</span>
+                      <span className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300">Not reviewed yet</span>
                     ) : waiting > 0 ? (
-                      <span className="text-xs rounded-full px-2.5 py-1 font-semibold" style={{ background: "#fbbf24", color: "#3a2a02" }}>{waiting} suggested risk{waiting === 1 ? "" : "s"} to look at</span>
+                      <span className="text-xs rounded-full px-2.5 py-1 font-semibold" style={{ background: "#dea020", color: "#3a2a02" }}>{waiting} suggested risk{waiting === 1 ? "" : "s"} to look at</span>
                     ) : (
                       <span className="text-xs text-emerald-300 flex items-center gap-1"><CheckCircle2 size={13} /> All suggestions handled</span>
                     )}

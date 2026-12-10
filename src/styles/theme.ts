@@ -1,8 +1,9 @@
 /**
- * Aurora Glass / Command Centre design tokens (handover §6).
+ * Soft Glass design tokens: a light, matte theme with white frosted cards,
+ * navy ink and muted accents.
  *
  * The same tokens are exposed to Tailwind in src/app/globals.css (@theme),
- * so static styling should use Tailwind classes (bg-canvas, text-teal, the
+ * so static styling should use Tailwind classes (text-slate-100, bg-inset, the
  * glass-card utility, …). Import from here only for values that are chosen at
  * runtime — colours keyed by data, chart props, SVG fills.
  */
@@ -11,27 +12,31 @@ import { Activity, AlertTriangle, CheckCircle2, ListChecks, PenLine, Plus, Send,
 import type { InherentRating, ResidualClass } from "@/types/domain";
 
 export const colors = {
-  canvas: "#08161b",
-  panel: "#0e2329",
-  teal: "#2dd4bf",
-  cyan: "#22d3ee",
-  textPrimary: "#f1f5f9",
-  textSecondary: "#94a3b8",
-  textDim: "#64748b",
-  cardBorder: "rgba(125,211,212,0.14)",
-  field: "rgba(10,30,34,0.66)",
-  tabActive: "rgba(45,212,191,0.16)",
+  canvas: "#eceef6",
+  panel: "#ffffff",
+  navy: "#232c47",
+  teal: "#1b867d",
+  cyan: "#1987a1",
+  violet: "#814cdb",
+  textPrimary: "#1b2236",
+  textSecondary: "#56607a",
+  textDim: "#68728a",
+  line: "rgba(40,52,90,0.11)",
+  cardBorder: "rgba(255,255,255,0.95)",
+  field: "#ffffff",
+  tabActive: "#232c47",
 } as const;
 
 export const gradients = {
-  sidebar: "linear-gradient(180deg, #0d2329, #08161b)",
-  card: "linear-gradient(180deg, rgba(24,52,58,0.62), rgba(13,32,38,0.66))",
+  sidebar: "linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.62))",
+  card: "linear-gradient(180deg, rgba(255,255,255,0.86), rgba(255,255,255,0.70))",
+  primary: "linear-gradient(180deg, #2c3657, #1f2843)",
 } as const;
 
 export const shadows = {
-  card: "inset 0 1px 0 rgba(180,235,235,0.10), 0 10px 26px rgba(0,0,0,0.34)",
-  navActive: "inset 2px 0 0 #2dd4bf",
-  glow: "drop-shadow(0 0 8px #2dd4bf)",
+  card: "0 0 0 1px rgba(40,52,90,0.05), 0 1px 2px rgba(40,52,90,0.05), 0 14px 34px -16px rgba(52,64,110,0.22)",
+  navActive: "0 6px 14px -6px rgba(31,40,67,0.55)",
+  glow: "drop-shadow(0 4px 10px rgba(27,134,125,0.28))",
 } as const;
 
 export const fonts = {
@@ -42,7 +47,7 @@ export const fonts = {
 /** Frosted-glass card style — mirrors the .glass-card utility for places that need it as an object. */
 export const cardStyle = {
   background: gradients.card,
-  backdropFilter: "blur(10px)",
+  backdropFilter: "blur(16px) saturate(1.15)",
   border: `1px solid ${colors.cardBorder}`,
   boxShadow: shadows.card,
 } as const;
@@ -53,53 +58,58 @@ export interface BadgeColor {
   dot?: string;
 }
 
+/** Badges: a pale tint with dark text of the same hue, plus a mid-tone dot. */
 export const RES_COLORS: Record<ResidualClass, Required<BadgeColor>> = {
-  "No Major Concern": { bg: "rgba(45,212,191,0.14)", text: "#5eead4", dot: "#2dd4bf" },
-  "Periodic Monitoring": { bg: "rgba(250,204,21,0.14)", text: "#fde68a", dot: "#facc15" },
-  "Continuous Review": { bg: "rgba(251,146,60,0.16)", text: "#fdba74", dot: "#fb923c" },
-  "Active Management": { bg: "rgba(248,113,113,0.16)", text: "#fca5a5", dot: "#f87171" },
+  "No Major Concern": { bg: "rgba(42,157,143,0.14)", text: "#12665f", dot: "#2a9d8f" },
+  "Periodic Monitoring": { bg: "rgba(227,173,0,0.20)", text: "#7a5200", dot: "#e3ad00" },
+  "Continuous Review": { bg: "rgba(230,95,16,0.14)", text: "#a3440f", dot: "#e65f10" },
+  "Active Management": { bg: "rgba(173,32,80,0.12)", text: "#9a1c47", dot: "#ad2050" },
 };
 
 export const RATE_COLORS: Record<InherentRating, BadgeColor> = {
-  Low: { bg: "rgba(45,212,191,0.14)", text: "#5eead4" },
-  Moderate: { bg: "rgba(250,204,21,0.14)", text: "#fde68a" },
-  Significant: { bg: "rgba(251,146,60,0.16)", text: "#fdba74" },
-  Extreme: { bg: "rgba(248,113,113,0.16)", text: "#fca5a5" },
+  Low: { bg: "rgba(42,157,143,0.14)", text: "#12665f" },
+  Moderate: { bg: "rgba(227,173,0,0.20)", text: "#7a5200" },
+  Significant: { bg: "rgba(230,95,16,0.14)", text: "#a3440f" },
+  Extreme: { bg: "rgba(173,32,80,0.12)", text: "#9a1c47" },
 };
 
 export const LIFE_COLORS: Record<string, string> = {
-  Draft: "#94a3b8",
-  Submitted: "#7c8cc4",
-  "Under Review": "#fbbf24",
-  Approved: "#34d399",
-  Monitoring: "#2dd4bf",
-  "Treatment In Progress": "#fb923c",
-  Escalated: "#f87171",
-  Closed: "#64748b",
-  Accepted: "#3b82c4",
+  Draft: "#7c869c",
+  Submitted: "#5d6bb0",
+  "Under Review": "#b7791f",
+  Approved: "#148864",
+  Monitoring: "#1b867d",
+  "Treatment In Progress": "#d45f22",
+  Escalated: "#ca3838",
+  Closed: "#68728a",
+  Accepted: "#396ad7",
 };
 
 export const ACT_CAT_STYLE: Record<string, [string, LucideIcon]> = {
-  Approval: ["#34d399", CheckCircle2],
-  "Record created": ["#2dd4bf", Plus],
-  Configuration: ["#3b82c4", PenLine],
-  Assessment: ["#22d3ee", ListChecks],
-  Treatment: ["#fb923c", Wrench],
+  Approval: ["#148864", CheckCircle2],
+  "Record created": ["#1b867d", Plus],
+  Configuration: ["#396ad7", PenLine],
+  Assessment: ["#1987a1", ListChecks],
+  Treatment: ["#d45f22", Wrench],
   Submission: ["#a16207", Send],
   Alert: ["#b02a26", AlertTriangle],
-  Exercise: ["#2dd4bf", Activity],
-  Override: ["#fbbf24", ShieldAlert],
+  Exercise: ["#1b867d", Activity],
+  Override: ["#b7791f", ShieldAlert],
 };
 
 /* ─────────────────────────── charts ─────────────────────────── */
 
-/** Chart palette, in order (the prototype's CC array). */
-export const CC = ["#2dd4bf", "#22d3ee", "#3b82c4", "#34d399", "#5eead4", "#67b8e3", "#0ea5a5", "#7dd3c0", "#94a3b8", "#fbbf24", "#f87171"] as const;
+/**
+ * General chart palette, in fixed order. The first seven are the validated
+ * categorical hues for a light surface; the rest are neutrals and status tones
+ * for charts that need more than seven marks.
+ */
+export const CC = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#1987a1", "#8a94ab", "#b7791f", "#ca3838"] as const;
 
 export const chart = {
-  grid: "rgba(255,255,255,0.06)",
-  axisTick: { fill: "#94a3b8", fontSize: 11 },
-  tooltip: { fontSize: 12, borderRadius: 10, background: "#0e2329", border: "1px solid rgba(125,211,212,0.25)", color: "#e2e8f0" },
+  grid: "rgba(40,52,90,0.09)",
+  axisTick: { fill: "#56607a", fontSize: 11 },
+  tooltip: { fontSize: 12, borderRadius: 12, background: "#ffffff", border: "1px solid rgba(40,52,90,0.12)", color: "#1b2236", boxShadow: "0 10px 28px -12px rgba(52,64,110,0.35)" },
   font: fonts.display,
 } as const;
 
@@ -107,15 +117,15 @@ export const chart = {
 export const PDCA_COLORS = { Plan: "#1f9e8f", Do: "#1aa3bd", Check: "#2f80b0", Act: "#2fa07f" } as const;
 
 /**
- * Score chips for the dark theme: a saturated fill with dark text, so the
+ * Score chips: a soft matte fill with dark text of the same hue, so the
  * number is always readable. Used for CIA ratings, BIA impact levels and the heatmap.
  */
 export const SCORE_CHIP = {
-  none: { bg: "rgba(148,163,184,0.14)", fg: "#94a3b8" },
-  low: { bg: "#34d399", fg: "#04261c" },
-  mid: { bg: "#fbbf24", fg: "#3a2a02" },
-  high: { bg: "#fb923c", fg: "#3d1a02" },
-  severe: { bg: "#f87171", fg: "#3f0a0a" },
+  none: { bg: "rgba(40,52,90,0.07)", fg: "#68728a" },
+  low: { bg: "#bfe8d8", fg: "#0d4738" },
+  mid: { bg: "#f5dd8e", fg: "#5a3d05" },
+  high: { bg: "#f8bd8f", fg: "#6b2a08" },
+  severe: { bg: "#f2a0a6", fg: "#611226" },
 } as const;
 export type ScoreLevel = keyof typeof SCORE_CHIP;
 
@@ -127,9 +137,9 @@ export const impactLevel = (v: number): ScoreLevel => (v === 3 ? "severe" : v ==
 /**
  * Chart fills for the four risk levels, stepped apart so neighbouring
  * segments stay distinguishable (checked for colour-vision deficiency on the
- * dark surface). Always shown with a legend or label, never colour alone.
+ * light surface). Always shown with a legend or label, never colour alone.
  */
-export const LEVEL_FILL = { Extreme: "#ef4470", Significant: "#f5822a", Moderate: "#f7d038", Low: "#2dd4bf" } as const;
+export const LEVEL_FILL = { Extreme: "#ad2050", Significant: "#e65f10", Moderate: "#e3ad00", Low: "#2a9d8f" } as const;
 /** The same four steps for management attention levels. */
 export const ATTENTION_FILL: Record<ResidualClass, string> = {
   "Active Management": LEVEL_FILL.Extreme,
@@ -137,9 +147,9 @@ export const ATTENTION_FILL: Record<ResidualClass, string> = {
   "Periodic Monitoring": LEVEL_FILL.Moderate,
   "No Major Concern": LEVEL_FILL.Low,
 };
-/** Categorical hues in fixed order (departments, measures). */
-export const SERIES = ["#2dd4bf", "#a78bfa", "#fbbf24", "#38bdf8", "#fb7185", "#a3e635", "#e879f9"] as const;
-/** One hue, dim → bright, for review cycles from oldest to newest. */
-export const CYCLE_RAMP = ["#1f5f63", "#1f8f8a", "#25b8ab", "#7af0dd"] as const;
+/** Categorical hues in fixed order (departments, measures), validated for the light surface. */
+export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"] as const;
+/** One hue, pale → deep, for review cycles from oldest to newest. */
+export const CYCLE_RAMP = ["#c3cdee", "#93a5e0", "#5a72c8", "#2f4596"] as const;
 /** Surface colour used for the 2px gap between touching marks. */
-export const CHART_SURFACE = "#11272d";
+export const CHART_SURFACE = "#ffffff";

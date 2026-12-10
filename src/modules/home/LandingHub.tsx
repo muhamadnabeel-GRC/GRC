@@ -26,14 +26,14 @@ export const LandingHub = ({ navigate, role }) => {
       <div className="relative mb-7 px-6 pt-4 pb-6 overflow-hidden">
         <div className="relative flex flex-col items-center text-center">
           <GrcEmblem />
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-teal-300 via-cyan-300 to-teal-400 bg-clip-text text-transparent mt-1">Keystone</h1>
-          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 mt-3 text-xs font-medium" style={{ background: "rgba(45,212,191,.12)", color: "#5eead4", border: "1px solid rgba(45,212,191,.25)" }}><span className="w-1.5 h-1.5 rounded-full" style={{ background: "#2dd4bf", boxShadow: "0 0 8px #2dd4bf" }} /> Integrated GRC Command Centre</div>
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-[#232c47] via-[#3c4c86] to-[#1b867d] bg-clip-text text-transparent mt-1 pb-1">Keystone</h1>
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 mt-3 text-xs font-medium" style={{ background: "rgba(255,255,255,0.7)", color: "#414b66", border: "1px solid rgba(40,52,90,0.12)" }}><span className="w-1.5 h-1.5 rounded-full" style={{ background: "#1f9e91" }} /> Integrated GRC Command Centre</div>
           <p className="mt-4 text-sm md:text-base text-slate-400 max-w-xl">One risk, one picture — every asset, service and plan connected.</p>
         </div>
       </div>
 
       <div className="relative max-w-2xl mx-auto">
-        <div className="flex items-center gap-3 rounded-2xl px-4 py-3.5 transition-colors" style={{ background: "linear-gradient(180deg, rgba(24,52,58,0.7), rgba(13,32,38,0.7))", border: "1px solid rgba(125,211,212,0.18)", boxShadow: "inset 0 1px 0 rgba(180,235,235,0.10), 0 10px 26px rgba(0,0,0,0.34)" }}>
+        <div className="flex items-center gap-3 rounded-full px-5 py-3.5 glass-card field-shell">
           <Search size={18} className="text-slate-400" />
           <input autoFocus value={q} onChange={e => setQ(e.target.value)}
             onKeyDown={e => { if (e.key === "Enter" && matches[0]) navigate(matches[0].go); }}
@@ -46,14 +46,14 @@ export const LandingHub = ({ navigate, role }) => {
           <div className="absolute left-0 right-0 mt-2 bg-slate-800 border border-slate-700 rounded-2xl shadow-xl p-2 z-20">
             {matches.length > 0 && <div className="px-2 py-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wide">Go to</div>}
             {matches.map(m => (
-              <button key={m.label} onClick={() => navigate(m.go)} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-slate-700 text-left transition-colors">
+              <button key={m.label} onClick={() => navigate(m.go)} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-inset-2 text-left transition-colors">
                 <m.icon size={16} className="text-teal-300" /><span className="text-sm text-slate-100 flex-1">{m.label}</span><ArrowRight size={14} className="text-slate-300" />
               </button>
             ))}
             {(wantsLearn || learnKey) && learnKey && (
               <>
                 <div className="px-2 py-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wide border-t border-slate-700 mt-1">Learn & develop</div>
-                <button onClick={() => navigate({ module: "Learning & Development" })} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-slate-700 text-left transition-colors">
+                <button onClick={() => navigate({ module: "Learning & Development" })} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-inset-2 text-left transition-colors">
                   <BookOpen size={16} className="text-violet-400" /><span className="text-sm text-slate-100 flex-1">Training: {LEARN[learnKey].title}</span><ChevronRight size={14} className="text-slate-300" />
                 </button>
               </>
@@ -65,7 +65,7 @@ export const LandingHub = ({ navigate, role }) => {
 
       <div className="flex flex-wrap justify-center gap-2 mt-5">
         {quick.map(a => (
-          <button key={a.t} onClick={() => navigate(a.go)} className="flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-full px-4 py-2 text-sm text-slate-200 hover:border-teal-400 hover:text-teal-300 transition-colors">
+          <button key={a.t} onClick={() => navigate(a.go)} className="flex items-center gap-2 bg-white/75 border border-white shadow-[0_0_0_1px_rgba(40,52,90,0.06),0_6px_16px_-10px_rgba(52,64,110,0.35)] rounded-full px-4 py-2 text-sm text-slate-200 hover:bg-white hover:-translate-y-0.5">
             <a.icon size={14} /> {a.t}
           </button>
         ))}
@@ -73,7 +73,7 @@ export const LandingHub = ({ navigate, role }) => {
 
       {learn && (
         <div className="fixed inset-0 z-50 flex justify-end" onClick={() => setLearn(null)}>
-          <div className="absolute inset-0 bg-slate-900 bg-opacity-25" />
+          <div className="absolute inset-0 bg-[rgba(27,34,54,0.34)] backdrop-blur-[3px]" />
           <div className="relative w-full max-w-lg bg-slate-800 h-full overflow-y-auto shadow-2xl p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2"><BookOpen size={18} className="text-violet-300" /><h3 className="text-lg font-semibold text-slate-100">{LEARN[learn].title}</h3></div>
@@ -88,7 +88,7 @@ export const LandingHub = ({ navigate, role }) => {
                 </div>
               ))}
             </div>
-            <button onClick={() => { navigate(LEARN[learn].go); setLearn(null); }} className="mt-6 w-full bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+            <button onClick={() => { navigate(LEARN[learn].go); setLearn(null); }} className="mt-6 w-full btn-primary text-white rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
               <ArrowRight size={15} /> Open the {LEARN[learn].title} module
             </button>
           </div>

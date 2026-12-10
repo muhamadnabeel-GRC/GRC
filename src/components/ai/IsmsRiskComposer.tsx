@@ -48,7 +48,7 @@ Return ONLY JSON, no markdown, keys: "threat" (concise threat phrase), "vuln" (c
               {out.annex && <span className="bg-slate-800 rounded-full px-2 py-0.5 text-violet-300 border border-violet-800 font-medium">Annex {out.annex}</span>}
             </div>
             {out.tip && <div className="text-xs text-violet-300 mt-2">{out.tip}</div>}
-            <button onClick={() => { setAdded(a => [...a, { asset: f.asset, threat: out.threat, vuln: out.vuln, statement: out.statement, annex: out.annex, C: f.C, I: f.I, A: f.A }]); setF({ asset: "", threat: "", vuln: "", C: 3, I: 3, A: 3, statement: "" }); setOut(null); }} className="mt-2 text-xs font-semibold text-white bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md rounded-lg px-3 py-1.5 transition-colors flex items-center gap-1.5"><CheckCircle2 size={12} /> Add to register</button>
+            <button onClick={() => { setAdded(a => [...a, { asset: f.asset, threat: out.threat, vuln: out.vuln, statement: out.statement, annex: out.annex, C: f.C, I: f.I, A: f.A }]); setF({ asset: "", threat: "", vuln: "", C: 3, I: 3, A: 3, statement: "" }); setOut(null); }} className="mt-2 text-xs font-semibold text-white btn-primary rounded-lg px-3 py-1.5 transition-colors flex items-center gap-1.5"><CheckCircle2 size={12} /> Add to register</button>
           </div>
         )}
       </div>

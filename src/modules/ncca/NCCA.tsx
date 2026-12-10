@@ -19,8 +19,8 @@ export const NCCA = ({ deptScope, risks }) => {
   const STATUSES = ["Open", "In Progress", "Pending Validation", "Overdue", "Closed"];
   const PRIORITIES = ["Critical", "High", "Medium", "Low"];
   const SOURCES = ["Integration Finding", "Audit Finding", "Incident RCA", "BCP Test Finding", "Control Testing", "KRI Breach", "Compliance Gap", "Management Review"];
-  const stTone = (s) => s === "Overdue" ? "bg-rose-900 text-rose-300" : s === "In Progress" ? "bg-amber-900 text-amber-300" : s === "Pending Validation" ? "bg-violet-900 text-violet-300" : s === "Closed" ? "bg-emerald-900 text-emerald-300" : "bg-slate-700 text-slate-300";
-  const prTone = (p) => p === "Critical" ? "bg-rose-900 text-rose-300" : p === "High" ? "bg-orange-900 text-orange-300" : "bg-slate-700 text-slate-300";
+  const stTone = (s) => s === "Overdue" ? "bg-rose-900 text-rose-300" : s === "In Progress" ? "bg-amber-900 text-amber-300" : s === "Pending Validation" ? "bg-violet-900 text-violet-300" : s === "Closed" ? "bg-emerald-900 text-emerald-300" : "bg-inset-2 text-slate-300";
+  const prTone = (p) => p === "Critical" ? "bg-rose-900 text-rose-300" : p === "High" ? "bg-orange-900 text-orange-300" : "bg-inset-2 text-slate-300";
 
   const openNew = () => { setDraft({ id: "CA-" + String(Math.floor(Math.random() * 900) + 100), source: "Audit Finding", desc: "", risk: "", owner: "", target: "", priority: "Medium", status: "Open", clause: "", note: "" }); setEdit("new"); };
   const openEdit = (a) => { setDraft({ ...a, note: a.note || "" }); setEdit(a.id); };
@@ -37,11 +37,11 @@ export const NCCA = ({ deptScope, risks }) => {
       <div className="flex items-center justify-between mb-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1 mr-4">
           <Stat label="Open actions" value={acts.filter(a => a.status !== "Closed").length} />
-          <Stat label="Overdue" value={acts.filter(a => a.status === "Overdue").length} tone="#f87171" />
-          <Stat label="Critical priority" value={acts.filter(a => a.priority === "Critical").length} tone="#fb923c" />
-          <Stat label="Pending validation" value={acts.filter(a => a.status === "Pending Validation").length} tone="#22d3ee" />
+          <Stat label="Overdue" value={acts.filter(a => a.status === "Overdue").length} tone="#b42b2b" />
+          <Stat label="Critical priority" value={acts.filter(a => a.priority === "Critical").length} tone="#ad4a12" />
+          <Stat label="Pending validation" value={acts.filter(a => a.status === "Pending Validation").length} tone="#136f86" />
         </div>
-        <button onClick={openNew} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> New finding / action</button>
+        <button onClick={openNew} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> New finding / action</button>
       </div>
 
       <Card className="overflow-x-auto">
@@ -49,9 +49,9 @@ export const NCCA = ({ deptScope, risks }) => {
           <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["ID", "Source", "Finding / action", "Linked risk", "Clause", "Owner", "Target", "Priority", "Status", ""].map(h => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
           <tbody>
             {acts.map(a => (
-              <tr key={a.id} className="border-t border-slate-700 hover:bg-slate-700">
+              <tr key={a.id} className="border-t border-slate-700 hover:bg-inset-2">
                 <td className="px-4 py-3 font-mono text-xs text-slate-400">{a.id}</td>
-                <td className="px-4 py-3"><span className="text-xs bg-slate-700 rounded-full px-2 py-0.5 text-slate-300 whitespace-nowrap">{a.source}</span></td>
+                <td className="px-4 py-3"><span className="text-xs bg-inset-2 rounded-full px-2 py-0.5 text-slate-300 whitespace-nowrap">{a.source}</span></td>
                 <td className="px-4 py-3 text-slate-200 max-w-sm">{a.desc}{a.note && <div className="text-xs text-slate-400 mt-0.5">Note: {a.note}</div>}</td>
                 <td className="px-4 py-3 text-xs text-teal-300 font-medium">{a.risk || "—"}</td>
                 <td className="px-4 py-3 text-xs text-violet-300 whitespace-nowrap">{a.clause}</td>
@@ -73,7 +73,7 @@ export const NCCA = ({ deptScope, risks }) => {
 
       {edit && draft && (
         <div className="fixed inset-0 z-50 flex justify-end" onClick={() => setEdit(null)}>
-          <div className="absolute inset-0 bg-slate-900 bg-opacity-25" />
+          <div className="absolute inset-0 bg-[rgba(27,34,54,0.34)] backdrop-blur-[3px]" />
           <div className="relative w-full max-w-lg bg-slate-800 h-full overflow-y-auto shadow-2xl p-6" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-slate-100">{edit === "new" ? "New finding / action" : `Update ${draft.id}`}</h3>
@@ -95,7 +95,7 @@ export const NCCA = ({ deptScope, risks }) => {
             </div>
             <div className="flex justify-end gap-2 mt-5">
               <button onClick={() => setEdit(null)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700">Cancel</button>
-              <button onClick={save} disabled={!draft.desc} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><CheckCircle2 size={14} /> {edit === "new" ? "Create action" : "Save changes"}</button>
+              <button onClick={save} disabled={!draft.desc} className="btn-primary disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><CheckCircle2 size={14} /> {edit === "new" ? "Create action" : "Save changes"}</button>
             </div>
           </div>
         </div>

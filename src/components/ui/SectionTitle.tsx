@@ -13,7 +13,7 @@ export const SectionTitle = ({ icon: Icon, title, sub, right }: SectionTitleProp
     <div>
       <div className="flex items-center gap-2">
         {Icon && <Icon size={18} className="text-teal-300" />}
-        <h2 className="text-lg font-semibold text-white">{title}</h2>
+        <h2 className="text-lg font-semibold text-slate-50">{title}</h2>
       </div>
       {sub && <p className="text-sm text-slate-500 mt-0.5">{sub}</p>}
     </div>

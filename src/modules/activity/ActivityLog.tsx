@@ -40,14 +40,14 @@ export const ActivityLog = ({ deptScope }) => {
       <SectionTitle icon={GitBranch} title="Activity & Audit Trail" sub="An append-only record of who did what, when — the evidence backbone for audits and board assurance. Filter by department, module, category and date, or search across every entry." />
 
       <Card className="p-4 mb-4">
-        <div className="flex items-center gap-2 bg-slate-700 rounded-xl px-3 py-2 mb-3">
+        <div className="flex items-center gap-2 bg-inset-2 rounded-xl px-3 py-2 mb-3">
           <Search size={15} className="text-slate-400" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search people, records, actions, details…" className="flex-1 bg-transparent text-sm focus:outline-none text-slate-200" />
           {q && <button onClick={() => setQ("")} className="text-slate-400 hover:text-slate-300"><X size={14} /></button>}
         </div>
         <div className="grid md:grid-cols-5 gap-2.5">
           <div><label className="text-xs font-medium text-slate-500">Department</label>
-            <select value={fDept} onChange={e => setFDept(e.target.value)} disabled={!!deptScope} className="mt-1 w-full rounded-lg border border-slate-700 px-2.5 py-1.5 text-sm bg-slate-800 disabled:bg-slate-700">{depts.map(d => <option key={d}>{d}</option>)}</select></div>
+            <select value={fDept} onChange={e => setFDept(e.target.value)} disabled={!!deptScope} className="mt-1 w-full rounded-lg border border-slate-700 px-2.5 py-1.5 text-sm bg-slate-800 disabled:bg-inset-2">{depts.map(d => <option key={d}>{d}</option>)}</select></div>
           <div><label className="text-xs font-medium text-slate-500">Module</label>
             <select value={fModule} onChange={e => setFModule(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 px-2.5 py-1.5 text-sm bg-slate-800">{modules.map(d => <option key={d}>{d}</option>)}</select></div>
           <div><label className="text-xs font-medium text-slate-500">Category</label>
@@ -79,12 +79,12 @@ export const ActivityLog = ({ deptScope }) => {
           <div key={day}>
             <div className="flex items-center gap-2 mb-2">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{dayLabel(day)}</div>
-              <div className="flex-1 h-px bg-slate-700" />
+              <div className="flex-1 h-px bg-inset-2" />
               <div className="text-xs text-slate-400">{groups[day].length} event(s)</div>
             </div>
             <Card className="p-2">
               {groups[day].map((a, i) => { const [c, Icon] = ACT_CAT_STYLE[a.category] || ACT_CAT_STYLE["Configuration"]; return (
-                <div key={i} className="flex gap-3 px-3 py-3 border-b border-slate-50 last:border-0">
+                <div key={i} className="flex gap-3 px-3 py-3 border-b border-line last:border-0">
                   <div className="flex flex-col items-center flex-shrink-0">
                     <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ background: c + "18" }}><Icon size={14} style={{ color: c }} /></div>
                     <div className="text-xs text-slate-400 mt-1 tabular-nums">{fmtTime(a.ts)}</div>
@@ -95,7 +95,7 @@ export const ActivityLog = ({ deptScope }) => {
                       <span className="text-xs text-slate-400">{a.role}</span>
                       <span className="text-xs rounded-full px-1.5 py-0.5 font-medium" style={{ background: c + "18", color: c }}>{a.category}</span>
                     </div>
-                    <div className="text-sm text-slate-300 mt-0.5">{a.action} <span className="font-mono text-xs bg-slate-700 rounded px-1.5 py-0.5 text-slate-300">{a.object}</span> — {a.detail}</div>
+                    <div className="text-sm text-slate-300 mt-0.5">{a.action} <span className="font-mono text-xs bg-inset-2 rounded px-1.5 py-0.5 text-slate-300">{a.object}</span> — {a.detail}</div>
                     <div className="text-xs text-slate-400 mt-0.5 flex items-center gap-2"><span className="inline-flex items-center gap-1"><Building2 size={11} /> {a.dept}</span><span>·</span><span>{a.module}</span></div>
                   </div>
                 </div>

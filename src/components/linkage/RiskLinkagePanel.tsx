@@ -21,13 +21,13 @@ interface RiskLinkagePanelProps {
 }
 
 const SEV = {
-  high: { color: "#f87171", bg: "rgba(248,113,113,0.10)", label: "High" },
-  med: { color: "#fb923c", bg: "rgba(251,146,60,0.08)", label: "Medium" },
-  low: { color: "#94a3b8", bg: "rgba(148,163,184,0.06)", label: "Info" },
+  high: { color: "#b42b2b", bg: "rgba(222,85,85,0.1)", label: "High" },
+  med: { color: "#ad4a12", bg: "rgba(226,119,45,0.08)", label: "Medium" },
+  low: { color: "#56607a", bg: "rgba(40,52,90,0.036)", label: "Info" },
 } as const;
 
 const Column = ({ title, hint, tip, icon: Icon, color, count, children }: { title: string; hint: string; tip?: GlossaryKey; icon: typeof Lock; color: string; count?: number; children: ReactNode }) => (
-  <div className="min-w-0 rounded-xl p-3 bg-black/15 border border-white/5">
+  <div className="min-w-0 rounded-xl p-3 bg-inset border border-line">
     <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide" style={{ color }}>
       <Icon size={12} />
       {title}
@@ -131,7 +131,7 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
   const uncovered = l.criticalProcesses.filter((p) => !l.bcps.some((b) => (b.covers || []).includes(p.id)));
   const Arrow = stacked ? ArrowDown : ArrowRight;
   const sep = (
-    <div className={`flex items-center justify-center text-slate-600 ${stacked ? "py-0.5" : "pt-8"}`}>
+    <div className={`flex items-center justify-center text-slate-500 ${stacked ? "py-0.5" : "pt-8"}`}>
       <Arrow size={16} />
     </div>
   );
@@ -145,7 +145,7 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
           const overridden = viol.some((v) => v.override);
           const crit = assetProcesses(a, ctx).filter((p) => p.critical).length;
           return (
-            <button key={a.id} onClick={() => onOpenAsset?.(a)} className="w-full text-left rounded-lg p-2.5 bg-white/[0.03] hover:bg-violet-500/10 transition-colors">
+            <button key={a.id} onClick={() => onOpenAsset?.(a)} className="w-full text-left rounded-lg p-2.5 bg-inset hover:bg-violet-500/10 transition-colors">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-slate-100 font-medium truncate flex items-center gap-1.5">
                   <Database size={12} className="text-violet-300 flex-shrink-0" />
@@ -181,7 +181,7 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
         l.processes.map((p) => {
           const t = rtoPriority(p.rto);
           return (
-            <div key={p.id} className={`rounded-lg p-2.5 bg-white/[0.03] ${p.critical ? "" : "opacity-60"}`}>
+            <div key={p.id} className={`rounded-lg p-2.5 bg-inset ${p.critical ? "" : "opacity-60"}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm text-slate-100 font-medium truncate">{p.process}</span>
                 {t && (
@@ -201,9 +201,9 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
       )}
     </Column>,
 
-    <Column key="bcp" title="Continuity plans" hint="How we would recover" icon={FileWarning} color="#93c5fd" count={l.bcps.length}>
+    <Column key="bcp" title="Continuity plans" hint="How we would recover" icon={FileWarning} color="#2c56b8" count={l.bcps.length}>
       {l.bcps.map((b) => (
-        <div key={b.id} className="rounded-lg p-2.5 bg-white/[0.03]">
+        <div key={b.id} className="rounded-lg p-2.5 bg-inset">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm text-slate-100 font-medium truncate">{b.process}</span>
             <span className={`text-[10px] rounded-full px-1.5 py-0.5 flex-shrink-0 ${b.status === "Approved" ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}`}>{b.status}</span>

@@ -27,8 +27,8 @@ export const STATUS_TONE: Record<TreatmentStatus, string> = { Planned: "bg-slate
 
 export const Progress = ({ value, overdue }: { value: number; overdue?: boolean }) => (
   <div className="flex items-center gap-2 min-w-[6rem]">
-    <div className="flex-1 h-1.5 rounded-full bg-slate-700 overflow-hidden">
-      <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: value >= 100 ? "#34d399" : overdue ? "#f87171" : "#38bdf8" }} />
+    <div className="flex-1 h-1.5 rounded-full bg-inset-2 overflow-hidden">
+      <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: value >= 100 ? "#21a87b" : overdue ? "#de5555" : "#2f96cf" }} />
     </div>
     <span className="text-xs text-slate-300 w-9 text-right">{value}%</span>
   </div>
@@ -115,7 +115,7 @@ const Detail = ({ row }: { row: RegisterRow }) => {
         </div>
       </Card>
 
-      <Box title="Treatment decision" hint="How will this risk be handled?" color="#a78bfa">
+      <Box title="Treatment decision" hint="How will this risk be handled?" color="#6a3fc9">
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-2">
           {STRATEGIES.map(([k, d]) => (
             <button key={k} onClick={() => st.updateRisk(row.id, { treatment: k })} aria-pressed={row.treatment === k} className={`text-left rounded-xl border px-3 py-2.5 transition-colors ${row.treatment === k ? "border-violet-400/60 bg-violet-500/10" : "border-slate-700 hover:border-slate-500"}`}>
@@ -129,7 +129,7 @@ const Detail = ({ row }: { row: RegisterRow }) => {
       <Box
         title="Additional controls"
         hint="New or improved controls that will bring the risk down. Each has an owner, dates, a cost and a status."
-        color="#fb923c"
+        color="#ad4a12"
         right={!editing && <button onClick={() => setEditing(blank(row.mitOwner === "To be assigned" ? "" : row.mitOwner))} className={primaryBtn}><Plus size={14} /> Add</button>}
       >
         {row.treatments.length === 0 && !editing && (
@@ -142,7 +142,7 @@ const Detail = ({ row }: { row: RegisterRow }) => {
             editing?.ref === t.ref ? (
               <TreatmentForm key={t.ref} row={row} initial={t} onDone={() => setEditing(null)} />
             ) : (
-              <div key={t.ref} className="rounded-xl border border-white/[0.06] bg-black/20 p-3">
+              <div key={t.ref} className="rounded-xl border border-line bg-inset p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-slate-100"><span className="font-mono text-xs text-slate-500 mr-2">{t.ref}</span>{t.name}</div>
@@ -171,7 +171,7 @@ const Detail = ({ row }: { row: RegisterRow }) => {
         </div>
       </Box>
 
-      <Box title="Remarks on the risk" hint="Anything a reviewer should know: why it is accepted, what changed since last cycle." color="#94a3b8">
+      <Box title="Remarks on the risk" hint="Anything a reviewer should know: why it is accepted, what changed since last cycle." color="#56607a">
         <textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={2} className={inputCls} placeholder="Remarks" />
         <button onClick={() => { st.updateRisk(row.id, { remarks: remarks.trim() || undefined }); toast("Remarks saved", "success"); }} disabled={remarks.trim() === (row.remarks ?? "")} className={`${ghostBtn} mt-2`}>Save remarks</button>
       </Box>

@@ -39,14 +39,14 @@ export const CommandPalette = ({ open, setOpen, navigate, risks, openRisk }) => 
       <div className="relative w-full max-w-xl bg-slate-800 rounded-2xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-700">
           <Search size={17} className="text-slate-400" />
-          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search modules, actions, risks…" className="flex-1 text-sm focus:outline-none text-slate-200" />
-          <kbd className="text-xs text-slate-400 bg-slate-700 rounded px-1.5 py-0.5">esc</kbd>
+          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Search modules, actions, risks…" className="flex-1 text-sm focus:outline-none text-slate-200 bg-transparent" />
+          <kbd className="text-xs text-slate-400 bg-inset-2 rounded px-1.5 py-0.5">esc</kbd>
         </div>
         <div className="max-h-80 overflow-y-auto py-1.5">
           {results.length === 0 && <div className="px-4 py-6 text-center text-sm text-slate-400">No matches.</div>}
           {results.map((r, i) => (
             <button key={i} onMouseEnter={() => setSel(i)} onClick={() => { r.run(); setOpen(false); }}
-              className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${i === sel ? "bg-teal-900" : "hover:bg-slate-700"}`}>
+              className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors ${i === sel ? "bg-teal-900" : "hover:bg-inset-2"}`}>
               <r.icon size={15} className={i === sel ? "text-teal-300" : "text-slate-400"} />
               <span className="text-sm text-slate-100 flex-1 truncate">{r.label}</span>
               <span className="text-xs text-slate-400">{r.type}</span>
@@ -54,8 +54,8 @@ export const CommandPalette = ({ open, setOpen, navigate, risks, openRisk }) => 
           ))}
         </div>
         <div className="px-4 py-2 border-t border-slate-700 flex items-center gap-3 text-xs text-slate-400">
-          <span><kbd className="bg-slate-700 rounded px-1">↑</kbd><kbd className="bg-slate-700 rounded px-1 ml-0.5">↓</kbd> navigate</span>
-          <span><kbd className="bg-slate-700 rounded px-1">↵</kbd> select</span>
+          <span><kbd className="bg-inset-2 rounded px-1">↑</kbd><kbd className="bg-inset-2 rounded px-1 ml-0.5">↓</kbd> navigate</span>
+          <span><kbd className="bg-inset-2 rounded px-1">↵</kbd> select</span>
         </div>
       </div>
     </div>

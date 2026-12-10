@@ -21,7 +21,7 @@ interface RiskDrawerProps {
 }
 
 const Section = ({ n, title, hint, tip, color, icon, children }: { n: number; title: string; hint: string; tip?: GlossaryKey; color: string; icon: ReactNode; children: ReactNode }) => (
-  <section className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
+  <section className="mt-4 rounded-2xl border border-line bg-inset p-4">
     <div className="flex items-start gap-3">
       <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: `${color}22`, color }}>
         {n}
@@ -60,8 +60,8 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end" onClick={onClose}>
-      <div className="absolute inset-0 bg-black/30" />
-      <div className="relative w-full max-w-2xl bg-[#0b1d22] h-full overflow-y-auto shadow-2xl p-6 border-l border-white/5" onClick={(e) => e.stopPropagation()}>
+      <div className="absolute inset-0 bg-inset" />
+      <div className="relative w-full max-w-2xl bg-white h-full overflow-y-auto shadow-2xl p-6 border-l border-line" onClick={(e) => e.stopPropagation()}>
         {/* ── Header ── */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -73,8 +73,8 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
               <TierBadge tier={risk.tier} />
               <InfoTip k={risk.tier === 1 ? "tier1" : "tier2"} />
               <Pill map={RES_COLORS} label={res} />
-              <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-white/5 text-slate-300">
-                <Dot color={LIFE_COLORS[risk.lifecycle] || "#94a3b8"} />
+              <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-inset text-slate-300">
+                <Dot color={LIFE_COLORS[risk.lifecycle] || "#56607a"} />
                 {risk.lifecycle}
               </span>
             </div>
@@ -95,9 +95,9 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         )}
 
         {/* ── 1 · Assessment ── */}
-        <Section n={1} title="How serious is it?" hint="Impact and likelihood give the inherent rating; current controls give the residual level; additional controls give the target." tip="residual" color="#fb923c" icon={<Gauge size={14} />}>
+        <Section n={1} title="How serious is it?" hint="Impact and likelihood give the inherent rating; current controls give the residual level; additional controls give the target." tip="residual" color="#ad4a12" icon={<Gauge size={14} />}>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl border border-white/5 bg-black/20 p-2.5">
+            <div className="rounded-xl border border-line bg-inset p-2.5">
               <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
                 Before controls <InfoTip k="inherent" size={10} />
               </div>
@@ -119,14 +119,14 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
                 {row.hasControls ? `Controls: ${row.adequacy}` : "No controls recorded"}
               </div>
             </div>
-            <div className="rounded-xl p-2.5" style={{ background: row.awaiting ? "rgba(148,163,184,0.10)" : RES_COLORS[row.final].bg }}>
-              <div className="text-[11px]" style={{ color: row.awaiting ? "#94a3b8" : RES_COLORS[row.final].text }}>
+            <div className="rounded-xl p-2.5" style={{ background: row.awaiting ? "rgba(40,52,90,0.06)" : RES_COLORS[row.final].bg }}>
+              <div className="text-[11px]" style={{ color: row.awaiting ? "#56607a" : RES_COLORS[row.final].text }}>
                 Target after treatment
               </div>
-              <div className="text-sm font-semibold mt-1" style={{ color: row.awaiting ? "#cbd5e1" : RES_COLORS[row.final].text }}>
+              <div className="text-sm font-semibold mt-1" style={{ color: row.awaiting ? "#414b66" : RES_COLORS[row.final].text }}>
                 {row.awaiting ? "Awaiting assessment" : row.final}
               </div>
-              <div className="text-[10px] mt-0.5 opacity-80" style={{ color: row.awaiting ? "#94a3b8" : RES_COLORS[row.final].text }}>
+              <div className="text-[10px] mt-0.5 opacity-80" style={{ color: row.awaiting ? "#56607a" : RES_COLORS[row.final].text }}>
                 Treatment: {risk.treatment}
               </div>
             </div>
@@ -137,7 +137,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
                 <ShieldCheck size={11} /> Current controls
               </div>
               {row.controls.map((c) => (
-                <div key={c.ref} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-black/20 px-3 py-1.5">
+                <div key={c.ref} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-inset px-3 py-1.5">
                   <span className="text-slate-200 truncate">
                     <span className="font-mono text-slate-500 mr-2">{c.ref}</span>
                     {c.name}
@@ -153,7 +153,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
                 <Wrench size={11} /> Additional controls (treatment)
               </div>
               {row.treatments.map((t) => (
-                <div key={t.ref} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-black/20 px-3 py-1.5">
+                <div key={t.ref} className="flex items-center justify-between gap-2 text-xs rounded-lg bg-inset px-3 py-1.5">
                   <span className="text-slate-200 truncate">
                     <span className="font-mono text-slate-500 mr-2">{t.ref}</span>
                     {t.name}
@@ -168,10 +168,10 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         </Section>
 
         {/* ── 2 · Ownership ── */}
-        <Section n={2} title="Who is responsible" hint="The people accountable for the risk, its controls and its treatment." color="#2dd4bf" icon={<Users size={14} />}>
+        <Section n={2} title="Who is responsible" hint="The people accountable for the risk, its controls and its treatment." color="#12766e" icon={<Users size={14} />}>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {people.map(([k, v]) => (
-              <div key={k} className="rounded-lg bg-black/20 px-3 py-2">
+              <div key={k} className="rounded-lg bg-inset px-3 py-2">
                 <div className="text-[11px] text-slate-500">{k}</div>
                 <div className="text-sm text-slate-100 truncate">{v}</div>
               </div>
@@ -180,11 +180,11 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         </Section>
 
         {/* ── 3 · Linkage ── */}
-        <Section n={3} title="What it is linked to" hint="The assets this risk could hit, the processes that would stop, and how we would recover." tip="reaches" color="#a78bfa" icon={<GitMerge size={14} />}>
+        <Section n={3} title="What it is linked to" hint="The assets this risk could hit, the processes that would stop, and how we would recover." tip="reaches" color="#6a3fc9" icon={<GitMerge size={14} />}>
           <RiskLinkagePanel linkage={linkage} ctx={ctx} onOpenAsset={openAsset} stacked />
         </Section>
 
-        <div className="mt-5 text-xs text-slate-500 border-t border-white/5 pt-3">Changes to this record are kept in the Activity Log.</div>
+        <div className="mt-5 text-xs text-slate-500 border-t border-line pt-3">Changes to this record are kept in the Activity Log.</div>
       </div>
     </div>
   );

@@ -18,9 +18,9 @@ const VIEWS = ["Executive summary", "Trend analysis", "Heat map", "Departments"]
 type View = (typeof VIEWS)[number];
 
 const axis = { tick: chart.axisTick, axisLine: false, tickLine: false } as const;
-const tip = { contentStyle: chart.tooltip, cursor: { fill: "rgba(255,255,255,0.04)" }, itemStyle: { color: "#e2e8f0" }, labelStyle: { color: "#94a3b8", marginBottom: 2 } } as const;
+const tip = { contentStyle: chart.tooltip, cursor: { fill: "rgba(40,52,90,0.04)" }, itemStyle: { color: "#2a3350" }, labelStyle: { color: "#56607a", marginBottom: 2 } } as const;
 /* Keep the legend in series order (not alphabetical) so levels read in order of severity. */
-const legend = { iconType: "circle" as const, iconSize: 8, wrapperStyle: { fontSize: 11, color: "#94a3b8" }, itemSorter: () => 0 };
+const legend = { iconType: "circle" as const, iconSize: 8, wrapperStyle: { fontSize: 11, color: "#56607a" }, itemSorter: () => 0 };
 const gap = { stroke: CHART_SURFACE, strokeWidth: 2 };
 
 const Panel = ({ title, sub, children, className = "", right }: { title: string; sub?: ReactNode; children: ReactNode; className?: string; right?: ReactNode }) => (
@@ -36,7 +36,7 @@ const Panel = ({ title, sub, children, className = "", right }: { title: string;
   </Card>
 );
 
-const Kpi = ({ label, value, sub, tone = "#f1f5f9", tipText, onClick }: { label: string; value: ReactNode; sub?: string; tone?: string; tipText?: string; onClick?: () => void }) => (
+const Kpi = ({ label, value, sub, tone = "#1b2236", tipText, onClick }: { label: string; value: ReactNode; sub?: string; tone?: string; tipText?: string; onClick?: () => void }) => (
   <Card className="p-4" onClick={onClick}>
     <div className="text-[11px] text-slate-400 font-medium uppercase tracking-wide flex items-center gap-1">{label}{tipText && <InfoTip term={label} text={tipText} size={11} />}</div>
     <div className="mt-1 text-2xl font-semibold" style={{ color: tone }}>{value}</div>
@@ -77,7 +77,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
               </span>
             </div>
           </div>
-          <div className="inline-flex rounded-xl bg-black/25 p-1 flex-wrap" role="tablist" aria-label="Portfolio views">
+          <div className="inline-flex rounded-xl bg-inset p-1 flex-wrap" role="tablist" aria-label="Portfolio views">
             {VIEWS.map((v) => (
               <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className={`text-xs rounded-lg px-3 py-1.5 font-medium transition-colors ${view === v ? "bg-teal-500/20 text-teal-200" : "text-slate-400 hover:text-slate-200"}`}>{v}</button>
             ))}
@@ -93,7 +93,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
             <Kpi label="Inherent priorities" value={s.inherentPriorities} sub="Extreme or Significant" tone={LEVEL_FILL.Significant} tipText="Risks rated Extreme or Significant before any controls." onClick={() => goRegister({})} />
             <Kpi label="Residual priorities" value={s.residualPriorities} sub="after current controls" tone={LEVEL_FILL.Extreme} tipText="Risks needing Active Management or Continuous Review after current controls." onClick={() => goRegister({ priority: true })} />
             <Kpi label="Projected priorities" value={s.projectedPriorities} sub="after planned treatment" tipText="Risks that would still need Active Management or Continuous Review once additional controls are delivered. Risks with no target assessed are counted at their current level." />
-            <Kpi label="Targets assessed" value={`${s.targetsAssessed}/${s.residualPriorities}`} sub="priority risks with a target" tone={s.targetsAssessed === s.residualPriorities ? "#34d399" : "#fbbf24"} tipText="How many priority risks have an additional control rated, so a final (target) level can be shown." />
+            <Kpi label="Targets assessed" value={`${s.targetsAssessed}/${s.residualPriorities}`} sub="priority risks with a target" tone={s.targetsAssessed === s.residualPriorities ? "#21a87b" : "#dea020"} tipText="How many priority risks have an additional control rated, so a final (target) level can be shown." />
           </div>
 
           <div className="grid lg:grid-cols-2 gap-4">
@@ -103,9 +103,9 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(255,255,255,0.15)" }} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(40,52,90,0.15)" }} />
                   <Legend {...legend} />
-                  <Line isAnimationActive={false} dataKey="Total risks" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[0] }} activeDot={{ r: 6 }}><LabelList dataKey="Total risks" position="top" fill="#cbd5e1" fontSize={11} /></Line>
+                  <Line isAnimationActive={false} dataKey="Total risks" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[0] }} activeDot={{ r: 6 }}><LabelList dataKey="Total risks" position="top" fill="#414b66" fontSize={11} /></Line>
                   <Line isAnimationActive={false} dataKey="Inherent priorities" stroke={SERIES[2]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[2] }} activeDot={{ r: 6 }} />
                 </LineChart>
               </ResponsiveContainer>
@@ -121,7 +121,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <Legend {...legend} />
                   {LEVELS.map((l) => (
                     <Bar isAnimationActive={false} key={l} dataKey={l} stackId="s" fill={LEVEL_FILL[l]} {...gap}>
-                      <LabelList dataKey={l} position="center" fill="#0b1d22" fontSize={11} fontWeight={700} formatter={(v: unknown) => (Number(v) > 0 ? String(v) : "")} />
+                      <LabelList dataKey={l} position="center" fill="#ffffff" fontSize={11} fontWeight={700} formatter={(v: unknown) => (Number(v) > 0 ? String(v) : "")} />
                     </Bar>
                   ))}
                 </BarChart>
@@ -149,12 +149,12 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
             <Panel title="Target assessment for priority risks" sub="Does the planned treatment bring each priority risk down?">
               <div className="space-y-2">
                 {([
-                  ["Lower target level", s.targets.lower, "#34d399", "Treatment is expected to reduce the attention level."],
-                  ["Same target level", s.targets.same, "#fbbf24", "Treatment is planned but the level is not expected to change."],
+                  ["Lower target level", s.targets.lower, "#21a87b", "Treatment is expected to reduce the attention level."],
+                  ["Same target level", s.targets.same, "#dea020", "Treatment is planned but the level is not expected to change."],
                   ["Higher target level", s.targets.higher, LEVEL_FILL.Extreme, "The target is worse than today. Check the rating."],
-                  ["Awaiting assessment", s.targets.awaiting, "#94a3b8", "No additional control has been rated yet."],
+                  ["Awaiting assessment", s.targets.awaiting, "#8a94ab", "No additional control has been rated yet."],
                 ] as const).map(([l, n, c, d]) => (
-                  <div key={l} className="flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2">
+                  <div key={l} className="flex items-center gap-3 rounded-xl bg-inset px-3 py-2">
                     <span className="text-xl font-semibold w-8 text-right" style={{ color: c }}>{n}</span>
                     <div className="min-w-0"><div className="text-sm text-slate-100">{l}</div><div className="text-[11px] text-slate-500">{d}</div></div>
                   </div>
@@ -212,7 +212,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} domain={[0, 100]} unit="%" />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(255,255,255,0.15)" }} formatter={(v: unknown) => `${v}%`} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(40,52,90,0.15)" }} formatter={(v: unknown) => `${v}%`} />
                   <Legend {...legend} />
                   {["Inherent priority %", "Residual priority %", "Active risks %"].map((k, i) => (
                     <Line isAnimationActive={false} key={k} dataKey={k} stroke={[SERIES[2], SERIES[4], SERIES[3]][i]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: [SERIES[2], SERIES[4], SERIES[3]][i] }} activeDot={{ r: 6 }} />
@@ -260,7 +260,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(255,255,255,0.15)" }} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(40,52,90,0.15)" }} />
                   <Legend {...legend} />
                   <Line isAnimationActive={false} dataKey="Total risks" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[0] }} />
                   <Line isAnimationActive={false} dataKey="Active risks" stroke={SERIES[1]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[1] }} />
@@ -273,7 +273,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(255,255,255,0.15)" }} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(40,52,90,0.15)" }} />
                   <Legend {...legend} />
                   <Area isAnimationActive={false} dataKey="Active Management" stackId="a" stroke={ATTENTION_FILL["Active Management"]} strokeWidth={2} fill={ATTENTION_FILL["Active Management"]} fillOpacity={0.25} />
                   <Area isAnimationActive={false} dataKey="Continuous Review" stackId="a" stroke={ATTENTION_FILL["Continuous Review"]} strokeWidth={2} fill={ATTENTION_FILL["Continuous Review"]} fillOpacity={0.25} />
@@ -331,7 +331,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
             <Panel title={`${heatCycle} at a glance`} sub={`${total} risks${live && deptScope ? ` visible to ${deptScope}` : ""}`}>
               <div className="space-y-2">
                 {byRating.map(({ l, n }) => (
-                  <button key={l} disabled={!live || !n} onClick={() => goRegister({ inherent: l })} className="w-full flex items-center gap-3 rounded-xl bg-black/20 px-3 py-2 text-left enabled:hover:bg-white/[0.05]">
+                  <button key={l} disabled={!live || !n} onClick={() => goRegister({ inherent: l })} className="w-full flex items-center gap-3 rounded-xl bg-inset px-3 py-2 text-left enabled:hover:bg-inset">
                     <span className="w-2.5 h-8 rounded-sm" style={{ background: LEVEL_FILL[l] }} />
                     <span className="flex-1 text-sm text-slate-200">{l}</span>
                     <span className="text-lg font-semibold text-slate-100 tabular-nums">{n}</span>
@@ -380,7 +380,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   </div>
                   <div className="flex-1 min-w-[12rem] space-y-1">
                     {byDeptNow.map((d) => (
-                      <button key={d.name} onClick={() => goRegister({ dept: d.name })} className="w-full flex items-center gap-2 text-left rounded-lg px-2 py-1 hover:bg-white/[0.05]">
+                      <button key={d.name} onClick={() => goRegister({ dept: d.name })} className="w-full flex items-center gap-2 text-left rounded-lg px-2 py-1 hover:bg-inset">
                         <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: d.fill }} />
                         <span className="text-sm text-slate-200 flex-1 truncate">{d.name}</span>
                         <span className="text-sm font-semibold text-slate-100 tabular-nums">{d.value}</span>
@@ -399,7 +399,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                     <Tooltip {...tip} />
                     <Bar isAnimationActive={false} dataKey="count" name="Risks" radius={[0, 4, 4, 0]} className="cursor-pointer" onClick={(d: unknown) => goRegister({ category: (d as { name: string }).name })}>
                       {byCat.map((c) => <Cell key={c.name} fill={CATEGORY_GROUP_COLOR[c.name] ?? SERIES[0]} />)}
-                      <LabelList dataKey="count" position="right" fill="#cbd5e1" fontSize={11} />
+                      <LabelList dataKey="count" position="right" fill="#414b66" fontSize={11} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>

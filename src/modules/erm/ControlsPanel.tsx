@@ -26,7 +26,7 @@ export const RatingPicker = ({ value, onChange }: { value: number; onChange: (v:
         <div key={b.adequacy} className={`rounded-xl border p-1.5 ${value >= b.from && value <= b.to ? "border-teal-400/60 bg-teal-500/[0.07]" : "border-slate-700"}`}>
           <div className="flex gap-1">
             {[b.from, b.to].map((v) => (
-              <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={value === v} aria-label={`Rating ${v}: ${b.adequacy}`} className={`flex-1 rounded-lg py-1.5 text-sm font-bold transition-colors ${value === v ? "bg-teal-500 text-slate-900" : "bg-slate-700/70 text-slate-300 hover:bg-slate-600"}`}>
+              <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={value === v} aria-label={`Rating ${v}: ${b.adequacy}`} className={`flex-1 rounded-lg py-1.5 text-sm font-bold transition-colors ${value === v ? "bg-teal-500 text-ink" : "bg-inset text-slate-300 hover:bg-slate-600"}`}>
                 {v}
               </button>
             ))}
@@ -124,14 +124,14 @@ const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => voi
             editing?.ref === c.ref ? (
               <ControlForm key={c.ref} row={row} initial={c} onDone={() => setEditing(null)} />
             ) : (
-              <div key={c.ref} className="rounded-xl border border-white/[0.06] bg-black/20 p-3">
+              <div key={c.ref} className="rounded-xl border border-line bg-inset p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-slate-100"><span className="font-mono text-xs text-slate-500 mr-2">{c.ref}</span>{c.name}</div>
                     {c.description && <p className="text-xs text-slate-400 mt-1">{c.description}</p>}
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {[c.type, c.automation, c.frequency, c.owner ? `Owner: ${c.owner}` : null].filter(Boolean).map((x) => (
-                        <span key={x} className="text-[11px] rounded-full px-2 py-0.5 bg-white/[0.05] text-slate-300">{x}</span>
+                        <span key={x} className="text-[11px] rounded-full px-2 py-0.5 bg-inset text-slate-300">{x}</span>
                       ))}
                     </div>
                   </div>
@@ -148,9 +148,9 @@ const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => voi
         </div>
       </Box>
 
-      <Box title="Additional mitigation needed?" hint="Decide whether the current controls are enough." color={row.needsMitigation ? "#fb923c" : "#34d399"}>
+      <Box title="Additional mitigation needed?" hint="Decide whether the current controls are enough." color={row.needsMitigation ? "#ad4a12" : "#21a87b"}>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-xl bg-black/25 p-1" role="group" aria-label="Additional mitigation needed">
+          <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Additional mitigation needed">
             {([["Yes", true], ["No", false]] as const).map(([l, v]) => (
               <button key={l} onClick={() => setNeeded(v)} aria-pressed={row.needsMitigation === v} className={`text-sm rounded-lg px-4 py-1.5 font-medium transition-colors ${row.needsMitigation === v ? (v ? "bg-orange-500/25 text-orange-200" : "bg-emerald-500/20 text-emerald-200") : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
             ))}

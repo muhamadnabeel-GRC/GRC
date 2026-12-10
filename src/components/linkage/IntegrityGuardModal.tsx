@@ -28,8 +28,8 @@ export const IntegrityGuardModal = ({ assetName, violations, onApplyMinimum, onO
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" onClick={onCancel}>
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-      <div className="relative w-full max-w-lg glass-card rounded-2xl p-6 !bg-[#0e2329]" onClick={(e) => e.stopPropagation()}>
+      <div className="absolute inset-0 bg-[rgba(27,34,54,0.34)] backdrop-blur-[3px]" />
+      <div className="relative w-full max-w-lg glass-card rounded-2xl p-6 !bg-white" onClick={(e) => e.stopPropagation()}>
         <button onClick={onCancel} className="absolute right-4 top-4 text-slate-400 hover:text-slate-200" aria-label="Close">
           <X size={18} />
         </button>
@@ -71,7 +71,7 @@ export const IntegrityGuardModal = ({ assetName, violations, onApplyMinimum, onO
 
         {mode === "choose" ? (
           <div className="mt-5 flex flex-col sm:flex-row gap-2">
-            <button onClick={onApplyMinimum} className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600">
+            <button onClick={onApplyMinimum} className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white btn-primary">
               Use the system minimum
             </button>
             <button onClick={() => setMode("override")} className="flex-1 rounded-xl px-4 py-2.5 text-sm font-medium text-amber-200 border border-amber-500/40 hover:bg-amber-500/10">
@@ -94,13 +94,13 @@ export const IntegrityGuardModal = ({ assetName, violations, onApplyMinimum, onO
               I accept accountability for this override. I understand it is recorded in the audit trail and reported to the GRC Owner and CISO for review.
             </label>
             <div className="mt-4 flex gap-2">
-              <button onClick={() => setMode("choose")} className="rounded-xl px-4 py-2.5 text-sm text-slate-300 hover:bg-white/5">
+              <button onClick={() => setMode("choose")} className="rounded-xl px-4 py-2.5 text-sm text-slate-300 hover:bg-inset">
                 Back
               </button>
               <button
                 disabled={!canOverride}
                 onClick={() => onOverride(why.trim())}
-                className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-ink bg-amber-400 hover:bg-amber-300 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Record override
               </button>

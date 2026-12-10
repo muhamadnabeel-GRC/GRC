@@ -33,7 +33,7 @@ interface Props {
 
 const field = "mt-1 w-full rounded-xl border border-slate-700 bg-slate-900/40 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-teal-400";
 const label = "text-xs font-medium text-slate-400";
-const primary = "bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+const primary = "btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 const ghost = "rounded-xl border border-slate-700 hover:border-teal-400 px-3 py-2 text-sm font-medium text-slate-200 flex items-center justify-center gap-2 transition-colors disabled:opacity-50";
 const boxTitle = "text-xs font-semibold text-slate-200 uppercase tracking-wide";
 
@@ -90,7 +90,7 @@ const Flow = ({ current }: { current: number | null }) => (
         <div key={s.n} data-step={s.n} data-state={state}
           className={`rounded-xl border px-3 py-2.5 ${state === "now" ? "border-teal-400/60 bg-teal-500/10" : state === "done" ? "border-emerald-400/20 bg-emerald-500/[0.04]" : "border-slate-700/70 bg-slate-900/20"}`}>
           <div className="flex items-center gap-2">
-            <span className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center flex-shrink-0 ${state === "now" ? "bg-teal-500 text-white" : state === "done" ? "bg-emerald-600/70 text-white" : "bg-slate-700 text-slate-300"}`}>
+            <span className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center flex-shrink-0 ${state === "now" ? "bg-teal-500 text-white" : state === "done" ? "bg-emerald-600/70 text-white" : "bg-inset-2 text-slate-300"}`}>
               {state === "done" ? <Check size={12} /> : s.n}
             </span>
             <span className={`text-sm font-semibold ${state === "now" ? "text-teal-200" : "text-slate-100"}`}>{s.label}</span>
@@ -104,12 +104,12 @@ const Flow = ({ current }: { current: number | null }) => (
 
 /** The document as it will read, with its control details. */
 const DocPreview = ({ d }: { d: PolicyDraft }) => (
-  <div className="rounded-2xl border border-slate-700/70 bg-[#0c1f24] p-6" data-preview>
+  <div className="rounded-2xl border border-slate-700/70 bg-white p-6" data-preview>
     <div className="text-xs text-slate-400 uppercase tracking-wide">{d.type}</div>
-    <h2 className="text-xl font-semibold text-white mt-0.5">{d.title}</h2>
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-px mt-4 rounded-xl overflow-hidden border border-slate-700/70 bg-slate-700/70">
+    <h2 className="text-xl font-semibold text-slate-50 mt-0.5">{d.title}</h2>
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-px mt-4 rounded-xl overflow-hidden border border-slate-700/70 bg-inset">
       {([["Applies to", deptLabel(d.dept)], ["Owner", d.owner || "To be assigned"], ["Version", d.version], ["Next review", d.reviewDate || "Not set"]] as const).map(([k, v]) => (
-        <div key={k} className="bg-[#0c1f24] px-3 py-2">
+        <div key={k} className="bg-white px-3 py-2">
           <div className="text-[11px] text-slate-500">{k}</div>
           <div className="text-sm text-slate-100">{v}</div>
         </div>
@@ -236,7 +236,7 @@ const RequestForm = ({ seed, deptScope, connected, onCancel, onCreate }: { seed?
               <label className={label}>What is it?</label>
               <div className="mt-1 grid grid-cols-2 gap-1 rounded-xl border border-slate-700 p-1">
                 {(["Policy", "Procedure"] as const).map((t) => (
-                  <button key={t} type="button" onClick={() => set({ type: t })} className={`rounded-lg py-1.5 text-sm font-medium transition-colors ${f.type === t ? "bg-teal-600 text-white" : "text-slate-300 hover:text-white"}`}>{t}</button>
+                  <button key={t} type="button" onClick={() => set({ type: t })} className={`rounded-lg py-1.5 text-sm font-medium transition-colors ${f.type === t ? "bg-teal-600 text-white" : "text-slate-300 hover:text-slate-50"}`}>{t}</button>
                 ))}
               </div>
               <div className="text-[11px] text-slate-500 mt-1">{f.type === "Policy" ? "A policy says what must be done and why." : "A procedure says how the work is done, step by step."}</div>
@@ -364,7 +364,7 @@ const SectionEditor = ({ s, n, last, doc, aiOn, onChange, onMove, onRemove }: { 
           </button>
         )}
         {before !== null && !asking && (
-          <button onClick={() => { onChange({ body: before }); setBefore(null); }} className="text-xs text-slate-300 hover:text-white flex items-center gap-1.5"><Undo2 size={12} /> Undo the AI change</button>
+          <button onClick={() => { onChange({ body: before }); setBefore(null); }} className="text-xs text-slate-300 hover:text-slate-50 flex items-center gap-1.5"><Undo2 size={12} /> Undo the AI change</button>
         )}
       </div>
       {asking && (
@@ -523,11 +523,11 @@ const Route = ({ d }: { d: PolicyDraft }) => (
       <li key={st.key} data-stage={st.key} data-state={st.state}
         className={`rounded-xl border px-3 py-2.5 ${st.state === "current" ? "border-amber-400/40 bg-amber-500/[0.07]" : st.state === "done" ? "border-emerald-400/25 bg-emerald-500/[0.05]" : "border-slate-700/70"}`}>
         <div className="flex items-center gap-2">
-          <span className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center flex-shrink-0 ${st.state === "done" ? "bg-emerald-600/80 text-white" : st.state === "current" ? "bg-amber-400 text-slate-900" : "bg-slate-700 text-slate-300"}`}>
+          <span className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center flex-shrink-0 ${st.state === "done" ? "bg-emerald-600 text-white" : st.state === "current" ? "bg-amber-400 text-ink" : "bg-inset-2 text-slate-300"}`}>
             {st.state === "done" ? <Check size={12} /> : i + 1}
           </span>
           <span className="text-sm font-semibold text-slate-100">{st.key}</span>
-          <span className={`ml-auto text-[11px] rounded-full px-2 py-0.5 ${st.state === "done" ? "bg-emerald-500/15 text-emerald-200" : st.state === "current" ? "bg-amber-500/20 text-amber-100" : "bg-slate-700/60 text-slate-300"}`}>
+          <span className={`ml-auto text-[11px] rounded-full px-2 py-0.5 ${st.state === "done" ? "bg-emerald-500/15 text-emerald-200" : st.state === "current" ? "bg-amber-500/20 text-amber-100" : "bg-inset text-slate-300"}`}>
             {st.state === "done" ? "Approved" : st.state === "current" ? "Waiting" : st.state === "skipped" ? "Not needed" : "Next"}
           </span>
         </div>
@@ -666,7 +666,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
                 <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${draft.type === "Policy" ? "bg-teal-500/15 text-teal-200" : "bg-sky-500/15 text-sky-200"}`}>{draft.type}</span>
                 <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${STATUS_CLS[draft.status]}`} data-status>{draft.status}</span>
               </div>
-              <h2 className="text-lg font-semibold text-white mt-1">{draft.title}</h2>
+              <h2 className="text-lg font-semibold text-slate-50 mt-1">{draft.title}</h2>
               <div className="text-xs text-slate-400 mt-0.5">{deptLabel(draft.dept)} · requested by {draft.requestedBy} on {day(draft.created)}{draft.replacesId ? ` · revises ${draft.replacesId}` : ""}</div>
             </div>
             <div className="text-sm text-slate-300 flex items-center gap-2"><ChevronRight size={14} className="text-teal-300" /> {isBusy ? "Writing the draft…" : nextText(draft)}</div>
@@ -775,7 +775,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
     <div className="space-y-4">
       <Card className="p-5">
         <div className="flex flex-wrap items-center gap-4 mb-4">
-          <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(167,139,250,.14)", color: "#c4b5fd" }}><Sparkles size={20} /></div>
+          <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(124,85,224,0.14)", color: "#5e30a7" }}><Sparkles size={20} /></div>
           <div className="flex-1 min-w-[260px]">
             <div className="font-semibold text-slate-100">Need a new policy or procedure?</div>
             <p className="text-sm text-slate-400 mt-0.5">Say what you need and the AI assistant writes a first draft based on good practice and the standards you choose. You finalize it, and it is approved here before it joins the library.</p>
@@ -790,7 +790,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
         <Card key={g.title} className="p-5" >
           <div className="flex items-baseline gap-2 mb-3">
             <div className="font-semibold text-slate-100">{g.title}</div>
-            <span className="text-xs rounded-full px-2 py-0.5 bg-slate-700/60 text-slate-300">{g.rows.length}</span>
+            <span className="text-xs rounded-full px-2 py-0.5 bg-inset text-slate-300">{g.rows.length}</span>
             <span className="text-xs text-slate-500">{g.hint}</span>
           </div>
           {g.rows.length === 0 ? (
@@ -812,7 +812,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
                     <div className="text-xs text-slate-400 mt-1">{busy === d.id ? "Writing the draft…" : nextText(d)}</div>
                   </div>
                   <div className="hidden md:flex items-center gap-1" aria-label={`Step ${draftStep(d)} of 5`}>
-                    {DRAFT_STEPS.map((s) => <span key={s.n} className={`w-5 h-1.5 rounded-full ${s.n <= draftStep(d) ? (d.status === "Published" ? "bg-emerald-400" : "bg-teal-400") : "bg-slate-700"}`} />)}
+                    {DRAFT_STEPS.map((s) => <span key={s.n} className={`w-5 h-1.5 rounded-full ${s.n <= draftStep(d) ? (d.status === "Published" ? "bg-emerald-400" : "bg-teal-400") : "bg-inset-2"}`} />)}
                   </div>
                   <ChevronRight size={16} className="text-slate-500" />
                 </button>

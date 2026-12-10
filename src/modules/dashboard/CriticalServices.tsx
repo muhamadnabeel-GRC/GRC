@@ -32,13 +32,13 @@ export const CriticalServices = ({ ctx, dept, openRisk, openAsset, navigate }: C
 
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-white/5">
+      <div className="flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-line">
         <Activity size={16} className="text-cyan-300" />
         <div>
           <div className="text-sm font-semibold text-slate-100">Critical services & systems</div>
           <div className="text-xs text-slate-500">What the organization cannot be without, and how fast each must be back.</div>
         </div>
-        <div className="ml-auto inline-flex rounded-xl bg-black/20 p-1" role="group" aria-label="Show services or systems">
+        <div className="ml-auto inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Show services or systems">
           {(
             [
               ["services", `Services (${services.length})`],
@@ -76,7 +76,7 @@ export const CriticalServices = ({ ctx, dept, openRisk, openAsset, navigate }: C
                 const plans = processPlans(p.id, ctx);
                 const tested = plans.some((b) => b.lastTest);
                 return (
-                  <tr key={p.id} className="border-t border-white/5">
+                  <tr key={p.id} className="border-t border-line">
                     <td className="px-5 py-3">
                       <button onClick={() => navigate({ module: "Business Continuity", tab: "Critical Processes" })} className="text-left hover:text-teal-200">
                         <div className="text-slate-100 font-medium">{p.process}</div>
@@ -155,7 +155,7 @@ export const CriticalServices = ({ ctx, dept, openRisk, openAsset, navigate }: C
             </tbody>
           </table>
           {noPlan > 0 && (
-            <div className="px-5 py-2.5 text-xs text-rose-200 bg-rose-500/[0.06] border-t border-white/5">
+            <div className="px-5 py-2.5 text-xs text-rose-200 bg-rose-500/[0.06] border-t border-line">
               {noPlan} critical service{noPlan > 1 ? "s have" : " has"} no recovery plan yet.
             </div>
           )}
@@ -166,7 +166,7 @@ export const CriticalServices = ({ ctx, dept, openRisk, openAsset, navigate }: C
             const procs = assetProcesses(a, ctx).filter((p) => p.critical);
             const below = floorViolations(a, ctx).some((v) => !v.override);
             return (
-              <button key={a.id} onClick={() => openAsset(a)} className="text-left rounded-xl border border-white/[0.06] bg-black/15 p-3.5 hover:border-violet-400/40 transition-colors">
+              <button key={a.id} onClick={() => openAsset(a)} className="text-left rounded-xl border border-line bg-inset p-3.5 hover:border-violet-400/40 transition-colors">
                 <div className="flex items-center gap-2">
                   <Database size={14} className="text-violet-300 flex-shrink-0" />
                   <span className="text-sm font-semibold text-slate-100 truncate">{a.name}</span>

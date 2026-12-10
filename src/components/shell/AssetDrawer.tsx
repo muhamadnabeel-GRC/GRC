@@ -23,7 +23,7 @@ const FIELDS: AssetRatingField[] = ["C", "I", "A", "crit"];
 
 /** A numbered, boxed section with a plain-language hint. */
 const Section = ({ n, title, hint, tip, color, icon, action, children }: { n: number; title: string; hint: string; tip?: GlossaryKey; color: string; icon: ReactNode; action?: ReactNode; children: ReactNode }) => (
-  <section className="mt-4 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
+  <section className="mt-4 rounded-2xl border border-line bg-inset p-4">
     <div className="flex items-start gap-3">
       <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: `${color}22`, color }}>
         {n}
@@ -87,8 +87,8 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end" onClick={close}>
-      <div className="absolute inset-0 bg-black/30" />
-      <div className="relative w-full max-w-xl bg-[#0b1d22] h-full overflow-y-auto shadow-2xl p-6 border-l border-white/5" onClick={(e) => e.stopPropagation()}>
+      <div className="absolute inset-0 bg-inset" />
+      <div className="relative w-full max-w-xl bg-white h-full overflow-y-auto shadow-2xl p-6 border-l border-line" onClick={(e) => e.stopPropagation()}>
         {/* ── Header ── */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -97,7 +97,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
             </div>
             <h3 className="text-xl font-semibold text-slate-100 mt-1 flex items-center gap-2">
               <Database size={18} className="text-violet-300" /> {asset.name}
-              <span className={`text-xs rounded-full px-2 py-0.5 font-semibold ${asset.crit === "Critical" ? "bg-rose-500/15 text-rose-300" : asset.crit === "High" ? "bg-amber-500/15 text-amber-300" : "bg-white/5 text-slate-300"}`}>{asset.crit}</span>
+              <span className={`text-xs rounded-full px-2 py-0.5 font-semibold ${asset.crit === "Critical" ? "bg-rose-500/15 text-rose-300" : asset.crit === "High" ? "bg-amber-500/15 text-amber-300" : "bg-inset text-slate-300"}`}>{asset.crit}</span>
             </h3>
             <div className="text-xs text-slate-400 mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
               <span>Owner: {asset.owner}</span>
@@ -144,7 +144,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
           title="How important is it?"
           hint="Rated 1–5 for confidentiality, integrity and availability. Minimums come from the processes and risks linked to it."
           tip="minimum"
-          color="#a78bfa"
+          color="#6a3fc9"
           icon={<Lock size={14} />}
           action={
             !editing ? (
@@ -169,7 +169,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
               const ok = meets(f);
               const flagged = !editing && below.has(f);
               return (
-                <div key={f} className={`rounded-xl p-2.5 text-center border ${flagged ? "border-rose-400/50 bg-rose-500/[0.08]" : "border-white/5 bg-black/20"}`}>
+                <div key={f} className={`rounded-xl p-2.5 text-center border ${flagged ? "border-rose-400/50 bg-rose-500/[0.08]" : "border-line bg-inset"}`}>
                   <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
                     {FIELD_LABEL[f]} <InfoTip k={f} size={10} />
                   </div>
@@ -187,7 +187,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
                       {f !== "crit" && <span className="text-xs text-slate-500 font-normal">/5</span>}
                     </div>
                   )}
-                  <div className={`text-[10px] mt-1 ${min == null ? "text-slate-600" : ok ? "text-emerald-300/80" : "text-rose-300"}`}>{min == null ? "no minimum" : `${ok ? "✓ " : ""}min ${min}`}</div>
+                  <div className={`text-[10px] mt-1 ${min == null ? "text-slate-500" : ok ? "text-emerald-300/80" : "text-rose-300"}`}>{min == null ? "no minimum" : `${ok ? "✓ " : ""}min ${min}`}</div>
                 </div>
               );
             })}
@@ -200,7 +200,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
               {whyOpen && (
                 <div className="mt-2 grid gap-2">
                   {FIELDS.filter((f) => floor.reasons.some((r) => r.field === f)).map((f) => (
-                    <div key={f} className="rounded-lg bg-black/20 px-3 py-2">
+                    <div key={f} className="rounded-lg bg-inset px-3 py-2">
                       <div className="text-[11px] font-semibold text-slate-300">
                         {FIELD_LABEL[f]} · minimum {minOf(f)}
                       </div>
@@ -209,7 +209,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
                           .filter((r) => r.field === f)
                           .map((r, i) => (
                             <li key={i} className="text-[11px] text-slate-400 flex gap-1.5">
-                              <span className="text-slate-600">•</span>
+                              <span className="text-slate-500">•</span>
                               {r.text}
                             </li>
                           ))}
@@ -223,13 +223,13 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
         </Section>
 
         {/* ── 2 · Dependencies (BCMS) ── */}
-        <Section n={2} title="What depends on it" hint="Business processes from the BIA that stop if this asset is unavailable." tip="rto" color="#22d3ee" icon={<Activity size={14} />}>
+        <Section n={2} title="What depends on it" hint="Business processes from the BIA that stop if this asset is unavailable." tip="rto" color="#136f86" icon={<Activity size={14} />}>
           {procs.length ? (
             <div className="space-y-1.5">
               {procs.map((p) => {
                 const t = rtoPriority(p.rto);
                 return (
-                  <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-black/20 px-3 py-2">
+                  <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-inset px-3 py-2">
                     <div className="min-w-0">
                       <div className="text-sm text-slate-100 truncate">{p.process}</div>
                       <div className="text-[11px] text-slate-500">
@@ -251,14 +251,14 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
         </Section>
 
         {/* ── 3 · Risks (ERM + ISMS) ── */}
-        <Section n={3} title="Risks linked to it" hint="Enterprise risks it is exposed to, and the security risks assessed on this asset." color="#2dd4bf" icon={<Shield size={14} />}>
+        <Section n={3} title="Risks linked to it" hint="Enterprise risks it is exposed to, and the security risks assessed on this asset." color="#12766e" icon={<Shield size={14} />}>
           <div className="text-[11px] font-semibold uppercase tracking-wide text-teal-300/90 flex items-center gap-1">
             Enterprise risks · ERM <InfoTip k="tier" size={10} />
           </div>
           <div className="mt-1.5 space-y-1.5">
             {linkedRisks.length ? (
               linkedRisks.map((r) => (
-                <button key={r.id} onClick={() => goRisk(r)} className="w-full text-left flex items-center gap-2 rounded-lg bg-black/20 px-3 py-2 hover:bg-teal-500/10 transition-colors">
+                <button key={r.id} onClick={() => goRisk(r)} className="w-full text-left flex items-center gap-2 rounded-lg bg-inset px-3 py-2 hover:bg-teal-500/10 transition-colors">
                   <TierBadge tier={r.tier} compact />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm text-slate-100 truncate">{r.title}</span>
@@ -280,7 +280,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
               isr.map((r) => {
                 const parent = r.erm ? risks.find((x) => x.id === r.erm) : undefined;
                 return (
-                  <div key={r.id} className="rounded-lg bg-black/20 px-3 py-2">
+                  <div key={r.id} className="rounded-lg bg-inset px-3 py-2">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-[11px] text-slate-500">{r.id}</span>
                       <span className="text-sm text-slate-100 truncate flex-1">{r.threat}</span>
@@ -307,7 +307,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
 
         {/* ── 4 · Override history ── */}
         {history.length > 0 && (
-          <Section n={4} title="Override history" hint="Ratings kept below the minimum, with the reason given. Recorded in the audit trail." tip="override" color="#fbbf24" icon={<History size={14} />}>
+          <Section n={4} title="Override history" hint="Ratings kept below the minimum, with the reason given. Recorded in the audit trail." tip="override" color="#8f5a0a" icon={<History size={14} />}>
             <div className="space-y-1.5">
               {history.map((o) => (
                 <div key={o.id} className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs">

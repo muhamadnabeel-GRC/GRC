@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowRight, ClipboardList, Search } from "lucide-react";
+import { ArrowRight, ChevronDown, ClipboardList, Search } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Pill } from "@/components/ui/Pill";
@@ -11,7 +11,7 @@ import type { ResidualClass, RiskLevel } from "@/types/domain";
 
 export const inputCls = "mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400";
 export const selectCls = "mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800 focus:outline-none focus:border-teal-400";
-export const primaryBtn = "bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold transition-colors inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed";
+export const primaryBtn = "btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold transition-colors inline-flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed";
 export const ghostBtn = "rounded-xl border border-slate-600 px-3 py-2 text-sm text-slate-200 hover:border-teal-400 hover:text-teal-200 transition-colors inline-flex items-center gap-2";
 
 export const LevelPill = ({ level }: { level: RiskLevel }) => <Pill map={RATE_COLORS} label={level} />;
@@ -28,29 +28,30 @@ export const StepHeader = ({ n, title, children, captured }: { n?: number; title
       </div>
       <p className="text-sm text-slate-400 max-w-4xl">{children}</p>
       {fields.length > 0 && (
-        <div className="mt-3 pt-3 border-t border-white/5">
-          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1.5 mb-1.5">
-            <ClipboardList size={12} /> Register fields captured in this step
-            <InfoTip term="Register fields" text="These are the columns of your risk register that this step fills in. Fields marked “auto” are calculated for you." />
-          </div>
-          <div className="flex flex-wrap gap-1.5">
+        <details className="mt-3 group">
+          <summary className="inline-flex items-center gap-1.5 rounded-full bg-inset hover:bg-inset-2 px-2.5 py-1 text-xs font-medium text-slate-400 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
+            <ClipboardList size={12} /> {fields.length} register fields are filled in here
+            <ChevronDown size={12} className="transition-transform group-open:rotate-180" />
+          </summary>
+          <p className="text-xs text-slate-500 mt-2">These are the columns of your risk register that this step fills in. Fields marked “auto” are calculated for you.</p>
+          <div className="flex flex-wrap gap-1.5 mt-2">
             {fields.map((f) => (
-              <span key={f.key} className={`text-[11px] rounded-full px-2 py-0.5 ${f.auto ? "bg-white/[0.04] text-slate-400 border border-dashed border-white/10" : "bg-teal-500/10 text-teal-200"}`}>
+              <span key={f.key} className={`text-[11px] rounded-full px-2 py-0.5 ${f.auto ? "bg-inset text-slate-400 border border-dashed border-slate-600" : "bg-teal-900 text-teal-200"}`}>
                 {f.label}
                 {f.auto && <span className="text-slate-500"> · auto</span>}
               </span>
             ))}
           </div>
-        </div>
+        </details>
       )}
     </Card>
   );
 };
 
 /** A titled, bordered group of related fields. */
-export const Box = ({ title, hint, color = "#2dd4bf", right, children, className = "" }: { title: string; hint?: ReactNode; color?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
-  <section className={`rounded-2xl border border-white/[0.07] bg-black/15 overflow-hidden ${className}`}>
-    <header className="flex items-start justify-between gap-3 px-4 py-2.5 border-b border-white/[0.06]" style={{ background: `${color}14` }}>
+export const Box = ({ title, hint, color = "#12766e", right, children, className = "" }: { title: string; hint?: ReactNode; color?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
+  <section className={`rounded-2xl glass-card overflow-hidden ${className}`}>
+    <header className="flex items-start justify-between gap-3 px-4 py-2.5 border-b border-line" style={{ background: `${color}12` }}>
       <div className="min-w-0">
         <h4 className="text-sm font-semibold" style={{ color }}>{title}</h4>
         {hint && <p className="text-xs text-slate-400 mt-0.5">{hint}</p>}
@@ -73,7 +74,7 @@ export const Field = ({ label, tip, children, className = "" }: { label: string;
 
 /** Read-only label / value pair for record views. */
 export const Fact = ({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) => (
-  <div className={`rounded-lg bg-black/20 px-3 py-2 ${wide ? "sm:col-span-2 lg:col-span-3" : ""}`}>
+  <div className={`rounded-lg bg-inset px-3 py-2 ${wide ? "sm:col-span-2 lg:col-span-3" : ""}`}>
     <div className="text-[11px] text-slate-500">{label}</div>
     <div className="text-sm text-slate-100 mt-0.5 break-words">{children}</div>
   </div>
@@ -84,12 +85,12 @@ export const StageFlow = ({ steps }: { steps: { label: string; value: ReactNode;
   <div className="flex flex-wrap items-stretch gap-2">
     {steps.map((s, i) => (
       <div key={s.label} className="flex items-stretch gap-2 flex-1 min-w-[9.5rem]">
-        <div className="flex-1 rounded-xl border border-white/5 px-3 py-2.5 text-center" style={{ background: s.bg ?? "rgba(0,0,0,0.2)" }}>
+        <div className="flex-1 rounded-xl border border-line px-3 py-2.5 text-center" style={{ background: s.bg ?? "rgba(52,64,110,0.1)" }}>
           <div className="text-[11px] text-slate-400">{s.label}</div>
-          <div className="text-sm font-semibold mt-1" style={{ color: s.fg ?? "#f1f5f9" }}>{s.value}</div>
+          <div className="text-sm font-semibold mt-1" style={{ color: s.fg ?? "#1b2236" }}>{s.value}</div>
           {s.sub && <div className="text-[10px] text-slate-500 mt-0.5">{s.sub}</div>}
         </div>
-        {i < steps.length - 1 && <ArrowRight size={14} className="text-slate-600 self-center flex-shrink-0 hidden md:block" />}
+        {i < steps.length - 1 && <ArrowRight size={14} className="text-slate-500 self-center flex-shrink-0 hidden md:block" />}
       </div>
     ))}
   </div>
@@ -140,7 +141,7 @@ export const RiskList = ({ rows, selected, onSelect, deptScope, views, badge }: 
       <div className="max-h-[32rem] overflow-y-auto space-y-1 pr-0.5">
         {shown.length === 0 && <div className="text-xs text-slate-500 px-2 py-6 text-center">Nothing here. Try another filter.</div>}
         {shown.map((r) => (
-          <button key={r.id} data-risk={r.id} onClick={() => onSelect(r.id)} className={`w-full text-left rounded-xl border px-3 py-2 transition-colors ${selected === r.id ? "border-teal-400/60 bg-teal-500/10" : "border-transparent hover:bg-white/[0.04]"}`}>
+          <button key={r.id} data-risk={r.id} onClick={() => onSelect(r.id)} className={`w-full text-left rounded-xl border px-3 py-2 transition-colors ${selected === r.id ? "border-teal-400/60 bg-teal-500/10" : "border-transparent hover:bg-inset"}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-mono text-slate-500">{r.id} · {r.ref}</span>
               {badge(r)}

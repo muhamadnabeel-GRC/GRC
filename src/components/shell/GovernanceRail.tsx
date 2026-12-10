@@ -23,7 +23,7 @@ const GovernanceRail = ({ open, setOpen, goTo }) => {
               <div key={g.id} className="relative" onMouseEnter={() => setHover(g.id)} onMouseLeave={() => setHover(null)}>
                 <div className="flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 hover:border-teal-400 hover:bg-teal-900 transition-colors cursor-default"
                   style={{ marginLeft: g.level * 10 }}>
-                  <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center text-xs font-semibold text-teal-300 flex-shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-inset-2 flex items-center justify-center text-xs font-semibold text-teal-300 flex-shrink-0">
                     {g.person.name.split(" ").map(w => w[0]).slice(0, 2).join("")}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -43,11 +43,11 @@ const GovernanceRail = ({ open, setOpen, goTo }) => {
                     <div className="text-xs text-slate-500 mb-2">{g.person.title} · {g.role}</div>
                     {g.approves.length > 0 && <>
                       <div className="text-xs font-semibold text-slate-300 mt-2 mb-1">Approval authority</div>
-                      <div className="flex flex-wrap gap-1">{g.approves.map(a => <span key={a} className="text-xs bg-slate-700 text-slate-300 rounded-full px-2 py-0.5">{a}</span>)}</div>
+                      <div className="flex flex-wrap gap-1">{g.approves.map(a => <span key={a} className="text-xs bg-inset-2 text-slate-300 rounded-full px-2 py-0.5">{a}</span>)}</div>
                     </>}
                     <div className="grid grid-cols-4 gap-1 mt-3 text-center">
                       {[["Risks", g.owns.risks], ["Controls", g.owns.controls], ["Assets", g.owns.assets], ["Plans", g.owns.plans]].map(([k, v]) => (
-                        <div key={k} className="bg-slate-700 rounded-lg py-1.5">
+                        <div key={k} className="bg-inset-2 rounded-lg py-1.5">
                           <div className="text-sm font-semibold text-slate-100">{v}</div>
                           <div className="text-xs text-slate-400">{k}</div>
                         </div>

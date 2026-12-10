@@ -26,7 +26,7 @@ export const SuggestionCard = ({ s, docTitle, useLabel = "Add to risk register",
       <div className="flex flex-wrap items-center gap-2">
         <span className={`text-sm font-semibold ${done ? "text-slate-400" : "text-slate-100"}`}>{s.title}</span>
         <TierBadge tier={s.tier} />
-        <span className="text-[11px] rounded-full px-2 py-0.5 bg-slate-700/60 text-slate-300">{s.category}</span>
+        <span className="text-[11px] rounded-full px-2 py-0.5 bg-inset text-slate-300">{s.category}</span>
         <span className="text-[11px] text-slate-400">{s.dept === ORG_WIDE ? "All departments" : s.dept}</span>
       </div>
       {!done && compact && (
@@ -69,7 +69,7 @@ export const SuggestionCard = ({ s, docTitle, useLabel = "Add to risk register",
         {s.status === "dismissed" && (
           <>
             <span className="text-xs text-slate-500">Marked not relevant</span>
-            {onRestore && <button onClick={onRestore} className="text-xs text-slate-300 hover:text-white flex items-center gap-1"><RotateCcw size={12} /> Bring back</button>}
+            {onRestore && <button onClick={onRestore} className="text-xs text-slate-300 hover:text-slate-50 flex items-center gap-1"><RotateCcw size={12} /> Bring back</button>}
           </>
         )}
       </div>

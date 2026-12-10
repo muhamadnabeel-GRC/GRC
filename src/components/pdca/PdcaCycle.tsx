@@ -116,8 +116,8 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
             </feMerge>
           </filter>
           <radialGradient id="pdcaCore" cx="50%" cy="40%" r="70%">
-            <stop offset="0%" stopColor="#123138" />
-            <stop offset="100%" stopColor="#08161b" />
+            <stop offset="0%" stopColor="#f4f6fb" />
+            <stop offset="100%" stopColor="#eceef6" />
           </radialGradient>
           {phases.map((p, i) => {
             const c = i * 90;
@@ -130,10 +130,10 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
         </defs>
 
         {/* guide rings + a dashed ring that drifts clockwise: the cycle never stops */}
-        <circle cx={CX} cy={CY} r={R_OUT + 16} fill="none" stroke="rgba(94,234,212,0.10)" strokeWidth="1" />
-        <circle cx={CX} cy={CY} r={R_IN - 14} fill="none" stroke="rgba(94,234,212,0.28)" strokeWidth="1.5" strokeDasharray="3 11" className="pdca-flow" />
+        <circle cx={CX} cy={CY} r={R_OUT + 16} fill="none" stroke="rgba(31,158,145,0.1)" strokeWidth="1" />
+        <circle cx={CX} cy={CY} r={R_IN - 14} fill="none" stroke="rgba(31,158,145,0.28)" strokeWidth="1.5" strokeDasharray="3 11" className="pdca-flow" />
         <g className="pdca-orbit" style={{ transformOrigin: `${CX}px ${CY}px` }}>
-          <circle cx={CX} cy={CY - R_IN + 14} r="3.5" fill="#5eead4" filter="url(#pdcaGlow)" />
+          <circle cx={CX} cy={CY - R_IN + 14} r="3.5" fill="#3fb3a5" filter="url(#pdcaGlow)" />
         </g>
 
         {/* leader lines */}
@@ -171,11 +171,11 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
         })}
 
         {/* core */}
-        <circle cx={CX} cy={CY} r={R_IN - 26} fill="url(#pdcaCore)" stroke={cur ? cur.color : "rgba(94,234,212,0.35)"} strokeWidth="1.5" style={{ transition: "stroke .25s" }} />
+        <circle cx={CX} cy={CY} r={R_IN - 26} fill="url(#pdcaCore)" stroke={cur ? cur.color : "rgba(31,158,145,0.35)"} strokeWidth="1.5" style={{ transition: "stroke .25s" }} />
         <foreignObject x={CX - 68} y={CY - 50} width="136" height="100" style={{ pointerEvents: "none" }}>
           <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", fontFamily: FONT }}>
-            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: cur ? 0 : 3, color: cur ? cur.color : "#5eead4" }}>{cur ? cur.phase : "PDCA"}</div>
-            <div style={{ fontSize: 11, lineHeight: 1.3, color: "#94a3b8", marginTop: 3 }}>{cur ? cur.meaning : "A continual cycle. Pick any step."}</div>
+            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: cur ? 0 : 3, color: cur ? cur.color : "#12665f" }}>{cur ? cur.phase : "PDCA"}</div>
+            <div style={{ fontSize: 11, lineHeight: 1.3, color: "#56607a", marginTop: 3 }}>{cur ? cur.meaning : "A continual cycle. Pick any step."}</div>
           </div>
         </foreignObject>
 
@@ -198,12 +198,12 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
                 opacity={active == null || on ? 1 : 0.3}
                 style={{ cursor: "pointer", transition: "opacity .25s", outline: "none" }}
               >
-                <rect x={pl.x} y={pl.y} width={pl.w} height={PILL_H} rx={PILL_H / 2} fill="#0c2329" stroke={p.color} strokeWidth={on ? 1.8 : 1.1} strokeOpacity={on ? 1 : 0.55} />
+                <rect x={pl.x} y={pl.y} width={pl.w} height={PILL_H} rx={PILL_H / 2} fill="#ffffff" stroke={p.color} strokeWidth={on ? 1.8 : 1.1} strokeOpacity={on ? 1 : 0.55} />
                 <circle cx={pl.x + PILL_H / 2} cy={pl.y + PILL_H / 2} r={11} fill={p.color} />
                 <text x={pl.x + PILL_H / 2} y={pl.y + PILL_H / 2} textAnchor="middle" dominantBaseline="central" fontSize="11.5" fontWeight="800" fill="#062126" style={{ fontFamily: FONT }}>
                   {pl.step}
                 </text>
-                <text x={pl.x + PILL_H + 4} y={pl.y + PILL_H / 2} dominantBaseline="central" fontSize="13" fontWeight="600" fill="#e2e8f0" style={{ fontFamily: FONT }}>
+                <text x={pl.x + PILL_H + 4} y={pl.y + PILL_H / 2} dominantBaseline="central" fontSize="13" fontWeight="600" fill="#2a3350" style={{ fontFamily: FONT }}>
                   {pl.stage.label}
                 </text>
                 <path d={`M ${pl.x + pl.w - 17} ${pl.y + PILL_H / 2 - 4} l 4 4 l -4 4`} fill="none" stroke={p.color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -216,7 +216,7 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
           .pdca-flow { animation: pdcaFlow 3s linear infinite; }
           .pdca-dash { animation: pdcaFlow 1.1s linear infinite; }
           .pdca-orbit { animation: pdcaOrbit 16s linear infinite; }
-          .pdca-pill:hover rect, .pdca-pill:focus-visible rect { fill: #123138; stroke-opacity: 1; }
+          .pdca-pill:hover rect, .pdca-pill:focus-visible rect { fill: #f4f6fb; stroke-opacity: 1; }
           .pdca-pill:focus-visible rect { stroke-width: 2.4; }
           @keyframes pdcaFlow { to { stroke-dashoffset: -28; } }
           @keyframes pdcaOrbit { to { transform: rotate(360deg); } }
@@ -227,7 +227,7 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
       {/* ── Small screens: the same journey as a simple list ── */}
       <div className="md:hidden space-y-3">
         {phases.map((p, i) => (
-          <div key={p.phase} className="rounded-2xl border border-white/[0.07] bg-black/15 p-3.5">
+          <div key={p.phase} className="rounded-2xl border border-line bg-inset p-3.5">
             <div className="flex items-baseline gap-2">
               <span className="text-sm font-bold tracking-widest" style={{ color: p.color }}>
                 {p.phase.toUpperCase()}
@@ -236,7 +236,7 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
             </div>
             <div className="mt-2 space-y-1.5">
               {layout[i].map((pl) => (
-                <button key={pl.step} onClick={() => onPick(pl.stage)} className="w-full flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2.5 text-left active:bg-white/10">
+                <button key={pl.step} onClick={() => onPick(pl.stage)} className="w-full flex items-center gap-2.5 rounded-xl bg-inset px-3 py-2.5 text-left active:bg-inset-2">
                   <span className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0" style={{ background: p.color, color: "#062126" }}>
                     {pl.step}
                   </span>

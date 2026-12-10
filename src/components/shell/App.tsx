@@ -77,66 +77,57 @@ export default function App() {
   }, [risks, role, module]);
 
   return (
-    <div className="h-screen flex text-slate-100" style={{ fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif", background: "#08161b" }}>
-      <style>{`
-        input:not([type=range]), textarea, select { background-color: rgba(10,30,34,0.66) !important; color: #e2e8f0; border-color: rgba(125,211,212,0.18); }
-        input::placeholder, textarea::placeholder { color: #5b7780; }
-        select option { background-color: #0e2329; color: #e2e8f0; }
-        input[type=date]::-webkit-calendar-picker-indicator { filter: invert(.7); }
-      `}</style>
-      {/* Left hover nav — command-centre */}
+    <div className="h-screen flex text-slate-100 app-canvas" style={{ fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" }}>
+      {/* Left hover nav: a frosted rail that opens on hover */}
       <nav onMouseEnter={() => setNavOpen(true)} onMouseLeave={() => setNavOpen(false)}
-        className={`flex-shrink-0 transition-all duration-300 flex flex-col ${navOpen ? "w-60" : "w-16"}`}
-        style={{ background: "linear-gradient(180deg,#0d2329,#08161b)", borderRight: "1px solid rgba(125,211,212,.10)" }}>
-        <div className="flex items-center gap-2.5 px-4 h-16" style={{ borderBottom: "1px solid rgba(255,255,255,.06)" }}>
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "linear-gradient(135deg,#2dd4bf,#2dd4bf)", boxShadow: "0 0 16px rgba(45,212,191,.45)" }}><Target size={16} className="text-white" /></div>
-          {navOpen && <div><div className="font-semibold text-sm leading-tight text-white">Keystone GRC</div><div className="text-xs text-slate-400 leading-tight">Govern · Assure · Recover</div></div>}
+        className={`flex-shrink-0 transition-all duration-300 ease-out flex flex-col border-r border-white/80 ${navOpen ? "w-60" : "w-16"}`}
+        style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.78), rgba(255,255,255,0.56))", backdropFilter: "blur(18px) saturate(1.15)", boxShadow: "1px 0 0 rgba(40,52,90,0.06), 8px 0 28px -18px rgba(52,64,110,0.3)" }}>
+        <div className="flex items-center gap-2.5 px-4 h-16 border-b border-line">
+          <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 btn-primary"><Target size={16} className="text-white" /></div>
+          {navOpen && <div><div className="font-semibold text-sm leading-tight text-slate-50">Keystone GRC</div><div className="text-xs text-slate-500 leading-tight">Govern · Assure · Recover</div></div>}
         </div>
-        <div className="flex-1 py-3 space-y-0.5 px-2 overflow-y-auto">
+        <div className="flex-1 py-3 space-y-1 px-2 overflow-y-auto">
           {MODULES.map(m => {
             const active = module === m.name;
             return (
-              <button key={m.name} onClick={() => setModule(m.name)}
-                className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all"
-                style={active ? { background: "rgba(45,212,191,.12)", color: "#5eead4", boxShadow: "inset 2px 0 0 #2dd4bf" } : { color: "#94a3b8" }}
-                onMouseEnter={e => { if (!active) { e.currentTarget.style.background = "rgba(255,255,255,.05)"; e.currentTarget.style.color = "#e2e8f0"; } }}
-                onMouseLeave={e => { if (!active) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#94a3b8"; } }}>
+              <button key={m.name} onClick={() => setModule(m.name)} title={navOpen ? undefined : m.name} aria-current={active ? "page" : undefined}
+                className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${active ? "btn-primary" : "text-slate-400 hover:bg-inset-2 hover:text-slate-100"}`}>
                 <m.icon size={17} className="flex-shrink-0" />
                 {navOpen && <span className="truncate">{m.name}</span>}
               </button>
             );
           })}
         </div>
-        {navOpen && <div className="p-3 text-xs text-slate-500" style={{ borderTop: "1px solid rgba(255,255,255,.06)" }}>Generic enterprise prototype · all data illustrative</div>}
+        {navOpen && <div className="p-3 text-xs text-slate-500 border-t border-line">Generic enterprise prototype · all data illustrative</div>}
       </nav>
 
       {/* Center */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 flex items-center gap-3 px-5 flex-shrink-0" style={{ background: "rgba(8,22,27,.96)", borderBottom: "1px solid rgba(125,211,212,.10)" }}>
-          <div className="flex items-center gap-2 rounded-xl px-3 py-2 flex-1 max-w-md cursor-pointer transition-colors" style={{ background: "rgba(255,255,255,.06)" }} onClick={() => setCmdOpen(true)}>
-            <Search size={15} className="text-slate-400" />
-            <span className="text-sm text-slate-400">Search or jump to…</span>
-            <kbd className="text-xs text-slate-400 rounded px-1.5 py-0.5 ml-auto" style={{ background: "rgba(255,255,255,.07)", border: "1px solid rgba(255,255,255,.1)" }}>⌘K</kbd>
-          </div>
+        <header className="relative z-30 h-16 flex items-center gap-3 px-6 flex-shrink-0 border-b border-white/80" style={{ background: "rgba(255,255,255,0.62)", backdropFilter: "blur(18px) saturate(1.15)", boxShadow: "0 1px 0 rgba(40,52,90,0.06)" }}>
+          <button type="button" className="flex items-center gap-2 rounded-full px-4 py-2 flex-1 max-w-md cursor-pointer bg-white border border-slate-700 hover:border-slate-600 shadow-[0_1px_2px_rgba(40,52,90,0.05)] text-left" onClick={() => setCmdOpen(true)}>
+            <Search size={15} className="text-slate-500" />
+            <span className="text-sm text-slate-500">Search or jump to…</span>
+            <kbd className="text-xs text-slate-500 rounded-md px-1.5 py-0.5 ml-auto bg-slate-800 border border-slate-700">⌘K</kbd>
+          </button>
           <div className="ml-auto flex items-center gap-3">
             <NotificationBell role={role} deptScope={deptScope} navigate={navigate} onOpenAll={() => setModule("My Work")} />
-            <div className="hidden md:flex items-center gap-2 text-xs text-slate-400"><Building2 size={13} /> Demo Organization</div>
-            <select value={role} onChange={e => { setRole(e.target.value); setModule("Dashboard"); }}
-              className="text-sm rounded-xl px-3 py-2 font-medium focus:outline-none" style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.1)", color: "#e2e8f0" }}>
-              {ROLES.map(r => <option key={r} style={{ color: "#e2e8f0" }}>{r}</option>)}
+            <div className="hidden md:flex items-center gap-2 text-xs text-slate-500"><Building2 size={13} /> Demo Organization</div>
+            <select value={role} onChange={e => { setRole(e.target.value); setModule("Dashboard"); }} aria-label="Role"
+              className="text-sm rounded-full border px-3.5 py-2 font-medium">
+              {ROLES.map(r => <option key={r}>{r}</option>)}
             </select>
             {(role === "Department Head" || role === "Risk / BCM Champion") && (
-              <select value={myDept} onChange={e => setMyDept(e.target.value)}
-                className="text-sm rounded-xl px-3 py-2 font-medium focus:outline-none" style={{ background: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.1)", color: "#e2e8f0" }} title="Acting as department (demo)">
-                {DEPTS.map(d => <option key={d} style={{ color: "#e2e8f0" }}>{d}</option>)}
+              <select value={myDept} onChange={e => setMyDept(e.target.value)} aria-label="Department"
+                className="text-sm rounded-full border px-3.5 py-2 font-medium" title="Acting as department (demo)">
+                {DEPTS.map(d => <option key={d}>{d}</option>)}
               </select>
             )}
-            <button onClick={() => setAiOpen(v => !v)} className="text-white rounded-xl p-2.5 transition-colors" style={{ background: "linear-gradient(135deg,#2dd4bf,#2dd4bf)", boxShadow: "0 0 14px rgba(45,212,191,.4)" }} title="AI assistant"><Sparkles size={16} /></button>
+            <button onClick={() => setAiOpen(v => !v)} className="btn-primary rounded-full p-2.5" title="AI assistant" aria-label="AI assistant"><Sparkles size={16} /></button>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto" style={{ padding: 0 }}>
-          <div className="p-6 min-h-full" style={{ background: "radial-gradient(1100px 600px at 84% -8%, rgba(45,212,191,.10), transparent 55%), radial-gradient(900px 600px at -8% 108%, rgba(34,150,160,.10), transparent 50%), #08161b" }}>
+        <main className="flex-1 overflow-y-auto">
+          <div className="p-6 lg:px-8 lg:py-7 min-h-full">
           {module === "Home" && <LandingHub navigate={navigate} role={role} />}
           {module === "Governance" && <Governance navigate={navigate} />}
           {module === "Dashboard" && <DashboardModule risks={risks} role={role} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}

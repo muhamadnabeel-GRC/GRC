@@ -7,7 +7,7 @@ import { INCIDENTS } from "@/data/actions";
 /* ════════════════════════ INCIDENTS MODULE ════════════════════════ */
 export const Incidents = ({ navigate, deptScope }) => {
   const incidents = INCIDENTS.filter(i => !deptScope || i.dept === deptScope);
-  const lvl = (l) => l === 3 ? ["Gold · Crisis", "bg-rose-900 text-rose-300"] : l === 2 ? ["Silver · BCP-level", "bg-amber-900 text-amber-300"] : ["Bronze · SOP-managed", "bg-slate-700 text-slate-300"];
+  const lvl = (l) => l === 3 ? ["Gold · Crisis", "bg-rose-900 text-rose-300"] : l === 2 ? ["Silver · BCP-level", "bg-amber-900 text-amber-300"] : ["Bronze · SOP-managed", "bg-inset-2 text-slate-300"];
   return (
     <div>
       <SectionTitle icon={AlertTriangle} title="Incidents & Issues" sub="Bronze handled by SOPs · Silver may activate a BCP · Gold convenes the crisis team. Every closure feeds the risk register." />
@@ -46,7 +46,7 @@ export const Incidents = ({ navigate, deptScope }) => {
               <div className="text-sm text-slate-300 pb-4">{s}</div>
             </div>
           ))}
-          <button className="w-full bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl py-2.5 text-sm font-semibold transition-colors flex items-center justify-center gap-2"><Plus size={14} /> Report an incident</button>
+          <button className="w-full btn-primary text-white rounded-xl py-2.5 text-sm font-semibold transition-colors flex items-center justify-center gap-2"><Plus size={14} /> Report an incident</button>
           <p className="text-xs text-slate-400 mt-2">The form captures impact across financial, operational, reputational, legal, InfoSec and continuity dimensions, plus immediate action and escalation needs.</p>
         </Card>
       </div>

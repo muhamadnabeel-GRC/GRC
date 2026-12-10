@@ -10,10 +10,10 @@ export const NotificationBell = ({ role, deptScope, navigate, onOpenAll }) => {
   const drafts = useGrc(s => s.policyDrafts);
   const items = buildMyWork(role, deptScope, drafts);
   const high = items.filter(i => i.sev === "high");
-  const sevDot = { high: "#f87171", med: "#fb923c", low: "#fbbf24" };
+  const sevDot = { high: "#de5555", med: "#e2772d", low: "#dea020" };
   return (
     <div className="relative">
-      <button onClick={() => setOpen(v => !v)} className="relative p-2.5 rounded-xl hover:bg-slate-700 transition-colors" title="Notifications">
+      <button onClick={() => setOpen(v => !v)} className="relative p-2.5 rounded-xl hover:bg-inset-2 transition-colors" title="Notifications">
         <Bell size={16} className="text-slate-300" />
         {high.length > 0 && <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">{high.length}</span>}
       </button>
@@ -24,7 +24,7 @@ export const NotificationBell = ({ role, deptScope, navigate, onOpenAll }) => {
             <div className="px-4 py-3 border-b border-slate-700 flex items-center justify-between"><span className="font-semibold text-slate-100 text-sm">Notifications</span><span className="text-xs text-slate-400">{items.length} open</span></div>
             <div className="max-h-80 overflow-y-auto">
               {items.slice(0, 6).map((it, i) => (
-                <button key={i} onClick={() => { navigate(it.go); setOpen(false); }} className="w-full text-left px-4 py-2.5 hover:bg-slate-700 border-b border-slate-50 flex gap-2.5">
+                <button key={i} onClick={() => { navigate(it.go); setOpen(false); }} className="w-full text-left px-4 py-2.5 hover:bg-inset-2 border-b border-line flex gap-2.5">
                   <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: sevDot[it.sev] }} />
                   <span className="min-w-0"><span className="block text-sm text-slate-100 truncate">{it.title}</span><span className="block text-xs text-slate-400 truncate">{it.kind} · {it.id}</span></span>
                 </button>

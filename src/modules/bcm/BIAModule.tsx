@@ -69,10 +69,10 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
 
   const list = docs.filter(b => !deptScope || b.control.department === deptScope);
   const sel = docs.find(b => b.id === selId);
-  const statusTone = (s) => s === "Approved" ? "bg-emerald-900 text-emerald-300" : s === "Under Review" ? "bg-amber-900 text-amber-300" : s === "Not Started" ? "bg-slate-700 text-slate-500" : "bg-cyan-900 text-cyan-300";
+  const statusTone = (s) => s === "Approved" ? "bg-emerald-900 text-emerald-300" : s === "Under Review" ? "bg-amber-900 text-amber-300" : s === "Not Started" ? "bg-inset-2 text-slate-500" : "bg-cyan-900 text-cyan-300";
   const impColor = (v) => SCORE_CHIP[impactLevel(v)].bg;
   const impText = (v) => SCORE_CHIP[impactLevel(v)].fg;
-  const critTone = (c) => c === "Critical" ? "bg-rose-900 text-rose-300" : c === "High" ? "bg-orange-900 text-orange-300" : "bg-slate-700 text-slate-300";
+  const critTone = (c) => c === "Critical" ? "bg-rose-900 text-rose-300" : c === "High" ? "bg-orange-900 text-orange-300" : "bg-inset-2 text-slate-300";
 
   const createBia = () => {
     const dep = wiz.department || "New Department";
@@ -129,11 +129,11 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
       {showMatrix && (
         <div className="overflow-x-auto border-t border-slate-700">
           <table className="w-full text-xs">
-            <thead><tr className="text-left text-slate-400 uppercase tracking-wide bg-slate-700">
+            <thead><tr className="text-left text-slate-400 uppercase tracking-wide bg-inset-2">
               <th className="px-4 py-2.5 font-medium">Impact Category</th>
-              <th className="px-4 py-2.5 font-medium" style={{ color: "#34d399" }}>1 · Low</th>
+              <th className="px-4 py-2.5 font-medium" style={{ color: "#0f7a57" }}>1 · Low</th>
               <th className="px-4 py-2.5 font-medium" style={{ color: "#a16207" }}>2 · Medium</th>
-              <th className="px-4 py-2.5 font-medium" style={{ color: "#f87171" }}>3 · High</th>
+              <th className="px-4 py-2.5 font-medium" style={{ color: "#b42b2b" }}>3 · High</th>
             </tr></thead>
             <tbody>
               {BIA_IMPACT_CATS.map(cat => (
@@ -155,7 +155,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="text-sm text-slate-500">{list.length} BIA record(s){deptScope ? ` · ${deptScope}` : " across the organization"}. Open one to view all sections, or start a new analysis.</div>
-          <button onClick={() => setWizard(v => !v)} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> Initiate BIA</button>
+          <button onClick={() => setWizard(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> Initiate BIA</button>
         </div>
 
         {wizard && (
@@ -165,7 +165,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
             <div className="grid md:grid-cols-3 gap-3">
               <div><label className="text-xs font-medium text-slate-500">Division name</label><input value={wiz.division} onChange={e => setWiz(w => ({ ...w, division: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400" placeholder="e.g. Corporate Services" /></div>
               <div><label className="text-xs font-medium text-slate-500">Department name</label>
-                {deptScope ? <input value={deptScope} disabled className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm bg-slate-700" />
+                {deptScope ? <input value={deptScope} disabled className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm bg-inset-2" />
                   : <select value={wiz.department} onChange={e => setWiz(w => ({ ...w, department: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800"><option value="">Select…</option>{DEPTS.map(d => <option key={d}>{d}</option>)}</select>}
               </div>
               <div><label className="text-xs font-medium text-slate-500">Updated by (BCM Champion name)</label><input value={wiz.champion} onChange={e => setWiz(w => ({ ...w, champion: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
@@ -175,7 +175,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
             </div>
             <div className="flex justify-end gap-2 mt-4">
               <button onClick={() => setWizard(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700 hover:border-slate-600">Cancel</button>
-              <button onClick={createBia} disabled={!(wiz.department || deptScope)} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><ArrowRight size={14} /> Create & add processes</button>
+              <button onClick={createBia} disabled={!(wiz.department || deptScope)} className="btn-primary disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><ArrowRight size={14} /> Create & add processes</button>
             </div>
           </Card>
         )}
@@ -197,10 +197,10 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 <div className="flex flex-wrap gap-1.5 mt-3">
                   {critCount > 0 && <span className="text-xs rounded-full px-2 py-0.5 font-medium bg-rose-900 text-rose-300">{critCount} Critical</span>}
                   {tier && <span className="text-xs rounded-full px-2 py-0.5 font-medium text-white" style={{ background: tier.c }}>{tier.t}</span>}
-                  {minRto != null && <span className="text-xs bg-slate-700 rounded-full px-2 py-0.5 text-slate-300">Fastest RTO {tfLabel(minRto)}</span>}
+                  {minRto != null && <span className="text-xs bg-inset-2 rounded-full px-2 py-0.5 text-slate-300">Fastest RTO {tfLabel(minRto)}</span>}
                 </div>
                 <div className="mt-3 flex items-center gap-2">
-                  <div className="flex-1 h-1.5 bg-slate-700 rounded-full overflow-hidden"><div className="h-full bg-teal-600 rounded-full" style={{ width: `${(wfDone / b.workflow.length) * 100}%` }} /></div>
+                  <div className="flex-1 h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full bg-teal-600 rounded-full" style={{ width: `${(wfDone / b.workflow.length) * 100}%` }} /></div>
                   <span className="text-xs text-slate-400">{wfDone}/{b.workflow.length} approvals</span>
                 </div>
               </Card>
@@ -221,7 +221,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
         <div><div className="text-xs font-mono text-slate-400">{sel.id} · v{sel.version}</div><h2 className="text-lg font-semibold text-slate-100">{sel.control.department} — Business Impact Analysis</h2></div>
         <div className="flex items-center gap-2">
           <span className={`text-xs rounded-full px-2.5 py-1 font-medium ${statusTone(sel.status)}`}>{sel.status}</span>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500"><div className="w-20 h-1.5 bg-slate-700 rounded-full overflow-hidden"><div className="h-full bg-teal-600 rounded-full" style={{ width: `${(wfDone / sel.workflow.length) * 100}%` }} /></div>{wfDone}/{sel.workflow.length}</div>
+          <div className="flex items-center gap-1.5 text-xs text-slate-500"><div className="w-20 h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full bg-teal-600 rounded-full" style={{ width: `${(wfDone / sel.workflow.length) * 100}%` }} /></div>{wfDone}/{sel.workflow.length}</div>
         </div>
       </div>
 
@@ -230,7 +230,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
           {sel.workflow.map((w, i) => (
             <React.Fragment key={i}>
               <div className="flex items-center gap-2 flex-shrink-0">
-                <span className={`w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center ${w.done ? "bg-emerald-500 text-white" : "bg-slate-700 text-slate-400"}`}>{w.done ? <CheckCircle2 size={13} /> : i + 1}</span>
+                <span className={`w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center ${w.done ? "bg-emerald-500 text-white" : "bg-inset-2 text-slate-400"}`}>{w.done ? <CheckCircle2 size={13} /> : i + 1}</span>
                 <div><div className="text-xs font-medium text-slate-200 whitespace-nowrap">{w.stage}</div><div className="text-xs text-slate-400 whitespace-nowrap">{w.who}{w.date ? ` · ${w.date}` : " · pending"}</div></div>
               </div>
               {i < sel.workflow.length - 1 && <div className="flex-1 h-px bg-slate-600 min-w-6" />}
@@ -246,15 +246,15 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
           <Card className="p-5">
             <div className="font-semibold text-slate-100 text-sm mb-3">BIA document control details</div>
             {[["Division name", sel.control.division], ["Department name", sel.control.department], ["Updated by (BCM Champion)", sel.control.champion], ["Document owner", sel.control.owner], ["Nature of change", sel.control.nature], ["Date created", sel.control.created], ["Date of review", sel.control.reviewed], ["Next review", sel.control.nextReview], ["Version no.", sel.version]].map(([k, v]) => (
-              <div key={k} className="flex justify-between border-b border-slate-50 py-1.5 text-sm"><span className="text-slate-400">{k}</span><span className="text-slate-200 font-medium text-right">{v}</span></div>
+              <div key={k} className="flex justify-between border-b border-line py-1.5 text-sm"><span className="text-slate-400">{k}</span><span className="text-slate-200 font-medium text-right">{v}</span></div>
             ))}
           </Card>
           <Card className="p-5">
             <div className="font-semibold text-slate-100 text-sm mb-3">Approval</div>
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between border-b border-slate-50 py-1.5"><span className="text-slate-400">Approver name</span><span className="text-slate-200 font-medium">{sel.control.approver}</span></div>
-              <div className="flex justify-between border-b border-slate-50 py-1.5"><span className="text-slate-400">Approver title</span><span className="text-slate-200 font-medium">{sel.control.approverTitle}</span></div>
-              <div className="flex justify-between border-b border-slate-50 py-1.5"><span className="text-slate-400">e-Signature</span><span className="text-slate-200 font-medium">{sel.status === "Approved" ? "✓ Signed" : "Awaiting"}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-slate-400">Approver name</span><span className="text-slate-200 font-medium">{sel.control.approver}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-slate-400">Approver title</span><span className="text-slate-200 font-medium">{sel.control.approverTitle}</span></div>
+              <div className="flex justify-between border-b border-line py-1.5"><span className="text-slate-400">e-Signature</span><span className="text-slate-200 font-medium">{sel.status === "Approved" ? "✓ Signed" : "Awaiting"}</span></div>
             </div>
             {sel.status !== "Approved" && (
               <div className="mt-4 rounded-xl bg-amber-900 border border-amber-700 p-3 text-xs text-amber-300">This BIA is at "{sel.status}". Next workflow step: <strong>{(sel.workflow.find(w => !w.done) || {}).stage}</strong> by {(sel.workflow.find(w => !w.done) || {}).who}.</div>
@@ -293,7 +293,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                         <div className="text-xs text-slate-500">{p.desc}</div>
                         <div className="text-xs text-violet-300 mt-0.5">{p.frequency}</div>
                       </div>
-                      <button onClick={() => loadExtractedIntoForm(p)} className="text-xs font-semibold text-white bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md rounded-lg px-2.5 py-1.5 whitespace-nowrap transition-colors flex items-center gap-1 flex-shrink-0"><Plus size={11} /> Assess</button>
+                      <button onClick={() => loadExtractedIntoForm(p)} className="text-xs font-semibold text-white btn-primary rounded-lg px-2.5 py-1.5 whitespace-nowrap transition-colors flex items-center gap-1 flex-shrink-0"><Plus size={11} /> Assess</button>
                     </div>
                   ))}
                 </div>
@@ -303,7 +303,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
 
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-500">Select impact level (1/2/3) per category at each timeframe. Per category, <strong className="text-slate-200">RTO</strong> = first hour impact reaches ≥ 2 and <strong className="text-slate-200">MTPD</strong> = first hour it reaches 3. Calculated RTO = minimum across categories; criticality derives from it.</p>
-            <button onClick={() => setAddProc(v => !v)} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> Add process manually</button>
+            <button onClick={() => setAddProc(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> Add process manually</button>
           </div>
 
           {addProc && (() => {
@@ -350,17 +350,17 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 </div>
 
                 <div className="grid grid-cols-4 gap-2 mt-4">
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Calculated RTO</div><div className="text-sm font-semibold text-slate-100">{rto ? tfLabel(rto) : "—"}</div></div>
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">MTPD</div><div className="text-sm font-semibold text-slate-100">{mtpd ? tfLabel(mtpd) : "—"}</div></div>
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#f87171" : crit === "High" ? "#fb923c" : "#475569" }}>{crit}</div></div>
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">RTO prioritization</div><div className="text-sm font-semibold" style={{ color: tier?.c }}>{tier?.t || "—"}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Calculated RTO</div><div className="text-sm font-semibold text-slate-100">{rto ? tfLabel(rto) : "—"}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">MTPD</div><div className="text-sm font-semibold text-slate-100">{mtpd ? tfLabel(mtpd) : "—"}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#b42b2b" : crit === "High" ? "#ad4a12" : "#8a94ab" }}>{crit}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">RTO prioritization</div><div className="text-sm font-semibold" style={{ color: tier?.c }}>{tier?.t || "—"}</div></div>
                 </div>
                 {(crit === "Critical" || crit === "High") && (
                   <div className="mt-3"><label className="text-xs font-medium text-slate-500">RTO justification (required for Critical or High)</label><textarea value={proc.justification} onChange={e => setProc(p => ({ ...p, justification: e.target.value }))} rows={2} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
                 )}
                 <div className="flex justify-end gap-2 mt-4">
                   <button onClick={() => { setAddProc(false); setEditProcNo(null); }} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700">Cancel</button>
-                  <button onClick={saveProcess} disabled={!proc.title || ((crit === "Critical" || crit === "High") && !proc.justification)} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold transition-colors">{editProcNo != null ? "Update process" : "Save process"}</button>
+                  <button onClick={saveProcess} disabled={!proc.title || ((crit === "Critical" || crit === "High") && !proc.justification)} className="btn-primary disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold transition-colors">{editProcNo != null ? "Update process" : "Save process"}</button>
                 </div>
               </Card>
             );
@@ -405,12 +405,12 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                   </table>
                 </div>
                 <div className="grid grid-cols-4 gap-2 mt-3">
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Calculated RTO</div><div className="text-sm font-semibold text-slate-100">{rto ? tfLabel(rto) : "—"}</div></div>
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">MTPD</div><div className="text-sm font-semibold text-slate-100">{mtpd ? tfLabel(mtpd) : "—"}</div></div>
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#f87171" : crit === "High" ? "#fb923c" : "#475569" }}>{crit}</div></div>
-                  <div className="bg-slate-700 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">RTO prioritization</div><div className="text-sm font-semibold" style={{ color: tier?.c }}>{tier?.t || "—"}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Calculated RTO</div><div className="text-sm font-semibold text-slate-100">{rto ? tfLabel(rto) : "—"}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">MTPD</div><div className="text-sm font-semibold text-slate-100">{mtpd ? tfLabel(mtpd) : "—"}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#b42b2b" : crit === "High" ? "#ad4a12" : "#8a94ab" }}>{crit}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">RTO prioritization</div><div className="text-sm font-semibold" style={{ color: tier?.c }}>{tier?.t || "—"}</div></div>
                 </div>
-                {p.justification && <div className="mt-2 text-xs text-slate-500 bg-slate-700 rounded-lg px-3 py-2"><strong>RTO justification:</strong> {p.justification}</div>}
+                {p.justification && <div className="mt-2 text-xs text-slate-500 bg-inset-2 rounded-lg px-3 py-2"><strong>RTO justification:</strong> {p.justification}</div>}
               </Card>
             );
           })}
@@ -430,7 +430,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                     <div className="px-3 py-2 text-white text-xs font-semibold flex items-center justify-between" style={{ background: tierDef.c }}><span>{tierDef.t}</span><span className="opacity-90">{inTier.length}</span></div>
                     <div className="p-2.5 space-y-1.5 min-h-[60px]">
                       <div className="text-xs text-slate-400">{tierDef.label.split(" - ")[1]}</div>
-                      {inTier.map(p => <div key={p.no} className="text-xs text-slate-200 bg-slate-700 rounded-lg px-2 py-1 truncate" title={p.title}>{p.title}</div>)}
+                      {inTier.map(p => <div key={p.no} className="text-xs text-slate-200 bg-inset-2 rounded-lg px-2 py-1 truncate" title={p.title}>{p.title}</div>)}
                       {inTier.length === 0 && <div className="text-xs text-slate-300">—</div>}
                     </div>
                   </div>
@@ -478,7 +478,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-500 max-w-2xl">IT services and applications the critical processes depend on. App RPO/RTO are compared against business-desired values; shortfalls become continuity risks. IT services cross-link to InfoSec assets.</p>
-            <button onClick={() => setAddItDep(v => !v)} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> Add IT dependency</button>
+            <button onClick={() => setAddItDep(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> Add IT dependency</button>
           </div>
           {addItDep && (
             <Card className="p-5">
@@ -493,7 +493,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 <div><label className="text-xs font-medium text-slate-500">Application RPO</label><input value={itDepForm.appRPO} onChange={e => setItDepForm(f => ({ ...f, appRPO: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
                 <div><label className="text-xs font-medium text-slate-500">Application RTO</label><input value={itDepForm.appRTO} onChange={e => setItDepForm(f => ({ ...f, appRTO: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" placeholder="e.g. 4h" /></div>
               </div>
-              <div className="flex justify-end gap-2 mt-4"><button onClick={() => setAddItDep(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700">Cancel</button><button onClick={saveItDep} disabled={!itDepForm.name} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold transition-colors">Add dependency</button></div>
+              <div className="flex justify-end gap-2 mt-4"><button onClick={() => setAddItDep(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700">Cancel</button><button onClick={saveItDep} disabled={!itDepForm.name} className="btn-primary disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold transition-colors">Add dependency</button></div>
             </Card>
           )}
           <Card className="overflow-x-auto">
@@ -524,7 +524,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-500 max-w-2xl">People, facilities, equipment, vital records and vendors the critical processes need. The minimum recovery requirement drives BCP resourcing.</p>
-            <button onClick={() => setAddResDep(v => !v)} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> Add resource dependency</button>
+            <button onClick={() => setAddResDep(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> Add resource dependency</button>
           </div>
           {addResDep && (
             <Card className="p-5">
@@ -537,7 +537,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 <div><label className="text-xs font-medium text-slate-500">Criticality</label><select value={resDepForm.criticality} onChange={e => setResDepForm(f => ({ ...f, criticality: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">{["High", "Medium", "Low"].map(c => <option key={c}>{c}</option>)}</select></div>
                 <div className="md:col-span-3"><label className="text-xs font-medium text-slate-500">Recovery strategy</label><input value={resDepForm.recovery} onChange={e => setResDepForm(f => ({ ...f, recovery: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
               </div>
-              <div className="flex justify-end gap-2 mt-4"><button onClick={() => setAddResDep(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700">Cancel</button><button onClick={saveResDep} disabled={!resDepForm.desc} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold transition-colors">Add dependency</button></div>
+              <div className="flex justify-end gap-2 mt-4"><button onClick={() => setAddResDep(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700">Cancel</button><button onClick={saveResDep} disabled={!resDepForm.desc} className="btn-primary disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold transition-colors">Add dependency</button></div>
             </Card>
           )}
           <Card className="overflow-x-auto">
@@ -548,7 +548,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 {sel.resDeps.map(d => (
                   <tr key={d.no} className="border-t border-slate-700">
                     <td className="px-4 py-3 text-slate-400">{d.no}</td>
-                    <td className="px-4 py-3"><span className="text-xs bg-slate-700 rounded-full px-2 py-0.5 text-slate-300">{d.type}</span></td>
+                    <td className="px-4 py-3"><span className="text-xs bg-inset-2 rounded-full px-2 py-0.5 text-slate-300">{d.type}</span></td>
                     <td className="px-4 py-3 font-medium text-slate-100">{d.desc}</td>
                     <td className="px-4 py-3 text-slate-300">{d.bau}</td>
                     <td className="px-4 py-3 text-slate-300">{d.minRecovery}</td>
@@ -572,7 +572,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
             <Card className="p-5">
               <div className="flex items-center justify-between mb-3">
                 <div className="font-semibold text-slate-100 text-sm">Critical processes in scope <span className="font-normal text-slate-400">({critProcs.length})</span></div>
-                <button onClick={() => setAddBiaRisk(v => !v)} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> Assess a continuity risk</button>
+                <button onClick={() => setAddBiaRisk(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> Assess a continuity risk</button>
               </div>
               {critProcs.length === 0 && <div className="text-sm text-slate-400">No critical processes yet — complete the impact assessment first.</div>}
               <div className="grid md:grid-cols-2 gap-2">
@@ -608,7 +608,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 </div>
                 <div className="flex items-center justify-between mt-3">
                   <div className="text-xs text-slate-500">Inherent: <strong style={{ color: RATE_COLORS[matrixRating(biaRiskForm.likelihood, biaRiskForm.impact)].text }}>{biaRiskForm.likelihood + biaRiskForm.impact} · {matrixRating(biaRiskForm.likelihood, biaRiskForm.impact)}</strong> · category <strong>{biaRiskForm.category}</strong> → reflects under BCMS risks</div>
-                  <div className="flex gap-2"><button onClick={() => setAddBiaRisk(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700">Cancel</button><button onClick={saveBiaRisk} disabled={!biaRiskForm.title || !biaRiskForm.process} className="bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold transition-colors">Save risk</button></div>
+                  <div className="flex gap-2"><button onClick={() => setAddBiaRisk(false)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-300 border border-slate-700">Cancel</button><button onClick={saveBiaRisk} disabled={!biaRiskForm.title || !biaRiskForm.process} className="btn-primary disabled:opacity-40 text-white rounded-xl px-5 py-2 text-sm font-semibold transition-colors">Save risk</button></div>
                 </div>
               </Card>
             )}
@@ -635,7 +635,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                       addRisk && addRisk({ id: newId, title: r.title, statement: r.desc || r.title, dept: sel.control.department, process: r.process || "—", category: cat, owner: r.owner || "To be assigned", controlOwner: "To be assigned", mitOwner: r.owner || "To be assigned", L: r.likelihood || 3, I: r.impact || 4, ctrl: 5, lifecycle: "Submitted", treatment: r.treatment || "—", kri: "—", tier: 2, sharedWith: [], links: { incidents: 0, bia: sel.id, assets: 0, assetIds: [], infosec: [] }, review: r.target || "—" });
                       setDocs(ds => ds.map(d => d.id !== selId ? d : { ...d, risks: d.risks.map(x => x === r ? { ...x, erm: newId } : x) }));
                       toast(`${r.title} promoted to the register as ${newId} (${cat})`, "success");
-                    }} className="text-xs text-white bg-gradient-to-b from-teal-500 to-teal-700 hover:from-teal-400 hover:to-teal-600 shadow-md rounded-lg px-2.5 py-1.5 font-medium whitespace-nowrap transition-colors flex-shrink-0">Promote to register</button>}
+                    }} className="text-xs text-white btn-primary rounded-lg px-2.5 py-1.5 font-medium whitespace-nowrap transition-colors flex-shrink-0">Promote to register</button>}
                   </div>
                 </Card>
               ))}

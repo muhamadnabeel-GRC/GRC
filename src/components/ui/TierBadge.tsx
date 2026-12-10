@@ -1,8 +1,8 @@
 import type { RiskTier } from "@/types/domain";
 
 export const TIER_META: Record<RiskTier, { short: string; label: string; color: string; bg: string }> = {
-  1: { short: "Tier 1", label: "Organizational", color: "#5eead4", bg: "rgba(45,212,191,0.14)" },
-  2: { short: "Tier 2", label: "Departmental", color: "#cbd5e1", bg: "rgba(148,163,184,0.14)" },
+  1: { short: "Tier 1", label: "Organizational", color: "#12665f", bg: "rgba(31,158,145,0.14)" },
+  2: { short: "Tier 2", label: "Departmental", color: "#414b66", bg: "rgba(40,52,90,0.084)" },
 };
 
 /** "Tier 1 · Organizational" / "Tier 2 · Departmental". `compact` shows only "T1"/"T2". */
