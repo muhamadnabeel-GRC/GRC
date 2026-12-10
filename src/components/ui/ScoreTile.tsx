@@ -22,7 +22,6 @@ export const ScoreTile = ({ label, value, sub, tone = "#12766e", pct = 100, icon
   const arc = 2 * Math.PI * 21; // secondary inner arc
   return (
     <div className="relative rounded-2xl p-4 overflow-hidden" style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0.7))", border: "1px solid rgba(40,52,90,0.096)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)" }}>
-      <div className="absolute -right-8 -top-8 w-24 h-24 rounded-full" style={{ background: tone, opacity: 0.16, filter: "blur(6px)" }} />
       <div className="flex items-center gap-3 relative">
         <svg width="76" height="76" viewBox="0 0 80 80" className="flex-shrink-0">
           {/* HUD tick scale */}
@@ -35,7 +34,7 @@ export const ScoreTile = ({ label, value, sub, tone = "#12766e", pct = 100, icon
           {/* faint counter inner arc for depth */}
           <circle cx="40" cy="40" r="21" fill="none" stroke="rgba(40,52,90,0.112)" strokeWidth="1"
             strokeDasharray={`${draw * frac * 0.55 * arc} ${arc}`} transform="rotate(90 40 40)" style={{ transition: "stroke-dasharray 1.1s ease" }} />
-          <text x="40" y="46.5" textAnchor="middle" fontSize="19" fontWeight="700" fill="#1b2236" style={{ fontFamily: "Ubuntu, system-ui, sans-serif" }}>{value}</text>
+          <text x="40" y="46.5" textAnchor="middle" fontSize="19" fontWeight="700" fill="#1b2236" style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}>{value}</text>
         </svg>
         <div className="min-w-0">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-300 leading-snug">{label}</div>

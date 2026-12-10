@@ -180,7 +180,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         </Section>
 
         {/* ── 3 · Linkage ── */}
-        <Section n={3} title="What it is linked to" hint="The assets this risk could hit, the processes that would stop, and how we would recover." tip="reaches" color="#6a3fc9" icon={<GitMerge size={14} />}>
+        <Section n={3} title="What it is linked to" hint="The assets this risk could hit, the processes that would stop, and how we would recover." tip="reaches" color="#74555f" icon={<GitMerge size={14} />}>
           <RiskLinkagePanel linkage={linkage} ctx={ctx} onOpenAsset={openAsset} stacked />
         </Section>
 

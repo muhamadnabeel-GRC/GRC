@@ -12,12 +12,12 @@ import { Activity, AlertTriangle, CheckCircle2, ListChecks, PenLine, Plus, Send,
 import type { InherentRating, ResidualClass } from "@/types/domain";
 
 export const colors = {
-  canvas: "#eceef6",
+  canvas: "#efeef2",
   panel: "#ffffff",
   navy: "#232c47",
   teal: "#1b867d",
   cyan: "#1987a1",
-  violet: "#814cdb",
+  violet: "#8d6b75",
   textPrimary: "#1b2236",
   textSecondary: "#56607a",
   textDim: "#68728a",
@@ -40,8 +40,8 @@ export const shadows = {
 } as const;
 
 export const fonts = {
-  display: "Ubuntu, ui-sans-serif, system-ui, sans-serif",
-  body: "Ubuntu, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+  display: "'Google Sans', ui-sans-serif, system-ui, sans-serif",
+  body: "'Google Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
 } as const;
 
 /** Frosted-glass card style — mirrors the .glass-card utility for places that need it as an object. */

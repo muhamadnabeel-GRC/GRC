@@ -115,7 +115,7 @@ const Detail = ({ row }: { row: RegisterRow }) => {
         </div>
       </Card>
 
-      <Box title="Treatment decision" hint="How will this risk be handled?" color="#6a3fc9">
+      <Box title="Treatment decision" hint="How will this risk be handled?" color="#74555f">
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-2">
           {STRATEGIES.map(([k, d]) => (
             <button key={k} onClick={() => st.updateRisk(row.id, { treatment: k })} aria-pressed={row.treatment === k} className={`text-left rounded-xl border px-3 py-2.5 transition-colors ${row.treatment === k ? "border-violet-400/60 bg-violet-500/10" : "border-slate-700 hover:border-slate-500"}`}>

@@ -3,7 +3,7 @@ import type { Domain } from "@/lib/linkage";
 
 export const DOMAIN_META: Record<Domain, { label: string; full: string; color: string; bg: string; icon: LucideIcon }> = {
   ERM: { label: "ERM", full: "Enterprise Risk · ISO 31000", color: "#12665f", bg: "rgba(31,158,145,0.14)", icon: Shield },
-  ISMS: { label: "ISMS", full: "Information Security · ISO 27001", color: "#5e30a7", bg: "rgba(124,85,224,0.16)", icon: Lock },
+  ISMS: { label: "ISMS", full: "Information Security · ISO 27001", color: "#5f4650", bg: "rgba(154,119,131,0.16)", icon: Lock },
   BCMS: { label: "BCMS", full: "Business Continuity · ISO 22301", color: "#136f86", bg: "rgba(31,156,184,0.14)", icon: Activity },
 };
 

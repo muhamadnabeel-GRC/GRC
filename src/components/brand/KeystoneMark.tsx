@@ -8,8 +8,8 @@
 
 export const MARK = {
   navy: "#232c47",
-  slate: "#5a6aa6",
-  mist: "#aab4de",
+  slate: "#7b8399",
+  mist: "#cdb9be",
   teal: "#1b867d",
   /** Radius of the centre line of the ring, and its thickness. */
   ringR: 63,
@@ -21,8 +21,8 @@ export const MARK = {
   /** Arcs as [start, end] in degrees, clockwise from the top. */
   arcs: [
     { from: 32, to: 112, color: "#232c47" },
-    { from: 124, to: 236, color: "#5a6aa6" },
-    { from: 248, to: 328, color: "#aab4de" },
+    { from: 124, to: 236, color: "#7b8399" },
+    { from: 248, to: 328, color: "#cdb9be" },
   ],
 } as const;
 

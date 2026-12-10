@@ -34,7 +34,7 @@ export const OrangeLanding = ({ title, sub, icon: Icon, wedges, onPick, navigate
   };
   const mx = stats ? Math.max(...stats.map((s) => Number(s.value) || 0), 1) : 1;
   return (
-    <div className="rounded-3xl p-6 md:p-8" style={{ background: "linear-gradient(160deg,#f4f6fb 0%,#eceef6 62%,#f4f6fb 100%)", border: "1px solid rgba(40,52,90,0.07)", boxShadow: "0 20px 60px rgba(27,34,54,0.3)" }}>
+    <div className="rounded-3xl p-6 md:p-8" style={{ background: "linear-gradient(160deg,#f4f6fb 0%,#efeef2 62%,#f4f6fb 100%)", border: "1px solid rgba(40,52,90,0.07)", boxShadow: "0 20px 60px rgba(27,34,54,0.3)" }}>
       <div className="flex items-center gap-3 mb-1">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(31,158,145,0.14)", boxShadow: "0 0 18px rgba(31,158,145,0.25)" }}>
           {Icon && <Icon size={19} className="text-teal-300" />}

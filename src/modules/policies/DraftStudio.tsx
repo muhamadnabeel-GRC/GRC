@@ -775,7 +775,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
     <div className="space-y-4">
       <Card className="p-5">
         <div className="flex flex-wrap items-center gap-4 mb-4">
-          <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(124,85,224,0.14)", color: "#5e30a7" }}><Sparkles size={20} /></div>
+          <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(154,119,131,0.14)", color: "#5f4650" }}><Sparkles size={20} /></div>
           <div className="flex-1 min-w-[260px]">
             <div className="font-semibold text-slate-100">Need a new policy or procedure?</div>
             <p className="text-sm text-slate-400 mt-0.5">Say what you need and the AI assistant writes a first draft based on good practice and the standards you choose. You finalize it, and it is approved here before it joins the library.</p>

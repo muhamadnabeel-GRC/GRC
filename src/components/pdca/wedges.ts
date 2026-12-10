@@ -22,7 +22,7 @@ export interface PdcaPhase {
 export const PHASE_COLOR: Record<PdcaPhaseName, string> = {
   Plan: "#1f9e91",
   Do: "#2f96cf",
-  Check: "#8b63e6",
+  Check: "#9a7783",
   Act: "#dea020",
 };
 

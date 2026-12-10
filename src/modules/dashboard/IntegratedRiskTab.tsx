@@ -67,7 +67,7 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate }:
             <div className="flex flex-wrap items-center gap-1.5 mt-3 text-xs">
               {[
                 ["Risk", "#3fb3a5"],
-                ["Assets it hits · ISMS", "#a892ee"],
+                ["Assets it hits · ISMS", "#c0a7ae"],
                 ["Processes that stop · BIA", "#55bdd3"],
                 ["How we recover · BCP", "#8db4ee"],
               ].map(([t, c], i) => (
@@ -206,7 +206,7 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate }:
             />
           )}
           {unlinkedIsms.length > 0 && (
-            <div className="mt-2 rounded-xl p-3 flex items-center gap-3 bg-violet-500/[0.06]" style={{ borderLeft: "3px solid #8b63e6" }}>
+            <div className="mt-2 rounded-xl p-3 flex items-center gap-3 bg-violet-500/[0.06]" style={{ borderLeft: "3px solid #9a7783" }}>
               <Layers size={15} className="text-violet-300 flex-shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-slate-100">

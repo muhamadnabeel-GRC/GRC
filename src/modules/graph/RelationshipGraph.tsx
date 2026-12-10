@@ -25,7 +25,7 @@ const KIND: Record<Kind, { color: string; name: string }> = {
   kri: { color: "#b7791f", name: "Indicator (KRI)" },
   action: { color: "#d45f22", name: "Action" },
   incident: { color: "#c2407f", name: "Incident" },
-  asset: { color: "#6a3fc9", name: "Information asset" },
+  asset: { color: "#74555f", name: "Information asset" },
   process: { color: "#136f86", name: "Critical process" },
   plan: { color: "#2c56b8", name: "Continuity plan" },
   gap: { color: "#b42b2b", name: "Gap" },
@@ -61,7 +61,7 @@ const CY = H / 2 + 8;
 const ORB = 62;
 const NODE_H = 40;
 const RING = { left: 262, asset: 192, process: 452, plan: 702 };
-const FONT = "Ubuntu, system-ui, sans-serif";
+const FONT = "'Google Sans', system-ui, sans-serif";
 const RISK = "risk";
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);

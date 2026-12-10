@@ -79,7 +79,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
   const scopedSug = suggestions.filter((s) => inScope(s.dept) && policies.some((d) => d.id === s.docId && inScope(d.dept)));
   const tiles = [
     { n: policies.filter((d) => inScope(d.dept)).length, l: "Documents", c: "#12665f" },
-    { n: policies.filter((d) => inScope(d.dept) && d.review).length, l: "Reviewed", c: "#6a3fc9" },
+    { n: policies.filter((d) => inScope(d.dept) && d.review).length, l: "Reviewed", c: "#74555f" },
     { n: scopedSug.filter((s) => s.status === "new").length, l: "Suggested risks to look at", c: "#8f5a0a" },
     { n: scopedSug.filter((s) => s.status === "added").length, l: "Added to the risk register", c: "#0f7a57" },
   ];
@@ -204,7 +204,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
           const count = t === "Document library" ? policies.filter((d) => inScope(d.dept)).length : inProgress;
           const on = tab === t;
           return (
-            <button key={t} role="tab" aria-selected={on} onClick={() => setTab(t)} className={`px-3.5 py-1.5 rounded-xl text-sm font-medium flex items-center gap-2 ${on ? "btn-primary" : "text-slate-400 hover:text-slate-100 hover:bg-white/70"}`}>
+            <button key={t} role="tab" aria-selected={on} onClick={() => setTab(t)} className={`px-3.5 py-1.5 rounded-xl text-sm font-medium flex items-center gap-2 ${on ? "btn-primary" : "text-slate-400"}`}>
               {t}
               <span className={`text-[11px] rounded-full px-1.5 py-0.5 ${on ? "bg-white/20 text-white" : "bg-inset-2 text-slate-300"}`}>{count}</span>
               {t === "Drafting & approvals" && waiting > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold" style={{ background: "#f0c75a", color: "#3a2a02" }}>{waiting} for you</span>}

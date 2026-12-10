@@ -11,13 +11,13 @@ const STEPS: [string, string, string][] = [
   ["1 · Inherent", "Impact (1–5) and likelihood (1–5) are read off the matrix to give the inherent rating. Their sum is kept as the risk score.", "#e2772d"],
   ["2 · Controls", "Each current control is rated 1–10, where 1 is strongest. The risk takes the average, rounded.", "#2f96cf"],
   ["3 · Residual", "The inherent rating and the control rating together give the management attention level, which stands for the residual risk level.", "#1f9e91"],
-  ["4 · Final", "The same table is read again with the rating of the additional (treatment) controls. That is the target.", "#8b63e6"],
+  ["4 · Final", "The same table is read again with the rating of the additional (treatment) controls. That is the target.", "#9a7783"],
 ];
 const GROUPS: [ColumnGroup, string][] = [["Risk register", "#1f9e91"], ["Current controls", "#2f96cf"], ["Risk treatment", "#e2772d"]];
 const TIERS: [string, string, string, string][] = [
   ["Tier 1 · Organizational", "Risks to the organization as a whole or across departments. Owned by executives and overseen by the Risk & Resilience Committee.", "e.g. ERM-001 Critical digital services disruption", "#3fb3a5"],
   ["Tier 2 · Departmental", "Risks within one department or section, managed locally. Escalated to Tier 1 when other departments are affected.", "e.g. ERM-010 Data centre outage (IT)", "#414b66"],
-  ["Asset level · ISO 27001", "Risks to a single information asset, assessed by the security team. Each one rolls up to a Tier 1 or Tier 2 risk.", "e.g. IS-01 Ransomware on ERP Core → ERM-001", "#a892ee"],
+  ["Asset level · ISO 27001", "Risks to a single information asset, assessed by the security team. Each one rolls up to a Tier 1 or Tier 2 risk.", "e.g. IS-01 Ransomware on ERP Core → ERM-001", "#c0a7ae"],
 ];
 
 /** The scoring method in one place: scales, both matrices, control ratings, categories, and where each register field is captured. */
@@ -104,7 +104,7 @@ export const MethodologyPanel = () => (
       </div>
     </Box>
 
-    <Box title="Risk categories" hint={`${RISK_CATEGORIES.length} categories in ${CATEGORY_GROUPS.length} groups. Pick the one that best describes where the risk comes from.`} color="#6a3fc9">
+    <Box title="Risk categories" hint={`${RISK_CATEGORIES.length} categories in ${CATEGORY_GROUPS.length} groups. Pick the one that best describes where the risk comes from.`} color="#74555f">
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
         {CATEGORY_GROUPS.map((g) => {
           const subs = RISK_CATEGORIES.filter((c) => c !== g && categoryGroup(c) === g);

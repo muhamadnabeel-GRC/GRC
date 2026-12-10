@@ -14,7 +14,7 @@ import type { Navigate, OrgNode, StaffMember } from "@/types/domain";
 
 const LINE = "rgba(31,158,145,0.3)";
 const TONE = {
-  Oversight: "#8b63e6",
+  Oversight: "#9a7783",
   Executive: "#55bdd3",
   Division: "#1f9e91",
   Department: "#4e86e3",
@@ -196,7 +196,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
 
         {/* ── Top of the house ── */}
         <div className="flex flex-col items-center">
-          <div className="rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-full" style={{ background: "rgba(124,85,224,0.08)", border: "1px solid rgba(124,85,224,0.35)" }}>
+          <div className="rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-full" style={{ background: "rgba(154,119,131,0.08)", border: "1px solid rgba(154,119,131,0.35)" }}>
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: TONE.Oversight + "22", color: TONE.Oversight }}><Landmark size={16} /></div>
             <div className="min-w-0">
               <Level color={TONE.Oversight}>Oversight</Level>

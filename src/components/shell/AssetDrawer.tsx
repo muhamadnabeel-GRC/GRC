@@ -144,7 +144,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
           title="How important is it?"
           hint="Rated 1–5 for confidentiality, integrity and availability. Minimums come from the processes and risks linked to it."
           tip="minimum"
-          color="#6a3fc9"
+          color="#74555f"
           icon={<Lock size={14} />}
           action={
             !editing ? (

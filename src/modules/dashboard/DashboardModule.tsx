@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState } from "react";
-import { Activity, AlertTriangle, BarChart3, BookOpen, Eye, Lock, Plus, Shield, Zap } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, BookOpen, Eye, LayoutDashboard, Link2, Lock, Plus, Shield, Zap } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { TierStrip } from "@/components/charts/TierStrip";
 import { Card } from "@/components/ui/Card";
@@ -23,8 +23,12 @@ import { useLinkageContext } from "@/store/useLinkage";
 import { CriticalServices } from "@/modules/dashboard/CriticalServices";
 import { IntegratedRiskTab } from "@/modules/dashboard/IntegratedRiskTab";
 
+/* Tab names are written out in full, the same way the modules are named in the side menu. */
+const DASH_TABS = ["Overview", "Integrated Risk", "Enterprise Risk", "Business Continuity", "Information Security"];
+const DASH_TAB_ICONS = { "Overview": LayoutDashboard, "Integrated Risk": Link2, "Enterprise Risk": Shield, "Business Continuity": Activity, "Information Security": Lock };
+
 export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, deptScope }) => {
-  const [tab, setTab] = useState("Centralized Overview");
+  const [tab, setTab] = useState("Overview");
   const linkCtx = useLinkageContext(risks);
   const [drill, setDrill] = useState("All departments");
   const isMaster = !deptScope;
@@ -85,13 +89,13 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
         title={isMaster ? "GRC Dashboard — " + scopeName : `${deptScope} — ${role === "Department Head" ? "Department Cockpit" : "Champion Workspace"}`}
         sub={isMaster ? "Organization-wide picture with drill-down to any department." : "Your department's risks, continuity and security posture — plus enterprise risks shared with you."} />
       <ScopeBar isMaster={isMaster} drill={drill} setDrill={setDrill} dept={deptScope} />
-      <TabBar tabs={["Centralized Overview", "Integrated Risk", "ERM", "BCMS", "ISMS"]} active={tab} onChange={setTab} />
+      <TabBar tabs={DASH_TABS} icons={DASH_TAB_ICONS} active={tab} onChange={setTab} />
 
       {tab === "Integrated Risk" && <IntegratedRiskTab risks={scoped} ctx={linkCtx} openRisk={openRisk} openAsset={openAsset} navigate={navigate} />}
 
       {/* ════ CENTRALIZED OVERVIEW — leader-first posture across Risk · BCM · InfoSec · Compliance ════ */}
       {/* ════ CENTRALIZED OVERVIEW — leader posture: how healthy, where's the exposure, what's critical ════ */}
-      {tab === "Centralized Overview" && (() => {
+      {tab === "Overview" && (() => {
         const soaImpl = Math.round((SOA.filter(s => s.impl === "Implemented").length / SOA.length) * 100);
         const compAvg = Math.round(STANDARDS.reduce((s, x) => s + x.score, 0) / STANDARDS.length);
         const bcmReadiness = 71;
@@ -267,7 +271,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
           </div>
                 );
       })()}
-      {tab === "ERM" && (
+      {tab === "Enterprise Risk" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
             <Stat label="Tier 1 · Organizational" value={tier1.length} sub="Executive ownership · committee oversight" tone="#12766e" />
@@ -366,7 +370,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       )}
 
       {/* ════ BCM TAB ════ */}
-      {tab === "BCMS" && (
+      {tab === "Business Continuity" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
             <Stat label="BIA coverage" value={`${biaRows.filter(b => b.status !== "Not Started").length} / ${biaRows.length || 0}`} tone="#12766e" />
@@ -437,7 +441,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       )}
 
       {/* ════ INFOSEC TAB ════ */}
-      {tab === "ISMS" && (
+      {tab === "Information Security" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
             <Stat label="Assets in scope" value={assets.length} sub={`${assets.filter(a => a.crit === "Critical").length} critical`} tone="#12766e" />
