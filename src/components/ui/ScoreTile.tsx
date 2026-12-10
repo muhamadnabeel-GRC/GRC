@@ -15,7 +15,7 @@ interface ScoreTileProps {
 
 /** HUD ring gauge KPI tile: tick scale, glowing arc, inner counter-arc; animates on mount. */
 
-export const ScoreTile = ({ label, value, sub, tone = "#12766e", pct = 100, icon: Icon, delay = 0 }: ScoreTileProps) => {
+export const ScoreTile = ({ label, value, sub, tone = "#486f6a", pct = 100, icon: Icon, delay = 0 }: ScoreTileProps) => {
   const [draw, setDraw] = useState(0);
   useEffect(() => { const t = setTimeout(() => setDraw(1), 80 + delay); return () => clearTimeout(t); }, [delay]);
   const R = 27, circ = 2 * Math.PI * R, frac = Math.max(0.03, Math.min(1, (pct || 0) / 100));

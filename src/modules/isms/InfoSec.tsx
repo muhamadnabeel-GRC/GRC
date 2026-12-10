@@ -66,17 +66,17 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
   const [af, setAf] = useState({ name: "", type: "Application", owner: "", bizOwner: "", techOwner: "", dept: deptScope || DEPTS[0], process: "", supports: [], C: 3, I: 3, A: 3, classification: "Internal", personalData: "No", regulatory: "No", vendor: "", controls: "", backup: "", rto: "", rpo: "" });
 
   const isPhases = [
-    { phase: "Plan", label: "Asset Inventory", d: "Register assets, owners and CIA ratings — the foundation of ISO 27001.", color: "#12766e", tab: "Asset Inventory", badge: `${ALL_ASSETS.length} assets`, badgeColor: "#1f9e91" },
-    { phase: "Do", label: "Risk Assessment", d: "Assess asset × threat × vulnerability × CIA to derive residual risk.", color: "#2a5f9e", tab: "Risk Assessment", badge: `${ALL_IS.length} risks`, badgeColor: "#3b7fc4" },
-    { phase: "Check", label: "Statement of Applicability", d: "Annex A applicability, implementation status and evidence.", color: "#8f5a0a", tab: "Statement of Applicability", badge: `${SOA.filter(s => s.impl === "Implemented").length}/${SOA.length} implemented`, badgeColor: "#dea020" },
-    { phase: "Act", label: "Roll up to ERM", d: "Each asset risk rolls up to an enterprise risk — never an island.", color: "#ad4a12", tab: "How It Links", badge: `${ALL_IS.filter(r => r.erm).length}/${ALL_IS.length} linked`, badgeColor: "#e2772d" },
+    { phase: "Plan", label: "Asset Inventory", d: "Register assets, owners and CIA ratings — the foundation of ISO 27001.", color: "#486f6a", tab: "Asset Inventory", badge: `${ALL_ASSETS.length} assets`, badgeColor: "#65948d" },
+    { phase: "Do", label: "Risk Assessment", d: "Assess asset × threat × vulnerability × CIA to derive residual risk.", color: "#47607f", tab: "Risk Assessment", badge: `${ALL_IS.length} risks`, badgeColor: "#607fa1" },
+    { phase: "Check", label: "Statement of Applicability", d: "Annex A applicability, implementation status and evidence.", color: "#7c6245", tab: "Statement of Applicability", badge: `${SOA.filter(s => s.impl === "Implemented").length}/${SOA.length} implemented`, badgeColor: "#c6a877" },
+    { phase: "Act", label: "Roll up to ERM", d: "Each asset risk rolls up to an enterprise risk — never an island.", color: "#8f5f49", tab: "How It Links", badge: `${ALL_IS.filter(r => r.erm).length}/${ALL_IS.length} linked`, badgeColor: "#c08a6c" },
   ];
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Lock} title={deptScope ? `Information Security — ${deptScope}` : "Information Security"}
       sub="Information security as a continual cycle (ISO/IEC 27001). Follow the numbered steps; asset risks always roll up to the enterprise risk register."
       wedges={IS_WEDGES()} onPick={setTab} navigate={navigate}
-      stats={[{ label: "Assets", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical`, tone: "#12766e" }, { label: "InfoSec risks", value: isRisks.length }, { label: "SoA implemented", value: `${SOA.filter(s => s.impl === "Implemented").length}/${SOA.length}` }, { label: "High availability", value: assets.filter(a => a.A >= 5).length, sub: "→ BCM" }]} />;
+      stats={[{ label: "Assets", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical`, tone: "#486f6a" }, { label: "InfoSec risks", value: isRisks.length }, { label: "SoA implemented", value: `${SOA.filter(s => s.impl === "Implemented").length}/${SOA.length}` }, { label: "High availability", value: assets.filter(a => a.A >= 5).length, sub: "→ BCM" }]} />;
   }
 
   return (
@@ -276,7 +276,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
       {tab === "Statement of Applicability" && (
         <Card className="overflow-x-auto">
           <div className="flex gap-4 p-4 border-b border-slate-700 text-sm">
-            {[["Applicable", 5, "#21a87b"], ["Partially applicable", 1, "#dea020"], ["Implemented", 3, "#1f9e91"], ["Evidence expired", 1, "#de5555"]].map(([l, v, c]) => (
+            {[["Applicable", 5, "#699d86"], ["Partially applicable", 1, "#c6a877"], ["Implemented", 3, "#65948d"], ["Evidence expired", 1, "#b67572"]].map(([l, v, c]) => (
               <span key={l} className="flex items-center gap-1.5 text-slate-300"><Dot color={c} />{v} {l}</span>
             ))}
           </div>
@@ -304,7 +304,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
         <div className="space-y-4">
           <div className="grid md:grid-cols-3 gap-3">
             {[
-              ["Tier 1 · Organizational", "Enterprise risk register", "Risks to the whole organization, owned at executive level.", risks.filter(r => r.tier === 1).length + " risks", "#3fb3a5"],
+              ["Tier 1 · Organizational", "Enterprise risk register", "Risks to the whole organization, owned at executive level.", risks.filter(r => r.tier === 1).length + " risks", "#79a9a1"],
               ["Tier 2 · Departmental", "Enterprise risk register", "Risks within a department or section — most IT risks live here.", risks.filter(r => r.tier === 2).length + " risks", "#414b66"],
               ["Asset level", "This module · ISO 27001", "Threat × weakness × CIA on one asset. Rolls up to Tier 1 or Tier 2.", ALL_IS.length + " asset risks", "#c0a7ae"],
             ].map(([t, where, d, n, c], i) => (

@@ -67,10 +67,10 @@ const Assessment = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) =>
       </Card>
 
       <div className="grid xl:grid-cols-2 gap-3">
-        <Box title="Inherent impact" hint="If this happened with no controls at all, how bad would it be?" color="#ad4a12">
+        <Box title="Inherent impact" hint="If this happened with no controls at all, how bad would it be?" color="#8f5f49">
           <ScaleButtons scale={IMPACT_SCALE.map((s) => ({ ...s, text: IMPACT_HELP[s.v] }))} value={I} onPick={setI} />
         </Box>
-        <Box title="Inherent likelihood" hint="With no controls at all, how likely is it to happen?" color="#136491">
+        <Box title="Inherent likelihood" hint="With no controls at all, how likely is it to happen?" color="#426278">
           <ScaleButtons scale={LIKELIHOOD_SCALE} value={L} onPick={setL} />
           <div className="mt-3 rounded-xl bg-sky-500/[0.07] border border-sky-400/20 p-3">
             <div className="text-xs font-semibold text-sky-200 flex items-center gap-1.5"><Lightbulb size={12} /> Three things to weigh</div>
@@ -83,7 +83,7 @@ const Assessment = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) =>
         </Box>
       </div>
 
-      <Box title="Result" hint="Read from the matrix: impact counts for more than likelihood." color="#12766e">
+      <Box title="Result" hint="Read from the matrix: impact counts for more than likelihood." color="#486f6a">
         <div className="grid md:grid-cols-2 gap-5 items-center">
           <div className="max-w-sm">
             <MatrixGrid active={{ L, I }} onCell={(l, i) => { setL(l); setI(i); }} cell={(l, i) => (l === L && i === I ? "●" : null)} />

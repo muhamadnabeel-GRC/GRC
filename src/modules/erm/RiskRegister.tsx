@@ -16,7 +16,7 @@ import { ratingTone } from "./ControlsPanel";
 import { AttentionPill, Box, Fact, LevelPill, ghostBtn } from "./parts";
 import { Progress, STATUS_TONE } from "./TreatmentPanel";
 
-const GROUP_COLOR: Record<ColumnGroup, string> = { "Risk register": "#1f9e91", "Current controls": "#2f96cf", "Risk treatment": "#e2772d" };
+const GROUP_COLOR: Record<ColumnGroup, string> = { "Risk register": "#65948d", "Current controls": "#6892ae", "Risk treatment": "#c08a6c" };
 const LEVEL_ATTENTION: Record<RiskLevel, ResidualClass> = { Extreme: "Active Management", Significant: "Continuous Review", Moderate: "Periodic Monitoring", Low: "No Major Concern" };
 
 export const CategoryTag = ({ category }: { category: string }) => {

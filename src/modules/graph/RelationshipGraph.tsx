@@ -21,14 +21,14 @@ interface RelationshipGraphProps {
 type Kind = "control" | "kri" | "action" | "incident" | "asset" | "process" | "plan" | "gap";
 
 const KIND: Record<Kind, { color: string; name: string }> = {
-  control: { color: "#148864", name: "Control" },
-  kri: { color: "#b7791f", name: "Indicator (KRI)" },
-  action: { color: "#d45f22", name: "Action" },
-  incident: { color: "#c2407f", name: "Incident" },
+  control: { color: "#547f6c", name: "Control" },
+  kri: { color: "#a1825e", name: "Indicator (KRI)" },
+  action: { color: "#b1775e", name: "Action" },
+  incident: { color: "#9f647b", name: "Incident" },
   asset: { color: "#74555f", name: "Information asset" },
-  process: { color: "#136f86", name: "Critical process" },
-  plan: { color: "#2c56b8", name: "Continuity plan" },
-  gap: { color: "#b42b2b", name: "Gap" },
+  process: { color: "#466a76", name: "Critical process" },
+  plan: { color: "#465d8c", name: "Continuity plan" },
+  gap: { color: "#8f524d", name: "Gap" },
 };
 
 interface GNode {
@@ -384,13 +384,13 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate }: Rela
                   >
                     <rect x={x} y={y} width={n.w} height={NODE_H} rx={11} fill="#ffffff" stroke={c} strokeWidth={hover === n.id ? 2 : 1.1} strokeOpacity={hover === n.id ? 1 : 0.6} strokeDasharray={n.kind === "gap" ? "5 4" : undefined} filter={hover === n.id ? "url(#rgGlow)" : undefined} />
                     <rect x={x} y={y + 9} width={3.5} height={NODE_H - 18} rx={1.75} fill={c} />
-                    <text x={x + 13} y={y + 16} fontSize="12" fontWeight="600" fill={n.kind === "gap" ? "#b42b2b" : "#2a3350"} style={{ fontFamily: FONT }}>
+                    <text x={x + 13} y={y + 16} fontSize="12" fontWeight="600" fill={n.kind === "gap" ? "#8f524d" : "#2a3350"} style={{ fontFamily: FONT }}>
                       {n.label}
                     </text>
                     <text x={x + 13} y={y + 30} fontSize="9.8" fill="#68728a" style={{ fontFamily: FONT }}>
                       {n.sub}
                     </text>
-                    {n.warn && <circle cx={x + n.w - 9} cy={y + 9} r="3.5" fill="#de5555" className="rg-blink" />}
+                    {n.warn && <circle cx={x + n.w - 9} cy={y + 9} r="3.5" fill="#b67572" className="rg-blink" />}
                   </g>
                 );
               })}

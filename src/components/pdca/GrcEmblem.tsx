@@ -26,9 +26,9 @@ export const GrcEmblem = () => {
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Keystone" style={{ overflow: "visible" }}>
         <defs>
           <radialGradient id={halo} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#8f97e6" stopOpacity="0.34" />
-            <stop offset="55%" stopColor="#9fb9ee" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#9fb9ee" stopOpacity="0" />
+            <stop offset="0%" stopColor="#969cc3" stopOpacity="0.34" />
+            <stop offset="55%" stopColor="#abb9d7" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#abb9d7" stopOpacity="0" />
           </radialGradient>
           <radialGradient id={disc} cx="40%" cy="32%" r="75%">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
@@ -80,7 +80,7 @@ export const GrcEmblem = () => {
         @keyframes ksSpin { to { transform: rotate(360deg); } }
         @keyframes ksDraw { to { stroke-dashoffset: 0; } }
         @keyframes ksDrop { 0% { opacity: 0; transform: translateY(-38px) scale(.86); } 55% { opacity: 1; } 100% { opacity: 1; transform: translateY(0) scale(1); } }
-        @keyframes ksGlow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(27,134,125,0)); } 50% { filter: drop-shadow(0 0 9px rgba(27,134,125,.6)); } }
+        @keyframes ksGlow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(85,126,121,0)); } 50% { filter: drop-shadow(0 0 9px rgba(85,126,121,.6)); } }
         @keyframes ksRipple { 0% { transform: scale(.95); opacity: .55; } 45%, 100% { transform: scale(1.75); opacity: 0; } }
         @keyframes ksFade { to { opacity: 1; } }
         @media (prefers-reduced-motion: reduce) {

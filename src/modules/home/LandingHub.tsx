@@ -26,8 +26,8 @@ export const LandingHub = ({ navigate, role }) => {
       <div className="relative mb-7 px-6 pt-4 pb-6 overflow-hidden">
         <div className="relative flex flex-col items-center text-center">
           <GrcEmblem />
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-[#232c47] via-[#3d4a68] to-[#1b867d] bg-clip-text text-transparent mt-1 pb-1">Keystone</h1>
-          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 mt-3 text-xs font-medium" style={{ background: "rgba(255,255,255,0.7)", color: "#414b66", border: "1px solid rgba(40,52,90,0.12)" }}><span className="w-1.5 h-1.5 rounded-full" style={{ background: "#1f9e91" }} /> Integrated GRC Command Centre</div>
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-[#232c47] via-[#3d4a68] to-[#557e79] bg-clip-text text-transparent mt-1 pb-1">Keystone</h1>
+          <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 mt-3 text-xs font-medium" style={{ background: "rgba(255,255,255,0.7)", color: "#414b66", border: "1px solid rgba(40,52,90,0.12)" }}><span className="w-1.5 h-1.5 rounded-full" style={{ background: "#65948d" }} /> Integrated GRC Command Centre</div>
           <p className="mt-4 text-sm md:text-base text-slate-400 max-w-xl">One risk, one picture — every asset, service and plan connected.</p>
         </div>
       </div>
@@ -65,7 +65,7 @@ export const LandingHub = ({ navigate, role }) => {
 
       <div className="flex flex-wrap justify-center gap-2 mt-5">
         {quick.map(a => (
-          <button key={a.t} onClick={() => navigate(a.go)} className="flex items-center gap-2 bg-white/75 border border-white shadow-[0_0_0_1px_rgba(40,52,90,0.06),0_6px_16px_-10px_rgba(52,64,110,0.35)] rounded-full px-4 py-2 text-sm text-slate-200 hover:bg-white hover:-translate-y-0.5">
+          <button key={a.t} onClick={() => navigate(a.go)} className="flex items-center gap-2 bg-white/75 border border-white shadow-[0_0_0_1px_rgba(40,52,90,0.06),0_6px_16px_-10px_rgba(59,66,92,0.35)] rounded-full px-4 py-2 text-sm text-slate-200 hover:bg-white hover:-translate-y-0.5">
             <a.icon size={14} /> {a.t}
           </button>
         ))}

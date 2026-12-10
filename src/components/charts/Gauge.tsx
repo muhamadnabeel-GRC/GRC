@@ -2,7 +2,7 @@
 
 const Gauge = ({ value }) => {
   const r = 52, c = 2 * Math.PI * r;
-  const tone = value >= 75 ? "#21a87b" : value >= 60 ? "#dea020" : "#e2772d";
+  const tone = value >= 75 ? "#699d86" : value >= 60 ? "#c6a877" : "#c08a6c";
   return (
     <svg viewBox="0 0 140 140" className="w-36 h-36">
       <circle cx="70" cy="70" r={r} fill="none" stroke="#eef2f7" strokeWidth="11" />

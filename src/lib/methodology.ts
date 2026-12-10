@@ -282,10 +282,10 @@ export interface RtoTier {
 
 /** RTO tiers: Platinum ≤2h (cyan) · Gold ≤4h (amber) · Silver ≤8h (slate) · Bronze >8h (bronze). */
 export const RTO_PRIORITIZATION: readonly RtoTier[] = [
-  { t: "Platinum", label: "Platinum - Required within 2 Hours", max: 2, c: "#1987a1" },
-  { t: "Gold", label: "Gold - Required within 4 Hours", max: 4, c: "#a56a12" },
+  { t: "Platinum", label: "Platinum - Required within 2 Hours", max: 2, c: "#58818e" },
+  { t: "Gold", label: "Gold - Required within 4 Hours", max: 4, c: "#907352" },
   { t: "Silver", label: "Silver - Required within 8Hrs", max: 8, c: "#68728a" },
-  { t: "Bronze", label: "Bronze - Requirement is over 8 hrs", max: Infinity, c: "#a8663d" },
+  { t: "Bronze", label: "Bronze - Requirement is over 8 hrs", max: Infinity, c: "#92715d" },
 ];
 
 export const rtoPriority = (rto: number | null | undefined): RtoTier | null =>

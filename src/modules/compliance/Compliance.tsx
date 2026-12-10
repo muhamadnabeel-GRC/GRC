@@ -16,9 +16,9 @@ export const Compliance = () => {
       <div className="grid md:grid-cols-4 gap-3 mb-5">
         {STANDARDS.map(s => (
           <Card key={s.id} className={`p-4 ${std === s.id ? "border-teal-600 ring-1 ring-teal-600" : ""}`} onClick={() => setStd(s.id)}>
-            <div className="flex justify-between items-start"><div className="font-semibold text-slate-100">{s.name}</div><span className="text-lg font-semibold" style={{ color: s.score >= 75 ? "#1a7a52" : "#a16207" }}>{s.score}%</span></div>
+            <div className="flex justify-between items-start"><div className="font-semibold text-slate-100">{s.name}</div><span className="text-lg font-semibold" style={{ color: s.score >= 75 ? "#4c715d" : "#8b6c4c" }}>{s.score}%</span></div>
             <div className="text-xs text-slate-400">{s.scope}</div>
-            <div className="h-1.5 bg-inset-2 rounded-full overflow-hidden mt-2"><div className="h-full rounded-full" style={{ width: s.score + "%", background: "#1f9e91" }} /></div>
+            <div className="h-1.5 bg-inset-2 rounded-full overflow-hidden mt-2"><div className="h-full rounded-full" style={{ width: s.score + "%", background: "#65948d" }} /></div>
           </Card>
         ))}
       </div>

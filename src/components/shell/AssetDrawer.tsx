@@ -223,7 +223,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
         </Section>
 
         {/* ── 2 · Dependencies (BCMS) ── */}
-        <Section n={2} title="What depends on it" hint="Business processes from the BIA that stop if this asset is unavailable." tip="rto" color="#136f86" icon={<Activity size={14} />}>
+        <Section n={2} title="What depends on it" hint="Business processes from the BIA that stop if this asset is unavailable." tip="rto" color="#466a76" icon={<Activity size={14} />}>
           {procs.length ? (
             <div className="space-y-1.5">
               {procs.map((p) => {
@@ -251,7 +251,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
         </Section>
 
         {/* ── 3 · Risks (ERM + ISMS) ── */}
-        <Section n={3} title="Risks linked to it" hint="Enterprise risks it is exposed to, and the security risks assessed on this asset." color="#12766e" icon={<Shield size={14} />}>
+        <Section n={3} title="Risks linked to it" hint="Enterprise risks it is exposed to, and the security risks assessed on this asset." color="#486f6a" icon={<Shield size={14} />}>
           <div className="text-[11px] font-semibold uppercase tracking-wide text-teal-300/90 flex items-center gap-1">
             Enterprise risks · ERM <InfoTip k="tier" size={10} />
           </div>
@@ -307,7 +307,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
 
         {/* ── 4 · Override history ── */}
         {history.length > 0 && (
-          <Section n={4} title="Override history" hint="Ratings kept below the minimum, with the reason given. Recorded in the audit trail." tip="override" color="#8f5a0a" icon={<History size={14} />}>
+          <Section n={4} title="Override history" hint="Ratings kept below the minimum, with the reason given. Recorded in the audit trail." tip="override" color="#7c6245" icon={<History size={14} />}>
             <div className="space-y-1.5">
               {history.map((o) => (
                 <div key={o.id} className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs">

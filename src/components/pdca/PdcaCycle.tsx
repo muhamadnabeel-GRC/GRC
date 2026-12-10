@@ -130,10 +130,10 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
         </defs>
 
         {/* guide rings + a dashed ring that drifts clockwise: the cycle never stops */}
-        <circle cx={CX} cy={CY} r={R_OUT + 16} fill="none" stroke="rgba(31,158,145,0.1)" strokeWidth="1" />
-        <circle cx={CX} cy={CY} r={R_IN - 14} fill="none" stroke="rgba(31,158,145,0.28)" strokeWidth="1.5" strokeDasharray="3 11" className="pdca-flow" />
+        <circle cx={CX} cy={CY} r={R_OUT + 16} fill="none" stroke="rgba(101,148,141,0.1)" strokeWidth="1" />
+        <circle cx={CX} cy={CY} r={R_IN - 14} fill="none" stroke="rgba(101,148,141,0.28)" strokeWidth="1.5" strokeDasharray="3 11" className="pdca-flow" />
         <g className="pdca-orbit" style={{ transformOrigin: `${CX}px ${CY}px` }}>
-          <circle cx={CX} cy={CY - R_IN + 14} r="3.5" fill="#3fb3a5" filter="url(#pdcaGlow)" />
+          <circle cx={CX} cy={CY - R_IN + 14} r="3.5" fill="#79a9a1" filter="url(#pdcaGlow)" />
         </g>
 
         {/* leader lines */}
@@ -171,10 +171,10 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
         })}
 
         {/* core */}
-        <circle cx={CX} cy={CY} r={R_IN - 26} fill="url(#pdcaCore)" stroke={cur ? cur.color : "rgba(31,158,145,0.35)"} strokeWidth="1.5" style={{ transition: "stroke .25s" }} />
+        <circle cx={CX} cy={CY} r={R_IN - 26} fill="url(#pdcaCore)" stroke={cur ? cur.color : "rgba(101,148,141,0.35)"} strokeWidth="1.5" style={{ transition: "stroke .25s" }} />
         <foreignObject x={CX - 68} y={CY - 50} width="136" height="100" style={{ pointerEvents: "none" }}>
           <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", fontFamily: FONT }}>
-            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: cur ? 0 : 3, color: cur ? cur.color : "#12665f" }}>{cur ? cur.phase : "PDCA"}</div>
+            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: cur ? 0 : 3, color: cur ? cur.color : "#3a615c" }}>{cur ? cur.phase : "PDCA"}</div>
             <div style={{ fontSize: 11, lineHeight: 1.3, color: "#56607a", marginTop: 3 }}>{cur ? cur.meaning : "A continual cycle. Pick any step."}</div>
           </div>
         </foreignObject>

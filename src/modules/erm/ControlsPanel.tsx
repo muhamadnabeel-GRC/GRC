@@ -148,7 +148,7 @@ const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => voi
         </div>
       </Box>
 
-      <Box title="Additional mitigation needed?" hint="Decide whether the current controls are enough." color={row.needsMitigation ? "#ad4a12" : "#21a87b"}>
+      <Box title="Additional mitigation needed?" hint="Decide whether the current controls are enough." color={row.needsMitigation ? "#8f5f49" : "#699d86"}>
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Additional mitigation needed">
             {([["Yes", true], ["No", false]] as const).map(([l, v]) => (

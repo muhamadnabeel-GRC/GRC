@@ -37,9 +37,9 @@ export const NCCA = ({ deptScope, risks }) => {
       <div className="flex items-center justify-between mb-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1 mr-4">
           <Stat label="Open actions" value={acts.filter(a => a.status !== "Closed").length} />
-          <Stat label="Overdue" value={acts.filter(a => a.status === "Overdue").length} tone="#b42b2b" />
-          <Stat label="Critical priority" value={acts.filter(a => a.priority === "Critical").length} tone="#ad4a12" />
-          <Stat label="Pending validation" value={acts.filter(a => a.status === "Pending Validation").length} tone="#136f86" />
+          <Stat label="Overdue" value={acts.filter(a => a.status === "Overdue").length} tone="#8f524d" />
+          <Stat label="Critical priority" value={acts.filter(a => a.priority === "Critical").length} tone="#8f5f49" />
+          <Stat label="Pending validation" value={acts.filter(a => a.status === "Pending Validation").length} tone="#466a76" />
         </div>
         <button onClick={openNew} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> New finding / action</button>
       </div>

@@ -95,7 +95,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         )}
 
         {/* ── 1 · Assessment ── */}
-        <Section n={1} title="How serious is it?" hint="Impact and likelihood give the inherent rating; current controls give the residual level; additional controls give the target." tip="residual" color="#ad4a12" icon={<Gauge size={14} />}>
+        <Section n={1} title="How serious is it?" hint="Impact and likelihood give the inherent rating; current controls give the residual level; additional controls give the target." tip="residual" color="#8f5f49" icon={<Gauge size={14} />}>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl border border-line bg-inset p-2.5">
               <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
@@ -168,7 +168,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         </Section>
 
         {/* ── 2 · Ownership ── */}
-        <Section n={2} title="Who is responsible" hint="The people accountable for the risk, its controls and its treatment." color="#12766e" icon={<Users size={14} />}>
+        <Section n={2} title="Who is responsible" hint="The people accountable for the risk, its controls and its treatment." color="#486f6a" icon={<Users size={14} />}>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {people.map(([k, v]) => (
               <div key={k} className="rounded-lg bg-inset px-3 py-2">

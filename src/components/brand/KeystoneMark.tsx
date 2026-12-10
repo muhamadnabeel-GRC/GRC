@@ -10,7 +10,7 @@ export const MARK = {
   navy: "#232c47",
   slate: "#7b8399",
   mist: "#cdb9be",
-  teal: "#1b867d",
+  teal: "#557e79",
   /** Radius of the centre line of the ring, and its thickness. */
   ringR: 63,
   ringW: 22,

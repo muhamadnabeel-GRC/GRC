@@ -82,7 +82,7 @@ export default function App() {
       {/* Left hover nav: a frosted rail that opens on hover */}
       <nav onMouseEnter={() => setNavOpen(true)} onMouseLeave={() => setNavOpen(false)}
         className={`flex-shrink-0 transition-all duration-300 ease-out flex flex-col border-r border-white/80 ${navOpen ? "w-60" : "w-16"}`}
-        style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.78), rgba(255,255,255,0.56))", backdropFilter: "blur(18px) saturate(1.15)", boxShadow: "1px 0 0 rgba(40,52,90,0.06), 8px 0 28px -18px rgba(52,64,110,0.3)" }}>
+        style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.78), rgba(255,255,255,0.56))", backdropFilter: "blur(18px) saturate(1.15)", boxShadow: "1px 0 0 rgba(40,52,90,0.06), 8px 0 28px -18px rgba(59,66,92,0.3)" }}>
         <div className="flex items-center gap-2.5 px-4 h-16 border-b border-line">
           <KeystoneMark size={34} className="flex-shrink-0 -ml-px" />
           {navOpen && <div><div className="font-semibold text-sm leading-tight text-slate-50">Keystone GRC</div><div className="text-xs text-slate-500 leading-tight">Govern · Assure · Recover</div></div>}

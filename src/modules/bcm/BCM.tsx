@@ -26,17 +26,17 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
   const [openBia, setOpenBia] = useState(null);
 
   const bcmPhases = [
-    { phase: "Plan", label: "Business Impact Analysis", d: "Analyse each process: impact over time, MTPD, RTO, RPO, dependencies.", color: "#12766e", tab: "Business Impact Analysis", badge: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length} approved`, badgeColor: "#1f9e91" },
-    { phase: "Plan", label: "Critical Processes", d: "Prioritise by RTO/MTPD into Platinum / Gold / Silver / Bronze tiers.", color: "#2a5f9e", tab: "Critical Processes", badge: `${biaRows.filter(b => b.critical).length} critical`, badgeColor: "#de5555" },
-    { phase: "Do", label: "Continuity Plans", d: "Recovery strategies & step-by-step BCPs for people, premise, tech, vendors.", color: "#8f5a0a", tab: "Business Continuity Plans", badge: `${bcps.filter(b => b.status === "Approved").length}/${bcps.length} approved`, badgeColor: "#dea020" },
-    { phase: "Check / Act", label: "Testing & Exercises", d: "Exercise the plans; gaps become corrective actions and register risks.", color: "#ad4a12", tab: "Testing & Exercises", badge: "1 test overdue", badgeColor: "#de5555" },
+    { phase: "Plan", label: "Business Impact Analysis", d: "Analyse each process: impact over time, MTPD, RTO, RPO, dependencies.", color: "#486f6a", tab: "Business Impact Analysis", badge: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length} approved`, badgeColor: "#65948d" },
+    { phase: "Plan", label: "Critical Processes", d: "Prioritise by RTO/MTPD into Platinum / Gold / Silver / Bronze tiers.", color: "#47607f", tab: "Critical Processes", badge: `${biaRows.filter(b => b.critical).length} critical`, badgeColor: "#b67572" },
+    { phase: "Do", label: "Continuity Plans", d: "Recovery strategies & step-by-step BCPs for people, premise, tech, vendors.", color: "#7c6245", tab: "Business Continuity Plans", badge: `${bcps.filter(b => b.status === "Approved").length}/${bcps.length} approved`, badgeColor: "#c6a877" },
+    { phase: "Check / Act", label: "Testing & Exercises", d: "Exercise the plans; gaps become corrective actions and register risks.", color: "#8f5f49", tab: "Testing & Exercises", badge: "1 test overdue", badgeColor: "#b67572" },
   ];
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Activity} title={deptScope ? `Business Continuity — ${deptScope}` : "Business Continuity Management"}
       sub="Business continuity as a continual cycle (ISO 22301 · NCEMA 7000). Follow the numbered steps, or jump straight to the one you need."
       wedges={BCM_WEDGES()} onPick={setTab} navigate={navigate}
-      stats={[{ label: "BCM readiness", value: "71%", tone: "#12766e" }, { label: "BIA approved", value: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length}` }, { label: "Critical processes", value: biaRows.filter(b => b.critical).length }, { label: "RTO/RPO gaps", value: 2, sub: "linked to ERM", tone: "#ad4a12" }]} />;
+      stats={[{ label: "BCM readiness", value: "71%", tone: "#486f6a" }, { label: "BIA approved", value: `${BIA_FULL.filter(b => b.status === "Approved").length}/${BIA_FULL.length}` }, { label: "Critical processes", value: biaRows.filter(b => b.critical).length }, { label: "RTO/RPO gaps", value: 2, sub: "linked to ERM", tone: "#8f5f49" }]} />;
   }
 
   return (

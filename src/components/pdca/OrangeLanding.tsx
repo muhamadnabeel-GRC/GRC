@@ -36,7 +36,7 @@ export const OrangeLanding = ({ title, sub, icon: Icon, wedges, onPick, navigate
   return (
     <div className="rounded-3xl p-6 md:p-8" style={{ background: "linear-gradient(160deg,#f4f6fb 0%,#efeef2 62%,#f4f6fb 100%)", border: "1px solid rgba(40,52,90,0.07)", boxShadow: "0 20px 60px rgba(27,34,54,0.3)" }}>
       <div className="flex items-center gap-3 mb-1">
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(31,158,145,0.14)", boxShadow: "0 0 18px rgba(31,158,145,0.25)" }}>
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(101,148,141,0.14)", boxShadow: "0 0 18px rgba(101,148,141,0.25)" }}>
           {Icon && <Icon size={19} className="text-teal-300" />}
         </div>
         <div>
@@ -47,11 +47,11 @@ export const OrangeLanding = ({ title, sub, icon: Icon, wedges, onPick, navigate
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-5">
           {stats.map((s, i) => (
-            <ScoreTile key={s.label} label={s.label} value={s.value} sub={s.sub} tone={s.tone || "#12766e"} pct={((Number(s.value) || 0) / mx) * 100} delay={i * 90} />
+            <ScoreTile key={s.label} label={s.label} value={s.value} sub={s.sub} tone={s.tone || "#486f6a"} pct={((Number(s.value) || 0) / mx) * 100} delay={i * 90} />
           ))}
         </div>
       )}
-      <div className="rounded-2xl md:p-2" style={{ background: "radial-gradient(520px 420px at 50% 50%, rgba(31,158,145,0.08), transparent 70%)" }}>
+      <div className="rounded-2xl md:p-2" style={{ background: "radial-gradient(520px 420px at 50% 50%, rgba(101,148,141,0.08), transparent 70%)" }}>
         <PdcaCycle phases={wedges} onPick={pick} />
       </div>
     </div>

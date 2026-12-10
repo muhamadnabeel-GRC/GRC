@@ -42,7 +42,7 @@ export const Stepper = ({ steps, activeTab, onGo, back }: StepperProps) => {
                 onClick={() => onGo(s.tab)}
                 title={s.d}
                 aria-current={active ? "step" : undefined}
-                className={`flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 text-xs whitespace-nowrap ${active ? "bg-white font-semibold text-slate-100 shadow-[0_0_0_1px_rgba(27,134,125,0.35),0_4px_10px_-6px_rgba(27,134,125,0.5)]" : "font-medium text-slate-500 hover:bg-white/70 hover:text-slate-200"}`}
+                className={`flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 text-xs whitespace-nowrap ${active ? "bg-white font-semibold text-slate-100 shadow-[0_0_0_1px_rgba(85,126,121,0.35),0_4px_10px_-6px_rgba(85,126,121,0.5)]" : "font-medium text-slate-500 hover:bg-white/70 hover:text-slate-200"}`}
               >
                 <span className={`w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center flex-shrink-0 ${active ? "bg-teal-600 text-white" : done ? "bg-teal-900 text-teal-300" : "bg-inset-2 text-slate-500"}`}>
                   {done ? <Check size={11} /> : s.n}

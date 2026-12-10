@@ -10,7 +10,7 @@ export const NotificationBell = ({ role, deptScope, navigate, onOpenAll }) => {
   const drafts = useGrc(s => s.policyDrafts);
   const items = buildMyWork(role, deptScope, drafts);
   const high = items.filter(i => i.sev === "high");
-  const sevDot = { high: "#de5555", med: "#e2772d", low: "#dea020" };
+  const sevDot = { high: "#b67572", med: "#c08a6c", low: "#c6a877" };
   return (
     <div className="relative">
       <button onClick={() => setOpen(v => !v)} className="relative p-2.5 rounded-xl hover:bg-inset-2 transition-colors" title="Notifications">

@@ -41,7 +41,7 @@ export const PolicyRiskSuggestions = ({ dept, lockedDept, activeId, onUse, navig
         <Sparkles size={16} className="text-violet-300" />
         <span className="font-semibold text-slate-100">Suggested from your policies &amp; procedures</span>
         <span className="text-xs rounded-full px-2 py-0.5 bg-inset text-slate-300">{dept}</span>
-        {mine.length > 0 && <span className="text-xs rounded-full px-2 py-0.5 font-semibold" style={{ background: "#dea020", color: "#3a2a02" }}>{mine.length} to look at</span>}
+        {mine.length > 0 && <span className="text-xs rounded-full px-2 py-0.5 font-semibold" style={{ background: "#c6a877", color: "#372b10" }}>{mine.length} to look at</span>}
         <button onClick={toPolicies} className="ml-auto text-xs text-teal-300 hover:text-teal-200 flex items-center gap-1"><ScrollText size={13} /> Policies &amp; Procedures <ArrowRight size={12} /></button>
       </div>
       <p className="text-sm text-slate-400 mt-1">

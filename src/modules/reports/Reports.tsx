@@ -96,7 +96,7 @@ export const Reports = ({ risks, navigate }) => {
               <section>
                 <div className="text-xs font-bold uppercase tracking-wider text-teal-300 mb-2">Compliance by standard</div>
                 {STANDARDS.map(s => (
-                  <div key={s.id} className="mb-2"><div className="flex justify-between text-xs mb-1"><span className="text-slate-300">{s.name}</span><span className="font-semibold text-slate-100">{s.score}%</span></div><div className="h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: s.score + "%", background: s.score >= 75 ? "#21a87b" : s.score >= 65 ? "#dea020" : "#e2772d" }} /></div></div>
+                  <div key={s.id} className="mb-2"><div className="flex justify-between text-xs mb-1"><span className="text-slate-300">{s.name}</span><span className="font-semibold text-slate-100">{s.score}%</span></div><div className="h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: s.score + "%", background: s.score >= 75 ? "#699d86" : s.score >= 65 ? "#c6a877" : "#c08a6c" }} /></div></div>
                 ))}
               </section>
               <section>

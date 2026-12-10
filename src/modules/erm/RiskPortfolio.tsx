@@ -93,7 +93,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
             <Kpi label="Inherent priorities" value={s.inherentPriorities} sub="Extreme or Significant" tone={LEVEL_FILL.Significant} tipText="Risks rated Extreme or Significant before any controls." onClick={() => goRegister({})} />
             <Kpi label="Residual priorities" value={s.residualPriorities} sub="after current controls" tone={LEVEL_FILL.Extreme} tipText="Risks needing Active Management or Continuous Review after current controls." onClick={() => goRegister({ priority: true })} />
             <Kpi label="Projected priorities" value={s.projectedPriorities} sub="after planned treatment" tipText="Risks that would still need Active Management or Continuous Review once additional controls are delivered. Risks with no target assessed are counted at their current level." />
-            <Kpi label="Targets assessed" value={`${s.targetsAssessed}/${s.residualPriorities}`} sub="priority risks with a target" tone={s.targetsAssessed === s.residualPriorities ? "#21a87b" : "#dea020"} tipText="How many priority risks have an additional control rated, so a final (target) level can be shown." />
+            <Kpi label="Targets assessed" value={`${s.targetsAssessed}/${s.residualPriorities}`} sub="priority risks with a target" tone={s.targetsAssessed === s.residualPriorities ? "#699d86" : "#c6a877"} tipText="How many priority risks have an additional control rated, so a final (target) level can be shown." />
           </div>
 
           <div className="grid lg:grid-cols-2 gap-4">
@@ -149,8 +149,8 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
             <Panel title="Target assessment for priority risks" sub="Does the planned treatment bring each priority risk down?">
               <div className="space-y-2">
                 {([
-                  ["Lower target level", s.targets.lower, "#21a87b", "Treatment is expected to reduce the attention level."],
-                  ["Same target level", s.targets.same, "#dea020", "Treatment is planned but the level is not expected to change."],
+                  ["Lower target level", s.targets.lower, "#699d86", "Treatment is expected to reduce the attention level."],
+                  ["Same target level", s.targets.same, "#c6a877", "Treatment is planned but the level is not expected to change."],
                   ["Higher target level", s.targets.higher, LEVEL_FILL.Extreme, "The target is worse than today. Check the rating."],
                   ["Awaiting assessment", s.targets.awaiting, "#8a94ab", "No additional control has been rated yet."],
                 ] as const).map(([l, n, c, d]) => (

@@ -28,7 +28,7 @@ export const STATUS_TONE: Record<TreatmentStatus, string> = { Planned: "bg-slate
 export const Progress = ({ value, overdue }: { value: number; overdue?: boolean }) => (
   <div className="flex items-center gap-2 min-w-[6rem]">
     <div className="flex-1 h-1.5 rounded-full bg-inset-2 overflow-hidden">
-      <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: value >= 100 ? "#21a87b" : overdue ? "#de5555" : "#2f96cf" }} />
+      <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: value >= 100 ? "#699d86" : overdue ? "#b67572" : "#6892ae" }} />
     </div>
     <span className="text-xs text-slate-300 w-9 text-right">{value}%</span>
   </div>
@@ -129,7 +129,7 @@ const Detail = ({ row }: { row: RegisterRow }) => {
       <Box
         title="Additional controls"
         hint="New or improved controls that will bring the risk down. Each has an owner, dates, a cost and a status."
-        color="#ad4a12"
+        color="#8f5f49"
         right={!editing && <button onClick={() => setEditing(blank(row.mitOwner === "To be assigned" ? "" : row.mitOwner))} className={primaryBtn}><Plus size={14} /> Add</button>}
       >
         {row.treatments.length === 0 && !editing && (

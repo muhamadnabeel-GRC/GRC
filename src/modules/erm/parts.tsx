@@ -49,7 +49,7 @@ export const StepHeader = ({ n, title, children, captured }: { n?: number; title
 };
 
 /** A titled, bordered group of related fields. */
-export const Box = ({ title, hint, color = "#12766e", right, children, className = "" }: { title: string; hint?: ReactNode; color?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
+export const Box = ({ title, hint, color = "#486f6a", right, children, className = "" }: { title: string; hint?: ReactNode; color?: string; right?: ReactNode; children: ReactNode; className?: string }) => (
   <section className={`rounded-2xl glass-card overflow-hidden ${className}`}>
     <header className="flex items-start justify-between gap-3 px-4 py-2.5 border-b border-line" style={{ background: `${color}12` }}>
       <div className="min-w-0">
@@ -85,7 +85,7 @@ export const StageFlow = ({ steps }: { steps: { label: string; value: ReactNode;
   <div className="flex flex-wrap items-stretch gap-2">
     {steps.map((s, i) => (
       <div key={s.label} className="flex items-stretch gap-2 flex-1 min-w-[9.5rem]">
-        <div className="flex-1 rounded-xl border border-line px-3 py-2.5 text-center" style={{ background: s.bg ?? "rgba(52,64,110,0.1)" }}>
+        <div className="flex-1 rounded-xl border border-line px-3 py-2.5 text-center" style={{ background: s.bg ?? "rgba(59,66,92,0.1)" }}>
           <div className="text-[11px] text-slate-400">{s.label}</div>
           <div className="text-sm font-semibold mt-1" style={{ color: s.fg ?? "#1b2236" }}>{s.value}</div>
           {s.sub && <div className="text-[10px] text-slate-500 mt-0.5">{s.sub}</div>}

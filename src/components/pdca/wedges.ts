@@ -20,10 +20,10 @@ export interface PdcaPhase {
 }
 
 export const PHASE_COLOR: Record<PdcaPhaseName, string> = {
-  Plan: "#1f9e91",
-  Do: "#2f96cf",
+  Plan: "#65948d",
+  Do: "#6892ae",
   Check: "#9a7783",
-  Act: "#dea020",
+  Act: "#c6a877",
 };
 
 const cycle = (groups: Record<PdcaPhaseName, { meaning: string; stages: PdcaStage[] }>): PdcaPhase[] =>

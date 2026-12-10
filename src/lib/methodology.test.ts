@@ -180,7 +180,7 @@ test("RTO tiers: Platinum ≤2h, Gold ≤4h, Silver ≤8h, Bronze >8h", () => {
   assert.equal(rtoPriority(4)?.t, "Gold");
   assert.equal(rtoPriority(8)?.t, "Silver");
   assert.equal(rtoPriority(24)?.t, "Bronze");
-  assert.equal(rtoPriority(2)?.c, "#1987a1");
+  assert.equal(rtoPriority(2)?.c, "#58818e");
 });
 
 test("AED financial bands: Low <100K, Medium 100K–1M, High >1M", () => {
