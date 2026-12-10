@@ -1,9 +1,9 @@
 // @ts-nocheck
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { useGrc } from "@/store/grc";
 import { useLinkageContext } from "@/store/useLinkage";
-import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Plus, Send, Shield, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock, PencilLine, Plus, Send, Shield, Sparkles, Users } from "lucide-react";
 import { Bar, BarChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AiRiskFramer } from "@/components/ai/AiRiskFramer";
 import { PolicyRiskSuggestions } from "@/components/policies/PolicyRiskSuggestions";
@@ -11,6 +11,7 @@ import { ORG_WIDE, RISK_CATEGORIES } from "@/lib/policyReview";
 import { OrangeLanding } from "@/components/pdca/OrangeLanding";
 import { RM_WEDGES } from "@/components/pdca/wedges";
 import { Card } from "@/components/ui/Card";
+import { Disclosure, NextHint, Reveal, StartHere } from "@/components/ui/Reveal";
 import { Dot, Pill } from "@/components/ui/Pill";
 import { Stepper } from "@/components/ui/Stepper";
 import { TabBar } from "@/components/ui/TabBar";
@@ -56,6 +57,11 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   useEffect(() => { useGrc.getState().setDraftSuggestion(null); }, []);
   const [form, setForm] = useState(() => (startWith ? fromSuggestion(startWith, emptyForm()) : emptyForm()));
   const [usedSuggestion, setUsedSuggestion] = useState(startWith);
+  // The identify form stays closed until the user picks a suggestion or chooses to write the risk themselves.
+  const [formOpen, setFormOpen] = useState(!!startWith);
+  const [showSuggest, setShowSuggest] = useState(false);
+  const formRef = useRef(null);
+  const toForm = () => setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   const [submitted, setSubmitted] = useState(false);
   const submit = () => {
     if (!form.title || !form.event) return;
@@ -104,17 +110,17 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   const am2 = enriched.filter(r => r.res === "Active Management");
   const noCtrl = enriched.filter(r => !r.hasControls);
   const rmPhases = [
-    { phase: "Plan", label: "Identify", d: "Capture risks in plain cause → event → impact language, tag owner, category and process.", color: "#486f6a", tab: "Identify a Risk", badge: `${enriched.length} on register`, badgeColor: "#65948d" },
+    { phase: "Plan", label: "Identify", d: "Capture risks in plain cause → event → impact language, tag owner, category and process.", color: "#486f6a", tab: "Identify a Risk", badge: `${enriched.length} risks on the register`, badgeColor: "#65948d" },
     { phase: "Do", label: "Assess & Control", d: "SMEs vote likelihood × impact; capture controls; reassess to a residual class.", color: "#47607f", tab: "Assessment Workshop", badge: noCtrl.length ? `${noCtrl.length} need controls` : "controls captured", badgeColor: noCtrl.length ? "#c08a6c" : "#699d86" },
-    { phase: "Check", label: "Monitor", d: "Track KRIs and the live register; breaches and trend shifts trigger escalation.", color: "#7c6245", tab: "KRI Monitoring", badge: `${scopedKris.filter(k => k.status === "Red").length} KRI red`, badgeColor: "#b67572" },
-    { phase: "Act", label: "Treat", d: "Mandatory treatment for Active Management & Continuous Review; plans become corrective actions.", color: "#8f5f49", tab: "Treatment", badge: `${am2.length} mandatory`, badgeColor: am2.length ? "#b67572" : "#699d86" },
+    { phase: "Check", label: "Monitor", d: "Track KRIs and the live register; breaches and trend shifts trigger escalation.", color: "#7c6245", tab: "KRI Monitoring", badge: `${scopedKris.filter(k => k.status === "Red").length} indicators in breach`, badgeColor: "#b67572" },
+    { phase: "Act", label: "Treat", d: "Mandatory treatment for Active Management & Continuous Review; plans become corrective actions.", color: "#8f5f49", tab: "Treatment", badge: `${am2.length} risks must be treated`, badgeColor: am2.length ? "#b67572" : "#699d86" },
   ];
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Shield} title={deptScope ? `Enterprise Risk — ${deptScope}` : "Enterprise Risk Management"}
       sub="Risk management as a continual cycle (ISO 31000). Follow the numbered steps, or jump straight to the one you need."
       wedges={RM_WEDGES()} onPick={setTab} navigate={navigate}
-      stats={[{ label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} Tier 1`, tone: "#486f6a" }, { label: "Active Management", value: am2.length, tone: am2.length ? "#8f524d" : "#8a94ab" }, { label: "Needing controls", value: noCtrl.length, tone: noCtrl.length ? "#8f5f49" : "#8a94ab" }, { label: "KRI breaches", value: scopedKris.filter(k => k.status === "Red").length, tone: "#8f524d" }]} />;
+      stats={[{ label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} are Tier 1 (organizational)`, tone: "#486f6a" }, { label: "Risks in Active Management", value: am2.length, tone: am2.length ? "#8f524d" : "#8a94ab" }, { label: "Risks with no controls", value: noCtrl.length, tone: noCtrl.length ? "#8f5f49" : "#8a94ab" }, { label: "Risk indicators in breach", value: scopedKris.filter(k => k.status === "Red").length, tone: "#8f524d" }]} />;
   }
 
   return (
@@ -167,7 +173,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               <div className="space-y-2">
                 {pendingAssessment.length > 0 && (
                   <button onClick={() => setTab("Assessment Workshop")} className="w-full text-left rounded-xl border border-amber-700 bg-amber-900 px-3 py-2.5 hover:border-amber-400 transition-colors">
-                    <div className="text-sm font-medium text-amber-100">{pendingAssessment.length} risk(s) awaiting assessment</div>
+                    <div className="text-sm font-medium text-amber-100">{pendingAssessment.length} {pendingAssessment.length === 1 ? "risk is" : "risks are"} awaiting assessment</div>
                     <div className="text-xs text-amber-300 mt-0.5">Initiate a voting workshop → step 2</div>
                   </button>
                 )}
@@ -177,7 +183,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 </button>
                 {scopedKris.filter(k => k.status === "Red").length > 0 && (
                   <button onClick={() => setTab("KRI Monitoring")} className="w-full text-left rounded-xl border border-rose-700 bg-rose-900 px-3 py-2.5 hover:border-rose-400 transition-colors">
-                    <div className="text-sm font-medium text-rose-100">{scopedKris.filter(k => k.status === "Red").length} KRI(s) in breach</div>
+                    <div className="text-sm font-medium text-rose-100">{scopedKris.filter(k => k.status === "Red").length} key risk {scopedKris.filter(k => k.status === "Red").length === 1 ? "indicator" : "indicators"} in breach</div>
                     <div className="text-xs text-rose-300 mt-0.5">Escalation fired, mitigation required → step 5</div>
                   </button>
                 )}
@@ -197,9 +203,24 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
           <StepHeader n={1} title="Identify the risk — what could go wrong, and where" captured="Identify a Risk">
             Describe the risk as cause → event → impact, then say where it belongs. The assistant can draft the wording. The Risk ID and the department reference are given automatically. Scoring comes in the next step.
           </StepHeader>
-          <PolicyRiskSuggestions dept={form.dept} lockedDept={!!deptScope} activeId={usedSuggestion?.id} navigate={navigate}
-            onUse={(s) => { setForm(f => fromSuggestion(s, f)); setUsedSuggestion(s); setSubmitted(false); }} />
-          <Card className="p-6">
+          <Card className="p-5">
+            <StartHere>Start here: how do you want to add the risk?</StartHere>
+            <div className="grid sm:grid-cols-2 gap-3 max-w-3xl">
+              <button type="button" data-start="suggest" aria-pressed={showSuggest} onClick={() => setShowSuggest(v => !v)} className={`text-left rounded-xl border px-4 py-3 transition-colors ${showSuggest ? "border-teal-400/70 bg-teal-500/10" : "border-slate-700 bg-slate-800 hover:border-slate-500"}`}>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-100"><Sparkles size={15} className="text-teal-300" /> Use a suggested risk</div>
+                <p className="text-xs text-slate-400 mt-1">Risks the assistant found by reading your policies and procedures. Pick one and check it.</p>
+              </button>
+              <button type="button" data-start="write" aria-pressed={formOpen && !usedSuggestion} onClick={() => { setFormOpen(true); toForm(); }} className={`text-left rounded-xl border px-4 py-3 transition-colors ${formOpen && !usedSuggestion ? "border-teal-400/70 bg-teal-500/10" : "border-slate-700 bg-slate-800 hover:border-slate-500"}`}>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-100"><PencilLine size={15} className="text-teal-300" /> Write the risk myself</div>
+                <p className="text-xs text-slate-400 mt-1">A short form in three parts: what could go wrong, where it belongs, and how wide it reaches.</p>
+              </button>
+            </div>
+          </Card>
+          {showSuggest && <Reveal><PolicyRiskSuggestions dept={form.dept} lockedDept={!!deptScope} activeId={usedSuggestion?.id} navigate={navigate}
+            onUse={(s) => { setForm(f => fromSuggestion(s, f)); setUsedSuggestion(s); setSubmitted(false); setFormOpen(true); toForm(); }} /></Reveal>}
+          {!formOpen && !showSuggest && <NextHint label="The risk form" when="It opens once you choose one of the two options above." />}
+          <div ref={formRef} className="scroll-mt-4" />
+          {formOpen && <Reveal><Card className="p-6">
             <div className="space-y-4">
               {usedSuggestion && (
                 <div className="rounded-xl border border-violet-400/30 bg-violet-500/[0.07] px-3 py-2.5 text-sm text-violet-100 flex flex-wrap items-center gap-2">
@@ -220,6 +241,8 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 ))}
               </div>
               <AiRiskFramer form={form} category={form.category} onApply={(o) => setForm(f => ({ ...f, title: o.title || f.title, cause: o.cause || f.cause, event: o.event || f.event, impact: o.impact || f.impact }))} />
+              {form.title.trim().length < 3 && <NextHint label="Where it belongs and how wide it reaches" when="These open once you give the risk a title." />}
+              {form.title.trim().length >= 3 && <Reveal className="space-y-4">
               <div className="rounded-2xl border border-line bg-inset p-4">
                 <div className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-3">Where it belongs</div>
                 <div className="grid md:grid-cols-3 gap-3 items-end">
@@ -252,12 +275,14 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 {form.tier === 2 && form.category === "Operational - Information Technology" && <div className="text-xs text-violet-300 mt-1.5">Tip: detailed asset-level security risks are recorded in Information Security → Risk Assessment and roll up to a risk like this one.</div>}
               </div>
               <button onClick={submit} className="btn-primary text-white rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors flex items-center gap-2"><Send size={14} /> Submit for approval</button>
+              </Reveal>}
               {submitted && <div className="text-sm text-emerald-300 bg-emerald-900 rounded-xl px-3 py-2 flex items-center gap-2"><CheckCircle2 size={15} /> <span><b className="font-mono">{submitted}</b> submitted. It now sits with your line manager and appears below. Next step: <button onClick={() => goStep("Assessment Workshop", submitted)} className="underline underline-offset-2 hover:text-slate-50">assess its impact and likelihood</button>.</span></div>}
             </div>
-          </Card>
+          </Card></Reveal>}
+          <Disclosure title="After you submit" sub="The approval path a new risk follows, and the risks currently waiting for approval." badge={<span className="text-[11px] rounded-full px-2 py-0.5 bg-inset-2 text-slate-400">{enriched.filter(r => ["Submitted", "Under Review"].includes(r.lifecycle)).length} risks awaiting approval</span>}>
           <div className="grid lg:grid-cols-3 gap-4">
             <Card className="p-5 lg:col-span-2">
-              <div className="font-semibold text-slate-100 text-sm mb-3">Recently identified — awaiting workflow</div>
+              <div className="font-semibold text-slate-100 text-sm mb-3">Risks awaiting approval</div>
               {enriched.filter(r => ["Submitted", "Under Review"].includes(r.lifecycle)).length === 0 && <div className="text-sm text-slate-400">Nothing in the approval pipeline right now.</div>}
               {enriched.filter(r => ["Submitted", "Under Review"].includes(r.lifecycle)).map(r => (
                 <button key={r.id} onClick={() => openRisk(r)} className="w-full flex items-center gap-3 rounded-xl border border-slate-700 px-3 py-2.5 mb-2 hover:border-teal-400 transition-colors text-left">
@@ -277,6 +302,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               ))}
             </Card>
           </div>
+          </Disclosure>
         </div>
       )}
 
@@ -284,7 +310,8 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       {tab === "Assessment Workshop" && (
         <div className="space-y-4">
           <AssessRisk rows={enriched} deptScope={deptScope} preferred={focus} onNext={(id) => goStep("Controls & Reassessment", id)} />
-          <div className="flex items-center gap-3 pt-2"><div className="h-px flex-1 bg-inset-2" /><span className="text-xs uppercase tracking-wide text-slate-500">Or agree the scores together in a workshop</span><div className="h-px flex-1 bg-inset-2" /></div>
+          <Disclosure title="Or agree the scores together in a workshop" sub="Invite several assessors to score a risk, then agree one final rating. Choose a department to see its queue." icon={<Users size={15} />}>
+          <div className="space-y-4">
           <Card className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -306,7 +333,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
           {wsDept === "All" ? (
             <Card className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["Department", "To be initiated", "In progress", "Assessed", "Total", ""].map(h => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+                <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["Department", "Risks to be initiated", "Risks in progress", "Risks assessed", "Total risks", ""].map(h => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
                 <tbody>
                   {wsDeptList.map(d => {
                     const rs = enriched.filter(r => r.dept === d);
@@ -329,7 +356,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
             </Card>
           ) : (
             <div className="grid grid-cols-3 gap-3">
-              {[["To be initiated", "#c08a6c", "bg-amber-900"], ["In progress", "#4a6f7d", "bg-cyan-900"], ["Assessed", "#699d86", "bg-emerald-900"]].map(([label, color, bg]) => (
+              {[["Risks to be initiated", "#c08a6c", "bg-amber-900"], ["In progress", "#4a6f7d", "bg-cyan-900"], ["Assessed", "#699d86", "bg-emerald-900"]].map(([label, color, bg]) => (
                 <Card key={label} className="p-4">
                   <div className="text-xs text-slate-500">{label}</div>
                   <div className="text-2xl font-semibold mt-0.5" style={{ color }}>{wsScoped.filter(r => wsStatusOf(r) === label).length}</div>
@@ -339,7 +366,8 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
           )}
 
           {/* pending queue for the selected department */}
-          <Card className="p-5">
+          {wsDept === "All" && <NextHint label="Risks waiting for a workshop" when="They open once you choose a department above." />}
+          {wsDept !== "All" && <Card className="p-5 reveal">
             <div className="font-semibold text-slate-100 text-sm mb-1">Risks to be initiated {wsDept !== "All" && <span className="font-normal text-slate-400">· {wsDept}</span>}</div>
             <p className="text-sm text-slate-500 mb-4">Identified risks awaiting a workshop. Initiate an assessment to assign SMEs and collect votes.</p>
             <div className="overflow-x-auto">
@@ -363,9 +391,9 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 </tbody>
               </table>
             </div>
-          </Card>
+          </Card>}
 
-          {session.stage === "assign" && sessionRisk && (wsDept === "All" || sessionRisk.dept === wsDept) && (
+          {session.stage === "assign" && sessionRisk && sessionRisk.dept === wsDept && (
             <Card className="p-5 border-teal-600 ring-1 ring-teal-600">
               <div className="font-semibold text-slate-100 text-sm mb-1">Assign assessors · {session.risk} — {sessionRisk.title}</div>
               <p className="text-xs text-slate-500 mb-3">Pick the SMEs and stakeholders who should vote. Each receives a task with the risk statement and assessment guidance.</p>
@@ -383,7 +411,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
             </Card>
           )}
 
-          {session.stage === "invited" && sessionRisk && (wsDept === "All" || sessionRisk.dept === wsDept) && (
+          {session.stage === "invited" && sessionRisk && sessionRisk.dept === wsDept && (
             <Card className="p-5">
               <div className="font-semibold text-slate-100 text-sm mb-1 flex items-center gap-2"><Clock size={14} className="text-amber-300" /> Voting open · {session.risk} — {sessionRisk.title}</div>
               <p className="text-xs text-slate-500 mb-3">Invitations sent. Votes appear below as each assessor submits likelihood, impact, confidence and rationale. 0 of {session.assessors.length} received.</p>
@@ -391,7 +419,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
             </Card>
           )}
 
-          {session.stage === "voting" && (wsDept === "All" || (sessionRisk && sessionRisk.dept === wsDept)) && (
+          {session.stage === "voting" && sessionRisk && sessionRisk.dept === wsDept && (
             <>
               <div>
                 <div className="flex items-center justify-between mb-2">
@@ -488,6 +516,8 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               </Card>
             </>
           )}
+          </div>
+          </Disclosure>
         </div>
       )}
 

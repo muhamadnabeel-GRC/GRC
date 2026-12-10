@@ -10,6 +10,7 @@ import { IsmsRiskComposer } from "@/components/ai/IsmsRiskComposer";
 import { OrangeLanding } from "@/components/pdca/OrangeLanding";
 import { IS_WEDGES } from "@/components/pdca/wedges";
 import { Card } from "@/components/ui/Card";
+import { NextHint, Reveal, StartHere } from "@/components/ui/Reveal";
 import { Dot, Pill } from "@/components/ui/Pill";
 import { TabBar } from "@/components/ui/TabBar";
 import { SOA } from "@/data/assets";
@@ -66,17 +67,17 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
   const [af, setAf] = useState({ name: "", type: "Application", owner: "", bizOwner: "", techOwner: "", dept: deptScope || DEPTS[0], process: "", supports: [], C: 3, I: 3, A: 3, classification: "Internal", personalData: "No", regulatory: "No", vendor: "", controls: "", backup: "", rto: "", rpo: "" });
 
   const isPhases = [
-    { phase: "Plan", label: "Asset Inventory", d: "Register assets, owners and CIA ratings — the foundation of ISO 27001.", color: "#486f6a", tab: "Asset Inventory", badge: `${ALL_ASSETS.length} assets`, badgeColor: "#65948d" },
-    { phase: "Do", label: "Risk Assessment", d: "Assess asset × threat × vulnerability × CIA to derive residual risk.", color: "#47607f", tab: "Risk Assessment", badge: `${ALL_IS.length} risks`, badgeColor: "#607fa1" },
-    { phase: "Check", label: "Statement of Applicability", d: "Annex A applicability, implementation status and evidence.", color: "#7c6245", tab: "Statement of Applicability", badge: `${SOA.filter(s => s.impl === "Implemented").length}/${SOA.length} implemented`, badgeColor: "#c6a877" },
-    { phase: "Act", label: "Roll up to ERM", d: "Each asset risk rolls up to an enterprise risk — never an island.", color: "#8f5f49", tab: "How It Links", badge: `${ALL_IS.filter(r => r.erm).length}/${ALL_IS.length} linked`, badgeColor: "#c08a6c" },
+    { phase: "Plan", label: "Asset Inventory", d: "Register assets, owners and CIA ratings — the foundation of ISO 27001.", color: "#486f6a", tab: "Asset Inventory", badge: `${ALL_ASSETS.length} assets recorded`, badgeColor: "#65948d" },
+    { phase: "Do", label: "Risk Assessment", d: "Assess asset × threat × vulnerability × CIA to derive residual risk.", color: "#47607f", tab: "Risk Assessment", badge: `${ALL_IS.length} asset risks`, badgeColor: "#607fa1" },
+    { phase: "Check", label: "Statement of Applicability", d: "Annex A applicability, implementation status and evidence.", color: "#7c6245", tab: "Statement of Applicability", badge: `${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length} controls implemented`, badgeColor: "#c6a877" },
+    { phase: "Act", label: "Roll up to ERM", d: "Each asset risk rolls up to an enterprise risk — never an island.", color: "#8f5f49", tab: "How It Links", badge: `${ALL_IS.filter(r => r.erm).length} of ${ALL_IS.length} asset risks linked`, badgeColor: "#c08a6c" },
   ];
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Lock} title={deptScope ? `Information Security — ${deptScope}` : "Information Security"}
       sub="Information security as a continual cycle (ISO/IEC 27001). Follow the numbered steps; asset risks always roll up to the enterprise risk register."
       wedges={IS_WEDGES()} onPick={setTab} navigate={navigate}
-      stats={[{ label: "Assets", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical`, tone: "#486f6a" }, { label: "InfoSec risks", value: isRisks.length }, { label: "SoA implemented", value: `${SOA.filter(s => s.impl === "Implemented").length}/${SOA.length}` }, { label: "High availability", value: assets.filter(a => a.A >= 5).length, sub: "→ BCM" }]} />;
+      stats={[{ label: "Assets recorded", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical assets`, tone: "#486f6a" }, { label: "Information security risks", value: isRisks.length }, { label: "Security controls implemented", value: `${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}` }, { label: "Assets that must stay available", value: assets.filter(a => a.A >= 5).length, sub: "feed business continuity" }]} />;
   }
 
   return (
@@ -88,7 +89,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
       {tab === "Asset Inventory" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <div className="text-sm text-slate-500">{assets.length} asset(s){deptScope ? ` · ${deptScope}` : ""}. Click a row to open the record with its ISO 27001 risk assessment.</div>
+            <StartHere>Start here: choose an asset to open its record, or add a new one. {assets.length} {assets.length === 1 ? "asset" : "assets"}{deptScope ? ` in ${deptScope}` : " in the inventory"}.</StartHere>
             <button onClick={() => setShowForm(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> {showForm ? "Close form" : "Add asset"}</button>
           </div>
 
@@ -110,6 +111,8 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                 <div><label className="text-xs font-medium text-slate-500">Data classification</label>
                   <select value={af.classification} onChange={e => setAf(f => ({ ...f, classification: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">{["Public", "Internal", "Confidential", "Restricted"].map(c => <option key={c}>{c}</option>)}</select></div>
               </div>
+              {af.name.trim().length < 2 && <div className="mt-3"><NextHint label="What it supports, its CIA rating and recovery needs" when="These open once you give the asset a name." /></div>}
+              {af.name.trim().length >= 2 && <Reveal>
               <div className="mt-3">
                 <label className="text-xs font-medium text-slate-500">Critical services / BIA processes this asset supports</label>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -141,8 +144,8 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                   <select value={af.personalData} onChange={e => setAf(f => ({ ...f, personalData: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800"><option>No</option><option>Yes</option></select></div>
                 <div><label className="text-xs font-medium text-slate-500">Regulatory relevance?</label>
                   <select value={af.regulatory} onChange={e => setAf(f => ({ ...f, regulatory: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800"><option>No</option><option>Yes</option></select></div>
-                <div><label className="text-xs font-medium text-slate-500">RTO</label><input value={af.rto} onChange={e => setAf(f => ({ ...f, rto: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" placeholder="e.g. 4h" /></div>
-                <div><label className="text-xs font-medium text-slate-500">RPO</label><input value={af.rpo} onChange={e => setAf(f => ({ ...f, rpo: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" placeholder="e.g. 1h" /></div>
+                <div><label className="text-xs font-medium text-slate-500">Must be back within (RTO)</label><input value={af.rto} onChange={e => setAf(f => ({ ...f, rto: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" placeholder="e.g. 4h" /></div>
+                <div><label className="text-xs font-medium text-slate-500">Data loss limit (RPO)</label><input value={af.rpo} onChange={e => setAf(f => ({ ...f, rpo: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" placeholder="e.g. 1h" /></div>
               </div>
               <div className="mt-3"><label className="text-xs font-medium text-slate-500">Current controls / backup & DR notes</label><textarea value={af.controls} onChange={e => setAf(f => ({ ...f, controls: e.target.value }))} rows={2} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
               <div className="flex items-center gap-3 mt-4">
@@ -154,6 +157,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                   saveAsset(na, na, { isNew: true, onDone: () => { setShowForm(false); setAf(f => ({ ...f, name: "", supports: [] })); } });
                 }} className="btn-primary text-white rounded-xl px-5 py-2.5 text-sm font-semibold flex items-center gap-2 transition-colors disabled:opacity-40"><Send size={14} /> Register asset</button>
               </div>
+              </Reveal>}
             </Card>
           )}
 
@@ -169,7 +173,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                     <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 font-medium ${a.crit === "Critical" ? "bg-rose-500/15 text-rose-300" : a.crit === "High" ? "bg-amber-500/15 text-amber-300" : "bg-inset text-slate-300"}`}>{a.crit}</span></td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">{ps.length ? (() => { const f = ps.reduce((x, y) => y.rto < x.rto ? y : x); const t = rtoPriority(f.rto); return <span className="text-slate-300" title={ps.map(p => p.process).join(", ")}>{ps.length} process{ps.length > 1 ? "es" : ""} · <span style={{ color: t.c }}>back within {tfLabel(f.rto)}</span></span>; })() : <span className="text-slate-500">—</span>}</td>
                     <td className="px-4 py-3 text-xs text-teal-300 font-medium whitespace-nowrap">{er.map(r => r.id).join(", ") || <span className="text-slate-500">—</span>}</td>
-                    <td className="px-4 py-3 text-xs whitespace-nowrap">{nIs ? <span className="text-violet-300">{nIs} assessed</span> : <span className="text-slate-500">none yet</span>}</td>
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">{nIs ? <span className="text-violet-300">{nIs} risk{nIs === 1 ? "" : "s"} assessed</span> : <span className="text-slate-500">none yet</span>}</td>
                   </tr>
                 ); })}
               </tbody>
@@ -186,8 +190,8 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
             usually a <b className="text-slate-300">Tier 2 · Departmental</b> IT risk, or a <b className="text-slate-300">Tier 1 · Organizational</b> risk when the impact is organization-wide. Click a row to link or escalate it.
           </GuideNote>
           <div className="flex items-center justify-between">
-            <div className="text-sm text-slate-500">{isRisks.length} asset risk(s) · {isRisks.filter(r => r.erm).length} linked to the risk register</div>
-            <button onClick={() => setShowIsForm(v => !v)} className="bg-violet-600 hover:bg-violet-700 shadow-sm text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> {showIsForm ? "Close form" : "Add asset risk"}</button>
+            <StartHere>Start here: choose an asset risk to see how it links, or add a new one. {isRisks.length} asset {isRisks.length === 1 ? "risk" : "risks"}, {isRisks.filter(r => r.erm).length} linked to the risk register.</StartHere>
+            <button onClick={() => setShowIsForm(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> {showIsForm ? "Close form" : "Add asset risk"}</button>
           </div>
           {showIsForm && (
           <Card className="p-5">
@@ -219,8 +223,8 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                         <span className="inline-flex items-center gap-1.5"><TierBadge tier={parent.tier} compact /><button onClick={e => { e.stopPropagation(); openRisk(parent); }} className="text-xs text-teal-300 font-medium hover:underline">{parent.id}</button></span>
                       ) : <span className="text-xs text-amber-300">Not in risk register</span>}
                     </td>
-                    <td className="px-4 py-3 text-xs whitespace-nowrap">{crit.length ? (() => { const f = crit.reduce((x, y) => y.rto < x.rto ? y : x); return <span className="text-cyan-300" title={crit.map(p => p.process).join(", ")}>{crit.length} critical process{crit.length > 1 ? "es" : ""} · {tfLabel(f.rto)}</span>; })() : <span className="text-slate-500">—</span>}</td>
-                    <td className="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">{r.treatOwner} · {r.target}</td>
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">{crit.length ? (() => { const f = crit.reduce((x, y) => y.rto < x.rto ? y : x); return <span className="text-cyan-300" title={crit.map(p => p.process).join(", ")}>{crit.length} critical process{crit.length > 1 ? "es" : ""} · back within {tfLabel(f.rto)}</span>; })() : <span className="text-slate-500">—</span>}</td>
+                    <td className="px-4 py-3 text-xs text-slate-400 whitespace-nowrap">{r.treatOwner} · due {r.target}</td>
                   </tr>
                   {isOpen && (
                     <tr className="bg-inset"><td colSpan={6} className="px-4 py-4">
@@ -240,7 +244,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                           {parent ? (
                             <div className="rounded-lg bg-inset px-3 py-2 flex items-center gap-2">
                               <ArrowUp size={13} className="text-teal-300 flex-shrink-0" />
-                              <TierBadge tier={parent.tier} />
+                              <TierBadge tier={parent.tier} compact />
                               <button onClick={() => openRisk(parent)} className="text-xs text-slate-100 truncate hover:underline text-left">{parent.id} · {parent.title}</button>
                             </div>
                           ) : (
@@ -249,8 +253,8 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
                           <div className="flex gap-2 mt-2.5">
                             <select value={linkPick} onChange={e => setLinkPick(e.target.value)} className="glass-field flex-1 min-w-0 rounded-lg px-2 py-1.5 text-xs">
                               <option value="">{parent ? "Change to another risk…" : "Choose an enterprise risk…"}</option>
-                              <optgroup label="Suggested">{suggested.map(x => <option key={x.id} value={x.id}>T{x.tier} · {x.id} · {x.title}</option>)}</optgroup>
-                              <optgroup label="Other risks">{others.map(x => <option key={x.id} value={x.id}>T{x.tier} · {x.id} · {x.title}</option>)}</optgroup>
+                              <optgroup label="Suggested">{suggested.map(x => <option key={x.id} value={x.id}>Tier {x.tier} · {x.id} · {x.title}</option>)}</optgroup>
+                              <optgroup label="Other risks">{others.map(x => <option key={x.id} value={x.id}>Tier {x.tier} · {x.id} · {x.title}</option>)}</optgroup>
                             </select>
                             <button disabled={!linkPick || linkPick === r.erm} onClick={() => doLink(r, linkPick)} className="text-xs font-semibold rounded-lg px-3 py-1.5 text-white bg-gradient-to-b from-teal-500 to-teal-700 disabled:opacity-40">Link</button>
                           </div>

@@ -276,8 +276,8 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
             <Stat label="Tier 1 · Organizational" value={tier1.length} sub="Executive ownership · committee oversight" tone="#486f6a" />
             <Stat label="Tier 2 · Departmental" value={tier2.length} sub="Managed within the department or section" tone="#47607f" />
-            <Stat label="Requiring treatment" value={am.length + cr.length} sub="Cont. Review + Active Mgmt" tone="#8f5f49" />
-            <Stat label="KRI breaches" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} amber`} tone="#8f524d" />
+            <Stat label="Risks requiring treatment" value={am.length + cr.length} sub="Continuous Review or Active Management" tone="#8f5f49" />
+            <Stat label="Risk indicators in breach" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} more at amber (warning)`} tone="#8f524d" />
           </div>
           {(() => {
             const ratingDist = ["Extreme", "Significant", "Moderate", "Low"].map(k => ({ name: k, count: scoped.filter(r => r.rating === k).length }));
@@ -373,11 +373,11 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {tab === "Business Continuity" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
-            <Stat label="BIA coverage" value={`${biaRows.filter(b => b.status !== "Not Started").length} / ${biaRows.length || 0}`} tone="#486f6a" />
+            <Stat label="Processes with a BIA started" value={`${biaRows.filter(b => b.status !== "Not Started").length} of ${biaRows.length || 0}`} tone="#486f6a" />
             <Stat label="Critical processes" value={biaRows.filter(b => b.critical).length} />
-            <Stat label="BCPs approved" value={`${bcps.filter(b => b.status === "Approved").length} / ${bcps.length || 0}`} />
-            <Stat label="Capability gaps" value={biaRows.filter(b => b.gap).length} tone="#8f5f49" />
-            <Stat label="Tests due 90d" value={bcps.filter(b => b.nextTest && b.nextTest < "2026-09-10").length} />
+            <Stat label="Continuity plans approved" value={`${bcps.filter(b => b.status === "Approved").length} of ${bcps.length || 0}`} />
+            <Stat label="Processes with a recovery gap" value={biaRows.filter(b => b.gap).length} tone="#8f5f49" />
+            <Stat label="Exercises due within 90 days" value={bcps.filter(b => b.nextTest && b.nextTest < "2026-09-10").length} />
           </div>
           {(() => {
             const tiers = ["Platinum", "Gold", "Silver", "Bronze"];
@@ -390,7 +390,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             return (
               <div className="grid lg:grid-cols-3 gap-4 mb-4">
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">Recovery priority (RTO tier)</div>
+                  <div className="font-semibold text-slate-100 text-sm mb-1">Processes by recovery priority</div>
                   <ResponsiveContainer width="100%" height={190}>
                     <BarChart data={tierBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "#1b2236" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={40}>{tierBar.map(d => <Cell key={d.name} fill={tierColor[d.name]} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
                   </ResponsiveContainer>
@@ -416,8 +416,8 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 <div key={b.id} className="flex items-center justify-between border-b border-line py-2.5 text-sm">
                   <div className="min-w-0"><div className="text-slate-100 font-medium truncate">{b.process}</div><div className="text-xs text-slate-400">{b.dept}</div></div>
                   <div className="flex items-center gap-2 text-xs flex-shrink-0">
-                    <span className="bg-inset-2 rounded-full px-2 py-0.5 text-slate-300">RTO {b.rto === 168 ? "1wk" : b.rto + "h"}</span>
-                    {b.gap ? <span className="bg-orange-900 text-orange-300 rounded-full px-2 py-0.5">gap</span> : <span className="bg-emerald-900 text-emerald-300 rounded-full px-2 py-0.5">ok</span>}
+                    <span className="bg-inset-2 rounded-full px-2 py-0.5 text-slate-300">Back within {b.rto === 168 ? "1 week" : b.rto + "h"}</span>
+                    {b.gap ? <span className="bg-orange-900 text-orange-300 rounded-full px-2 py-0.5">Recovery gap</span> : <span className="bg-emerald-900 text-emerald-300 rounded-full px-2 py-0.5">Meets target</span>}
                   </div>
                 </div>
               )) : <div className="text-xs text-slate-400">No critical processes in scope.</div>}
@@ -431,7 +431,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                     <span className="text-sm text-slate-100 font-medium">{b.process}</span>
                     <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${b.status === "Approved" ? "bg-emerald-900 text-emerald-300" : "bg-inset-2 text-slate-500"}`}>{b.status}</span>
                   </div>
-                  <div className="text-xs text-slate-400 mt-1">Last test {b.lastTest || "never"} ({b.testResult}) · next {b.nextTest}</div>
+                  <div className="text-xs text-slate-400 mt-1">{b.lastTest ? `Last tested ${b.lastTest} (result: ${b.testResult})` : "Never tested"} · next test {b.nextTest}</div>
                 </div>
               )) : <div className="text-xs text-slate-400">No continuity plans in scope.</div>}
               <div className="mt-2 text-xs text-slate-500 bg-inset-2 rounded-lg px-2.5 py-2">Continuity gaps in scope are linked to {scoped.filter(r => /continuity/i.test(r.category)).map(r => r.id).join(", ") || "the risk register"} and tracked through corrective actions.</div>
@@ -444,11 +444,11 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {tab === "Information Security" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
-            <Stat label="Assets in scope" value={assets.length} sub={`${assets.filter(a => a.crit === "Critical").length} critical`} tone="#486f6a" />
-            <Stat label="InfoSec risks" value={isRisks.length} />
-            <Stat label="Needing treatment" value={isRisks.filter(r => ["Continuous Review", "Active Management"].includes(residualClass(r.inherent, r.ctrl))).length} tone="#8f5f49" />
-            <Stat label="High availability impact" value={assets.filter(a => a.A >= 5).length} sub="Linked to BCM" />
-            <Stat label="SoA implemented" value={`${SOA.filter(s => s.impl === "Implemented").length} / ${SOA.length}`} sub={effDept ? "org-level" : ""} />
+            <Stat label="Assets in scope" value={assets.length} sub={`${assets.filter(a => a.crit === "Critical").length} critical assets`} tone="#486f6a" />
+            <Stat label="Information security risks" value={isRisks.length} />
+            <Stat label="Security risks needing treatment" value={isRisks.filter(r => ["Continuous Review", "Active Management"].includes(residualClass(r.inherent, r.ctrl))).length} tone="#8f5f49" />
+            <Stat label="Assets that must stay available" value={assets.filter(a => a.A >= 5).length} sub="feed business continuity" />
+            <Stat label="Security controls implemented" value={`${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}`} sub={effDept ? "organization-wide figure" : "from the Statement of Applicability"} />
           </div>
           {(() => {
             const resBar = Object.keys(RES_COLORS).map(k => ({ name: k.replace("No Major Concern", "No Concern").replace("Periodic Monitoring", "Periodic").replace("Continuous Review", "Cont. Rev").replace("Active Management", "Active"), full: k, count: isRisks.filter(r => residualClass(r.inherent, r.ctrl) === k).length }));

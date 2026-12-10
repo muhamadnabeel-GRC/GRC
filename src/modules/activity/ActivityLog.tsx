@@ -80,7 +80,7 @@ export const ActivityLog = ({ deptScope }) => {
             <div className="flex items-center gap-2 mb-2">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{dayLabel(day)}</div>
               <div className="flex-1 h-px bg-inset-2" />
-              <div className="text-xs text-slate-400">{groups[day].length} event(s)</div>
+              <div className="text-xs text-slate-400">{groups[day].length} {groups[day].length === 1 ? "event" : "events"}</div>
             </div>
             <Card className="p-2">
               {groups[day].map((a, i) => { const [c, Icon] = ACT_CAT_STYLE[a.category] || ACT_CAT_STYLE["Configuration"]; return (

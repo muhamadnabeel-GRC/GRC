@@ -14,7 +14,7 @@ export const TierBadge = ({ tier, compact }: { tier: RiskTier; compact?: boolean
       style={{ color: m.color, background: m.bg }}
       title={`${m.short} · ${m.label}`}
     >
-      {compact ? `T${tier}` : (
+      {compact ? `Tier ${tier}` : (
         <>
           {m.short}
           <span className="font-normal opacity-80">· {m.label}</span>

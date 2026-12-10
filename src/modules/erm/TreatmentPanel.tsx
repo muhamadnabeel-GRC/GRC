@@ -10,7 +10,8 @@ import { useGrc } from "@/store/grc";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import type { RiskTreatment, TreatmentApproval, TreatmentEffectiveness, TreatmentStatus } from "@/types/domain";
 import { RatingPicker, ratingTone } from "./ControlsPanel";
-import { AttentionPill, Box, Field, RiskList, StageFlow, StepHeader, ghostBtn, inputCls, primaryBtn, selectCls, useSelectedRisk } from "./parts";
+import { Disclosure, NextHint, Reveal } from "@/components/ui/Reveal";
+import { AttentionPill, Box, Field, PickLayout, RiskList, StageFlow, StepHeader, ghostBtn, inputCls, primaryBtn, selectCls, useSelectedRisk } from "./parts";
 
 const STRATEGIES: [string, string][] = [
   ["Reduce", "Add or strengthen controls so the risk is less likely or less damaging."],
@@ -115,7 +116,7 @@ const Detail = ({ row }: { row: RegisterRow }) => {
         </div>
       </Card>
 
-      <Box title="Treatment decision" hint="How will this risk be handled?" color="#74555f">
+      <Box title="1 · Treatment decision" hint="How will this risk be handled?" color="#74555f">
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-2">
           {STRATEGIES.map(([k, d]) => (
             <button key={k} onClick={() => st.updateRisk(row.id, { treatment: k })} aria-pressed={row.treatment === k} className={`text-left rounded-xl border px-3 py-2.5 transition-colors ${row.treatment === k ? "border-violet-400/60 bg-violet-500/10" : "border-slate-700 hover:border-slate-500"}`}>
@@ -126,55 +127,61 @@ const Detail = ({ row }: { row: RegisterRow }) => {
         </div>
       </Box>
 
-      <Box
-        title="Additional controls"
-        hint="New or improved controls that will bring the risk down. Each has an owner, dates, a cost and a status."
-        color="#8f5f49"
-        right={!editing && <button onClick={() => setEditing(blank(row.mitOwner === "To be assigned" ? "" : row.mitOwner))} className={primaryBtn}><Plus size={14} /> Add</button>}
-      >
-        {row.treatments.length === 0 && !editing && (
-          <div className="text-sm text-slate-400">
-            {treatmentMandatory(row.residual) ? "This is a priority risk with no additional controls planned yet." : "No additional controls planned. None are required at this level."}
-          </div>
-        )}
-        <div className="space-y-2">
-          {row.treatments.map((t) =>
-            editing?.ref === t.ref ? (
-              <TreatmentForm key={t.ref} row={row} initial={t} onDone={() => setEditing(null)} />
-            ) : (
-              <div key={t.ref} className="rounded-xl border border-line bg-inset p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium text-slate-100"><span className="font-mono text-xs text-slate-500 mr-2">{t.ref}</span>{t.name}</div>
-                    {t.description && <p className="text-xs text-slate-400 mt-1">{t.description}</p>}
-                  </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${STATUS_TONE[t.status]}`}>{t.status}</span>
-                    <button onClick={() => setEditing(t)} aria-label={`Edit ${t.ref}`} className="text-slate-400 hover:text-teal-300"><Pencil size={14} /></button>
-                    <button onClick={() => remove(t)} aria-label={`Remove ${t.ref}`} className="text-slate-500 hover:text-rose-300"><Trash2 size={14} /></button>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1.5 mt-2.5 text-xs">
-                  <div><span className="text-slate-500">Mitigation owner</span><div className="text-slate-200">{t.owner || "To be assigned"}</div></div>
-                  <div><span className="text-slate-500">Start → end</span><div className={t.status !== "Completed" && t.end && t.end < today ? "text-rose-300" : "text-slate-200"}>{t.start || "—"} → {t.end || "—"}</div></div>
-                  <div><span className="text-slate-500">Cost (estimate)</span><div className="text-slate-200">{t.cost || "—"}</div></div>
-                  <div><span className="text-slate-500">Approval</span><div className={t.approval === "Approved" ? "text-emerald-300" : "text-amber-300"}>{t.approval}</div></div>
-                  <div><span className="text-slate-500">Completion</span><Progress value={t.completion} overdue={t.status !== "Completed" && !!t.end && t.end < today} /></div>
-                  <div><span className="text-slate-500">Effectiveness</span><div className="text-slate-200">{t.effectiveness}</div></div>
-                  <div><span className="text-slate-500">Additional control rating</span><div className={t.rating === null ? "text-slate-400" : ratingTone(t.rating)}>{t.rating === null ? "Not assessed yet" : controlAdequacyLabel(t.rating)}</div></div>
-                  {t.remarks && <div className="col-span-2 md:col-span-4"><span className="text-slate-500">Remarks</span><div className="text-slate-300">{t.remarks}</div></div>}
-                </div>
-              </div>
-            ),
+      {STRATEGIES.some(([k]) => k === row.treatment) ? (
+        <Reveal className="space-y-3">
+        <Box
+          title="2 · Additional controls"
+          hint="New or improved controls that will bring the risk down. Each has an owner, dates, a cost and a status."
+          color="#8f5f49"
+          right={!editing && <button onClick={() => setEditing(blank(row.mitOwner === "To be assigned" ? "" : row.mitOwner))} className={primaryBtn}><Plus size={14} /> Add</button>}
+        >
+          {row.treatments.length === 0 && !editing && (
+            <div className="text-sm text-slate-400">
+              {treatmentMandatory(row.residual) ? "This is a priority risk with no additional controls planned yet." : "No additional controls planned. None are required at this level."}
+            </div>
           )}
-          {editing && !editing.ref && <TreatmentForm row={row} initial={editing} onDone={() => setEditing(null)} />}
-        </div>
-      </Box>
+          <div className="space-y-2">
+            {row.treatments.map((t) =>
+              editing?.ref === t.ref ? (
+                <TreatmentForm key={t.ref} row={row} initial={t} onDone={() => setEditing(null)} />
+              ) : (
+                <div key={t.ref} className="rounded-xl border border-line bg-inset p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-slate-100"><span className="font-mono text-xs text-slate-500 mr-2">{t.ref}</span>{t.name}</div>
+                      {t.description && <p className="text-xs text-slate-400 mt-1">{t.description}</p>}
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${STATUS_TONE[t.status]}`}>{t.status}</span>
+                      <button onClick={() => setEditing(t)} aria-label={`Edit ${t.ref}`} className="text-slate-400 hover:text-teal-300"><Pencil size={14} /></button>
+                      <button onClick={() => remove(t)} aria-label={`Remove ${t.ref}`} className="text-slate-500 hover:text-rose-300"><Trash2 size={14} /></button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-1.5 mt-2.5 text-xs">
+                    <div><span className="text-slate-500">Mitigation owner</span><div className="text-slate-200">{t.owner || "To be assigned"}</div></div>
+                    <div><span className="text-slate-500">Start → end</span><div className={t.status !== "Completed" && t.end && t.end < today ? "text-rose-300" : "text-slate-200"}>{t.start || "—"} → {t.end || "—"}</div></div>
+                    <div><span className="text-slate-500">Cost (estimate)</span><div className="text-slate-200">{t.cost || "—"}</div></div>
+                    <div><span className="text-slate-500">Approval</span><div className={t.approval === "Approved" ? "text-emerald-300" : "text-amber-300"}>{t.approval}</div></div>
+                    <div><span className="text-slate-500">Completion</span><Progress value={t.completion} overdue={t.status !== "Completed" && !!t.end && t.end < today} /></div>
+                    <div><span className="text-slate-500">Effectiveness</span><div className="text-slate-200">{t.effectiveness}</div></div>
+                    <div><span className="text-slate-500">Additional control rating</span><div className={t.rating === null ? "text-slate-400" : ratingTone(t.rating)}>{t.rating === null ? "Not assessed yet" : controlAdequacyLabel(t.rating)}</div></div>
+                    {t.remarks && <div className="col-span-2 md:col-span-4"><span className="text-slate-500">Remarks</span><div className="text-slate-300">{t.remarks}</div></div>}
+                  </div>
+                </div>
+              ),
+            )}
+            {editing && !editing.ref && <TreatmentForm row={row} initial={editing} onDone={() => setEditing(null)} />}
+          </div>
+        </Box>
 
-      <Box title="Remarks on the risk" hint="Anything a reviewer should know: why it is accepted, what changed since last cycle." color="#56607a">
-        <textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={2} className={inputCls} placeholder="Remarks" />
-        <button onClick={() => { st.updateRisk(row.id, { remarks: remarks.trim() || undefined }); toast("Remarks saved", "success"); }} disabled={remarks.trim() === (row.remarks ?? "")} className={`${ghostBtn} mt-2`}>Save remarks</button>
-      </Box>
+        <Box title="3 · Remarks on the risk" hint="Anything a reviewer should know: why it is accepted, what changed since last cycle." color="#56607a">
+          <textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={2} className={inputCls} placeholder="Remarks" />
+          <button onClick={() => { st.updateRisk(row.id, { remarks: remarks.trim() || undefined }); toast("Remarks saved", "success"); }} disabled={remarks.trim() === (row.remarks ?? "")} className={`${ghostBtn} mt-2`}>Save remarks</button>
+        </Box>
+        </Reveal>
+      ) : (
+        <NextHint label="Additional controls and remarks" when="They open once you choose how the risk will be handled." />
+      )}
     </div>
   );
 };
@@ -221,38 +228,38 @@ interface Props {
 
 /** Step 4 — additional controls for the risks that need them, and where they leave the risk (final). */
 export const TreatmentPanel = ({ rows, deptScope, preferred }: Props) => {
-  const [row, select] = useSelectedRisk(rows, preferred, (r) => r.needsMitigation);
+  const [row, select] = useSelectedRisk(rows, preferred);
   const top = useRef<HTMLDivElement>(null);
   return (
     <div className="space-y-4" ref={top}>
       <StepHeader n={4} title="Treat the risk — additional controls and the target" captured="Treatment">
         Risks needing <b>Active Management</b> or <b>Continuous Review</b> are the priority set. Plan the additional controls, track them to completion, and rate how strong the controls will be afterwards: that gives the <b>final</b> (target) level.
       </StepHeader>
-      <div className="grid lg:grid-cols-[20rem_1fr] gap-4">
+      <PickLayout picked={!!row}>
         <RiskList
           rows={rows}
           selected={row?.id ?? null}
           onSelect={select}
           deptScope={deptScope}
+          prompt="Start here: choose the risk you want to treat."
           views={[
             { label: "Needs treatment", test: (r) => r.needsMitigation },
             { label: "Awaiting target", test: (r) => r.awaiting },
             { label: "All", test: () => true },
           ]}
-          badge={(r) => (r.treatments.length ? <span className="text-[11px] text-slate-400 whitespace-nowrap">{r.completion}% done</span> : treatmentMandatory(r.residual) ? <span className="text-[11px] text-orange-300 whitespace-nowrap">no plan</span> : null)}
+          badge={(r) => (r.treatments.length ? <span className="text-[11px] text-slate-400 whitespace-nowrap">{r.completion}% of treatment done</span> : treatmentMandatory(r.residual) ? <span className="text-[11px] text-orange-300 whitespace-nowrap">No treatment plan</span> : null)}
         />
-        {row ? <Detail key={row.id} row={row} /> : <Card className="p-8 text-sm text-slate-400 text-center">No risks in view.</Card>}
-      </div>
-      <Card className="overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-700 flex items-center gap-2">
-          <CalendarClock size={15} className="text-teal-300" />
-          <div>
-            <div className="text-sm font-semibold text-slate-100">Treatment delivery and follow-up</div>
-            <div className="text-xs text-slate-400">Every additional control in view, soonest due first. Click a line to open its risk above.</div>
-          </div>
+        {row && <Reveal key={row.id}><Detail row={row} /></Reveal>}
+      </PickLayout>
+      <Disclosure
+        title="Treatment delivery and follow-up"
+        sub="Every additional control in view, soonest due first. Click a line to open its risk above."
+        icon={<CalendarClock size={15} />}
+      >
+        <div className="-m-5">
+          <DeliveryTable rows={rows} onOpen={(id) => { select(id); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
         </div>
-        <DeliveryTable rows={rows} onOpen={(id) => { select(id); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
-      </Card>
+      </Disclosure>
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowRight, Building2, ChevronDown, ChevronRight, Info, Landmark, Layers, Network, Search, Send, Shield, UserRound, Users, X } from "lucide-react";
+import { ArrowRight, Building2, ChevronDown, ChevronRight, Info, Landmark, Layers, Network, Search, Send, UserRound, Users, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { GOVERNANCE, ORG, allStaff } from "@/data/org";
@@ -38,11 +38,34 @@ const Avatar = ({ name, color = TONE.Division, size = 32 }: { name: string; colo
   </div>
 );
 
+/** Per-person workload, always with the noun so a number is never left unexplained. */
 const Workload = ({ open, overdue }: { open: number; overdue: number }) => (
   <>
-    {open > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold bg-amber-500/15 text-amber-300 whitespace-nowrap">{open} open</span>}
-    {overdue > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold bg-rose-500/15 text-rose-300 whitespace-nowrap">{overdue} overdue</span>}
+    {open > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold bg-amber-500/15 text-amber-300 whitespace-nowrap">{plural(open, "open task")}</span>}
+    {overdue > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold bg-rose-500/15 text-rose-300 whitespace-nowrap">{plural(overdue, "overdue task")}</span>}
   </>
+);
+
+interface FactItem { label: string; value: number; tone?: "warn" | "bad"; onClick?: () => void; title?: string }
+
+/** A small labelled strip of figures: each number sits above the words that say what it counts. */
+const Facts = ({ items, className = "" }: { items: FactItem[]; className?: string }) => (
+  <dl className={`grid grid-flow-col auto-cols-fr rounded-xl border border-line bg-inset divide-x divide-[rgba(40,52,90,0.11)] overflow-hidden ${className}`}>
+    {items.map((f) => {
+      const tone = f.value === 0 ? "text-slate-500" : f.tone === "bad" ? "text-rose-300" : f.tone === "warn" ? "text-amber-300" : "text-slate-100";
+      const body = (
+        <>
+          <dd className={`text-sm font-semibold leading-none ${tone}`}>{f.value}</dd>
+          <dt className="text-[10px] text-slate-500 leading-tight mt-1">{f.label}</dt>
+        </>
+      );
+      return f.onClick ? (
+        <button key={f.label} type="button" onClick={f.onClick} title={f.title} className="px-1.5 py-2 text-center hover:bg-inset-2">{body}</button>
+      ) : (
+        <div key={f.label} className="px-1.5 py-2 text-center">{body}</div>
+      );
+    })}
+  </dl>
 );
 
 const Level = ({ color, children }: { color: string; children: ReactNode }) => (
@@ -118,13 +141,13 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
             </div>
             <span className="text-slate-400 mt-1 flex-shrink-0">{isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</span>
           </button>
-          <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
-            <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-inset text-slate-300 whitespace-nowrap">{plural(t.people, "person", "people")}</span>
-            {riskCount > 0 && (
-              <button onClick={() => navigate({ module: "Enterprise Risk", tab: "Risk Register" })} title="Open the risk register"
-                className="text-[11px] rounded-full px-1.5 py-0.5 bg-teal-400/10 text-teal-300 hover:bg-teal-400/20 whitespace-nowrap inline-flex items-center gap-1"><Shield size={10} /> {plural(riskCount, "risk")}</button>
-            )}
-            <Workload open={t.open} overdue={t.overdue} />
+          <div className="px-3 pb-3">
+            <Facts items={[
+              { label: "People", value: t.people },
+              { label: "Risks on register", value: riskCount, onClick: riskCount > 0 ? () => navigate({ module: "Enterprise Risk", tab: "Risk Register" }) : undefined, title: "Open the risk register" },
+              { label: "Open tasks", value: t.open, tone: "warn" },
+              { label: "Overdue tasks", value: t.overdue, tone: "bad" },
+            ]} />
           </div>
           {isOpen && (
             <div className="px-2 pb-2 space-y-2">
@@ -161,7 +184,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
           ["Sections", sections.length, Network, TONE.Section],
           ["People", total.people, Users, "#414b66"],
           ["Open tasks", total.open, UserRound, "#d5c18e"],
-          ["Overdue", total.overdue, UserRound, "#ce9ca3"],
+          ["Overdue tasks", total.overdue, UserRound, "#ce9ca3"],
         ] as const).map(([label, value, Icon, color]) => (
           <Card key={label} className="px-4 py-3 flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: color + "1a", color }}><Icon size={16} /></div>
@@ -239,11 +262,12 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
                       <div className="text-xs text-slate-400">Division head</div>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-3">
-                    <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-inset text-slate-300 whitespace-nowrap">{plural(deps.length, "department")}</span>
-                    <span className="text-[11px] rounded-full px-1.5 py-0.5 bg-inset text-slate-300 whitespace-nowrap">{plural(t.people, "person", "people")}</span>
-                    <Workload open={t.open} overdue={t.overdue} />
-                  </div>
+                  <Facts className="mt-3" items={[
+                    { label: "Departments", value: deps.length },
+                    { label: "People", value: t.people },
+                    { label: "Open tasks", value: t.open, tone: "warn" },
+                    { label: "Overdue tasks", value: t.overdue, tone: "bad" },
+                  ]} />
                 </div>
                 <div className="ml-5 pt-3 relative">
                   <span className="absolute left-0 top-0 w-px h-3" style={{ background: LINE }} />

@@ -87,8 +87,8 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate }:
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <ScoreTile label="Risks reaching all 3 systems" value={`${fullyLinked}/${rows.length}`} pct={rows.length ? (fullyLinked / rows.length) * 100 : 0} icon={GitMerge} />
         <ScoreTile label="Critical processes at risk" value={exposedProcs.size} sub="from the BIA" pct={(exposedProcs.size / Math.max(1, ctx.processes.filter((p) => p.critical).length)) * 100} tone="#466a76" icon={Activity} delay={80} />
-        <ScoreTile label="Serious gaps to close" value={high} sub={`${findings.length} gaps in total`} pct={findings.length ? (high / findings.length) * 100 : 0} tone="#8f524d" icon={Wrench} delay={160} />
-        <ScoreTile label="Asset ratings below minimum" value={watchlist.filter((a) => floorViolations(a, ctx).some((v) => !v.override)).length} sub={`${overrides.length} override(s) logged`} pct={watchlist.length ? 100 : 0} tone="#7c6245" icon={ShieldAlert} delay={240} />
+        <ScoreTile label="Serious gaps to close" value={high} sub={`${findings.length} linkage gaps in total`} pct={findings.length ? (high / findings.length) * 100 : 0} tone="#8f524d" icon={Wrench} delay={160} />
+        <ScoreTile label="Asset ratings below minimum" value={watchlist.filter((a) => floorViolations(a, ctx).some((v) => !v.override)).length} sub={`${overrides.length} ${overrides.length === 1 ? "override" : "overrides"} logged`} pct={watchlist.length ? 100 : 0} tone="#7c6245" icon={ShieldAlert} delay={240} />
       </div>
 
       <Card className="overflow-hidden">

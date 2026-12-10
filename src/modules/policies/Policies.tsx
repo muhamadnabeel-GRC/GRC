@@ -207,7 +207,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
             <button key={t} role="tab" aria-selected={on} onClick={() => setTab(t)} className={`px-3.5 py-1.5 rounded-xl text-sm font-medium flex items-center gap-2 ${on ? "btn-primary" : "text-slate-400"}`}>
               {t}
               <span className={`text-[11px] rounded-full px-1.5 py-0.5 ${on ? "bg-white/20 text-white" : "bg-inset-2 text-slate-300"}`}>{count}</span>
-              {t === "Drafting & approvals" && waiting > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold" style={{ background: "#deca9a", color: "#372b10" }}>{waiting} for you</span>}
+              {t === "Drafting & approvals" && waiting > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold" style={{ background: "#deca9a", color: "#372b10" }}>{waiting} waiting for your action</span>}
             </button>
           );
         })}

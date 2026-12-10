@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown, ClipboardList, Search } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Pill } from "@/components/ui/Pill";
+import { StartHere } from "@/components/ui/Reveal";
 import { DEPTS } from "@/data/org";
 import { REGISTER_COLUMNS, type RegisterColumn, type RegisterRow } from "@/lib/riskRegister";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
@@ -106,10 +107,12 @@ interface RiskListProps {
   views: { label: string; test: (r: RegisterRow) => boolean }[];
   /** Small status shown on the right of each risk. */
   badge: (r: RegisterRow) => ReactNode;
+  /** Shown above the list until a risk is chosen, e.g. "Choose a risk to assess". */
+  prompt?: string;
 }
 
 /** Left-hand list used by the Assess, Controls and Treatment steps: pick a risk, work on it on the right. */
-export const RiskList = ({ rows, selected, onSelect, deptScope, views, badge }: RiskListProps) => {
+export const RiskList = ({ rows, selected, onSelect, deptScope, views, badge, prompt }: RiskListProps) => {
   const [view, setView] = useState(0);
   const [dept, setDept] = useState(deptScope || "All");
   const [q, setQ] = useState("");
@@ -118,7 +121,8 @@ export const RiskList = ({ rows, selected, onSelect, deptScope, views, badge }: 
     (r) => views[view].test(r) && (dept === "All" || r.dept === dept) && (!q || `${r.id} ${r.ref} ${r.title}`.toLowerCase().includes(q.toLowerCase())),
   );
   return (
-    <Card className="p-3 lg:sticky lg:top-2 self-start">
+    <Card className={`lg:sticky lg:top-2 self-start ${selected ? "p-3" : "p-4"}`}>
+      {!selected && prompt && <StartHere>{prompt}</StartHere>}
       <div className="flex flex-wrap gap-1 mb-2">
         {views.map((v, i) => (
           <button key={v.label} onClick={() => setView(i)} className={`text-xs rounded-lg px-2.5 py-1.5 font-medium transition-colors ${view === i ? "bg-teal-500/20 text-teal-200" : "text-slate-400 hover:text-slate-200"}`}>
@@ -155,9 +159,20 @@ export const RiskList = ({ rows, selected, onSelect, deptScope, views, badge }: 
   );
 };
 
-/** Picks the selected risk, falling back to the first available one. */
-export const useSelectedRisk = (rows: RegisterRow[], preferred: string | null, fallback: (r: RegisterRow) => boolean): [RegisterRow | null, (id: string) => void] => {
+/**
+ * The risk being worked on. Nothing is chosen until the user picks one, unless
+ * they arrive from another step with a risk already in hand (`preferred`).
+ */
+export const useSelectedRisk = (rows: RegisterRow[], preferred: string | null): [RegisterRow | null, (id: string) => void] => {
   const [id, setId] = useState<string | null>(preferred);
-  const row = rows.find((r) => r.id === id) ?? rows.find(fallback) ?? rows[0] ?? null;
+  const row = rows.find((r) => r.id === id) ?? null;
   return [row, setId];
 };
+
+/**
+ * Pick-then-work layout: the list stands alone until a risk is chosen, then
+ * moves to the side and the working area opens beside it.
+ */
+export const PickLayout = ({ picked, children }: { picked: boolean; children: ReactNode }) => (
+  <div className={picked ? "grid lg:grid-cols-[20rem_1fr] gap-4" : "grid gap-4 max-w-2xl"}>{children}</div>
+);

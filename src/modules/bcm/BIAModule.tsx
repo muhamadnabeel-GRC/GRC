@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight, Clock, FileText, PenLine, Plus, Sparkles } from "lucide-react";
 import { AiTextAssist } from "@/components/ai/AiTextAssist";
 import { Card } from "@/components/ui/Card";
+import { StartHere } from "@/components/ui/Reveal";
 import { Pill } from "@/components/ui/Pill";
 import { TabBar } from "@/components/ui/TabBar";
 import { BIA_FULL } from "@/data/bia";
@@ -154,7 +155,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <div className="text-sm text-slate-500">{list.length} BIA record(s){deptScope ? ` · ${deptScope}` : " across the organization"}. Open one to view all sections, or start a new analysis.</div>
+          <StartHere>Start here: open a business impact analysis, or start a new one. {list.length} {list.length === 1 ? "record" : "records"}{deptScope ? ` in ${deptScope}` : " across the organization"}.</StartHere>
           <button onClick={() => setWizard(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> Initiate BIA</button>
         </div>
 
@@ -193,15 +194,15 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                   <div><div className="text-xs font-mono text-slate-400">{b.id} · v{b.version}</div><div className="font-semibold text-slate-100 mt-0.5">{b.control.department}</div></div>
                   <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${statusTone(b.status)}`}>{b.status}</span>
                 </div>
-                <div className="text-sm text-slate-500 mt-1">{b.processes.length} process(es) · champion {b.control.champion}</div>
+                <div className="text-sm text-slate-500 mt-1">{b.processes.length} {b.processes.length === 1 ? "process" : "processes"} analysed · BCM champion: {b.control.champion}</div>
                 <div className="flex flex-wrap gap-1.5 mt-3">
-                  {critCount > 0 && <span className="text-xs rounded-full px-2 py-0.5 font-medium bg-rose-900 text-rose-300">{critCount} Critical</span>}
-                  {tier && <span className="text-xs rounded-full px-2 py-0.5 font-medium text-white" style={{ background: tier.c }}>{tier.t}</span>}
-                  {minRto != null && <span className="text-xs bg-inset-2 rounded-full px-2 py-0.5 text-slate-300">Fastest RTO {tfLabel(minRto)}</span>}
+                  {critCount > 0 && <span className="text-xs rounded-full px-2 py-0.5 font-medium bg-rose-900 text-rose-300">{critCount} critical {critCount === 1 ? "process" : "processes"}</span>}
+                  {tier && <span className="text-xs rounded-full px-2 py-0.5 font-medium text-white" style={{ background: tier.c }}>Recovery priority: {tier.t}</span>}
+                  {minRto != null && <span className="text-xs bg-inset-2 rounded-full px-2 py-0.5 text-slate-300">Fastest recovery target: {tfLabel(minRto)}</span>}
                 </div>
                 <div className="mt-3 flex items-center gap-2">
                   <div className="flex-1 h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full bg-teal-600 rounded-full" style={{ width: `${(wfDone / b.workflow.length) * 100}%` }} /></div>
-                  <span className="text-xs text-slate-400">{wfDone}/{b.workflow.length} approvals</span>
+                  <span className="text-xs text-slate-400">{wfDone} of {b.workflow.length} approval steps done</span>
                 </div>
               </Card>
             );
@@ -221,7 +222,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
         <div><div className="text-xs font-mono text-slate-400">{sel.id} · v{sel.version}</div><h2 className="text-lg font-semibold text-slate-100">{sel.control.department} — Business Impact Analysis</h2></div>
         <div className="flex items-center gap-2">
           <span className={`text-xs rounded-full px-2.5 py-1 font-medium ${statusTone(sel.status)}`}>{sel.status}</span>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500"><div className="w-20 h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full bg-teal-600 rounded-full" style={{ width: `${(wfDone / sel.workflow.length) * 100}%` }} /></div>{wfDone}/{sel.workflow.length}</div>
+          <div className="flex items-center gap-1.5 text-xs text-slate-500"><div className="w-20 h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full bg-teal-600 rounded-full" style={{ width: `${(wfDone / sel.workflow.length) * 100}%` }} /></div>{wfDone} of {sel.workflow.length} approval steps done</div>
         </div>
       </div>
 
@@ -284,7 +285,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
             {extractErr && <div className="mt-3 text-xs text-rose-300 bg-rose-900 rounded-lg px-3 py-2">{extractErr}</div>}
             {extracted && (
               <div className="mt-4">
-                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Extracted from {docName} — {extracted.length} process(es). Add the ones you want to assess.</div>
+                <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Extracted from {docName} — {extracted.length} {extracted.length === 1 ? "process" : "processes"} found. Add the ones you want to assess.</div>
                 <div className="grid md:grid-cols-2 gap-2">
                   {extracted.map((p, i) => (
                     <div key={i} className="rounded-xl border border-violet-800 bg-violet-500/[0.07] p-3 flex items-start justify-between gap-2">
@@ -382,7 +383,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${critTone(crit)}`}>{crit}</span>
-                    {tier && <span className="text-xs rounded-full px-2 py-0.5 font-medium text-white" style={{ background: tier.c }}>{tier.t}</span>}
+                    {tier && <span className="text-xs rounded-full px-2 py-0.5 font-medium text-white" style={{ background: tier.c }}>Recovery priority: {tier.t}</span>}
                     <button onClick={() => editProcess(p)} className="text-xs font-medium text-teal-300 hover:underline flex items-center gap-1 mt-1"><PenLine size={11} /> Edit assessment</button>
                   </div>
                 </div>
@@ -581,7 +582,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                   return (
                     <div key={p.no} className="rounded-xl border border-slate-700 p-3">
                       <div className="flex items-center justify-between"><span className="text-sm font-medium text-slate-100">{p.title}</span><span className="text-xs rounded-full px-2 py-0.5 font-medium text-white" style={{ background: (rtoPriority(p.rto ?? calcRTO(p.impacts)) || {}).c }}>{(rtoPriority(p.rto ?? calcRTO(p.impacts)) || {}).t}</span></div>
-                      <div className="text-xs text-slate-400 mt-0.5">{linked.length} risk(s) assessed</div>
+                      <div className="text-xs text-slate-400 mt-0.5">{linked.length} {linked.length === 1 ? "risk" : "risks"} assessed</div>
                       <button onClick={() => { setBiaRiskForm(f => ({ ...f, process: p.title })); setAddBiaRisk(true); }} className="text-xs text-teal-300 font-medium hover:underline mt-1">+ Assess risk for this process</button>
                     </div>
                   );

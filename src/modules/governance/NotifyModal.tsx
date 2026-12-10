@@ -15,7 +15,7 @@ export const NotifyModal = ({ person, onClose }) => {
         {!sent ? (
           <>
             <div className="flex items-center justify-between mb-1"><h3 className="font-semibold text-slate-100">Remind {person.name}</h3><button onClick={onClose} className="text-slate-400 hover:text-slate-200"><X size={18} /></button></div>
-            <p className="text-sm text-slate-500 mb-4">Send a reminder about their {(person.tasks || []).filter(t => t.status !== "Closed").length} open item(s).</p>
+            <p className="text-sm text-slate-500 mb-4">Send a reminder about their open tasks ({(person.tasks || []).filter(t => t.status !== "Closed").length} at the moment).</p>
             <div className="flex gap-2 mb-3">
               <button onClick={() => setMode("auto")} className={`flex-1 text-sm rounded-xl border px-3 py-2 ${mode === "auto" ? "border-teal-600 bg-teal-900 text-teal-300 font-medium" : "border-slate-700 text-slate-300"}`}>Automated</button>
               <button onClick={() => setMode("custom")} className={`flex-1 text-sm rounded-xl border px-3 py-2 ${mode === "custom" ? "border-teal-600 bg-teal-900 text-teal-300 font-medium" : "border-slate-700 text-slate-300"}`}>Custom</button>

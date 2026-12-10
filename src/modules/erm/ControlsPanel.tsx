@@ -9,7 +9,8 @@ import { toast } from "@/lib/toast";
 import { useGrc } from "@/store/grc";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import type { ControlAutomation, ControlFrequency, ControlType, RiskControl } from "@/types/domain";
-import { AttentionPill, Box, Field, RiskList, StageFlow, StepHeader, ghostBtn, inputCls, primaryBtn, selectCls, useSelectedRisk } from "./parts";
+import { Reveal } from "@/components/ui/Reveal";
+import { AttentionPill, Box, Field, PickLayout, RiskList, StageFlow, StepHeader, ghostBtn, inputCls, primaryBtn, selectCls, useSelectedRisk } from "./parts";
 
 const TYPES: ControlType[] = ["Preventive", "Detective"];
 const AUTOMATION: ControlAutomation[] = ["Manual", "System", "Combination"];
@@ -86,6 +87,8 @@ const ControlForm = ({ row, initial, onDone }: { row: RegisterRow; initial: Risk
 
 const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => void }) => {
   const [editing, setEditing] = useState<RiskControl | null>(null);
+  // The decision opens once a control is recorded, or the user says there are none.
+  const [noneExist, setNoneExist] = useState(false);
   const st = useGrc.getState();
   const remove = (c: RiskControl) => {
     st.removeControl(row.id, c.ref);
@@ -148,22 +151,31 @@ const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => voi
         </div>
       </Box>
 
-      <Box title="Additional mitigation needed?" hint="Decide whether the current controls are enough." color={row.needsMitigation ? "#8f5f49" : "#699d86"}>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Additional mitigation needed">
-            {([["Yes", true], ["No", false]] as const).map(([l, v]) => (
-              <button key={l} onClick={() => setNeeded(v)} aria-pressed={row.needsMitigation === v} className={`text-sm rounded-lg px-4 py-1.5 font-medium transition-colors ${row.needsMitigation === v ? (v ? "bg-orange-500/25 text-orange-200" : "bg-emerald-500/20 text-emerald-200") : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
-            ))}
+      {row.controls.length > 0 || noneExist || row.mitigationNeeded !== undefined ? (
+        <Reveal>
+        <Box title="Additional mitigation needed?" hint="Decide whether the current controls are enough." color={row.needsMitigation ? "#8f5f49" : "#699d86"}>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Additional mitigation needed">
+              {([["Yes", true], ["No", false]] as const).map(([l, v]) => (
+                <button key={l} onClick={() => setNeeded(v)} aria-pressed={row.needsMitigation === v} className={`text-sm rounded-lg px-4 py-1.5 font-medium transition-colors ${row.needsMitigation === v ? (v ? "bg-orange-500/25 text-orange-200" : "bg-emerald-500/20 text-emerald-200") : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-400 flex-1 min-w-[16rem]">
+              {must
+                ? `A “${row.residual}” risk is a priority: plan additional controls, or record why it is accepted.`
+                : `A “${row.residual}” risk does not require more controls. Choose Yes if you still want to improve it.`}
+            </p>
+            {row.needsMitigation && <button onClick={() => onNext(row.id)} className={ghostBtn}>Plan treatment <ArrowRight size={14} /></button>}
           </div>
-          <p className="text-xs text-slate-400 flex-1 min-w-[16rem]">
-            {must
-              ? `A “${row.residual}” risk is a priority: plan additional controls, or record why it is accepted.`
-              : `A “${row.residual}” risk does not require more controls. Choose Yes if you still want to improve it.`}
-          </p>
-          {row.needsMitigation && <button onClick={() => onNext(row.id)} className={ghostBtn}>Plan treatment <ArrowRight size={14} /></button>}
+          {must && !row.needsMitigation && <div className="mt-2 text-xs text-amber-200 bg-amber-500/10 border border-amber-400/20 rounded-lg px-3 py-2">You have marked a priority risk as needing no further mitigation. Record the reason in the risk’s remarks under Treatment.</div>}
+        </Box>
+        </Reveal>
+      ) : (
+        <div className="rounded-2xl border border-dashed border-slate-600 px-4 py-3 text-sm text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span><span className="font-medium text-slate-400">Next: is more mitigation needed?</span> It opens once you add the first control.</span>
+          <button onClick={() => setNoneExist(true)} className="text-teal-300 font-medium underline underline-offset-2">There are no controls in place</button>
         </div>
-        {must && !row.needsMitigation && <div className="mt-2 text-xs text-amber-200 bg-amber-500/10 border border-amber-400/20 rounded-lg px-3 py-2">You have marked a priority risk as needing no further mitigation. Record the reason in the risk’s remarks under Treatment.</div>}
-      </Box>
+      )}
     </div>
   );
 };
@@ -177,18 +189,19 @@ interface Props {
 
 /** Step 3 — the controls in place today, their ratings, and what that leaves (residual). */
 export const ControlsPanel = ({ rows, deptScope, preferred, onNext }: Props) => {
-  const [row, select] = useSelectedRisk(rows, preferred, (r) => !r.hasControls || treatmentMandatory(r.residual));
+  const [row, select] = useSelectedRisk(rows, preferred);
   return (
     <div className="space-y-4">
       <StepHeader n={3} title="Controls and reassessment — what is in place, and what risk is left" captured="Controls & Reassessment">
         Record each control that exists today and rate how well it works. The system averages the ratings and reads the <b>management attention level</b> from the residual matrix: the stronger the controls, the less attention the risk needs.
       </StepHeader>
-      <div className="grid lg:grid-cols-[20rem_1fr] gap-4">
+      <PickLayout picked={!!row}>
         <RiskList
           rows={rows}
           selected={row?.id ?? null}
           onSelect={select}
           deptScope={deptScope}
+          prompt="Start here: choose the risk whose controls you want to record."
           views={[
             { label: "All", test: () => true },
             { label: "No controls", test: (r) => !r.hasControls },
@@ -196,8 +209,8 @@ export const ControlsPanel = ({ rows, deptScope, preferred, onNext }: Props) => 
           ]}
           badge={(r) => <AttentionPill level={r.residual} />}
         />
-        {row ? <Detail key={row.id} row={row} onNext={onNext} /> : <Card className="p-8 text-sm text-slate-400 text-center">No risks in view.</Card>}
-      </div>
+        {row && <Reveal key={row.id}><Detail row={row} onNext={onNext} /></Reveal>}
+      </PickLayout>
     </div>
   );
 };
