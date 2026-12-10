@@ -93,8 +93,8 @@ const place = (phaseIndex: number, stages: PdcaStage[], firstStep: number): Plac
  * overlaps and nothing is hidden.
  *
  * At rest the wheel behaves like the landing emblem: a halo breathes, sonar
- * rings ripple out, a band of light runs round the cycle and each numbered step
- * pings in turn, so the order reads at a glance. Hovering a phase switches to
+ * rings ripple out and a band of light runs round the cycle. The numbered steps
+ * stay still, so the labels are easy to read. Hovering a phase switches to
  * the relationship-graph language: the arc lifts and echoes, dotted links flow
  * out to its steps with sparks riding them, and the core pulses in that colour.
  */
@@ -110,9 +110,6 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
   };
   const cur = active != null ? phases[active] : null;
   const idle = active == null;
-  const steps = layout.reduce((n, l) => n + l.length, 0);
-  /** One full round of step pings at rest: each step in turn, then a pause. */
-  const beat = Math.max(4.2, steps * 0.6 + 1.8);
 
   return (
     <div>
@@ -166,12 +163,9 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
           ))}
         </g>
 
-        {/* guide rings + a dashed ring that drifts clockwise: the cycle never stops */}
+        {/* guide rings + a dashed ring that drifts clockwise */}
         <circle cx={CX} cy={CY} r={R_OUT + 16} fill="none" stroke="rgba(101,148,141,0.1)" strokeWidth="1" />
         <circle cx={CX} cy={CY} r={R_IN - 14} fill="none" stroke={cur ? cur.color : "rgba(101,148,141,0.28)"} strokeOpacity={cur ? 0.7 : 1} strokeWidth="1.5" strokeDasharray="3 11" className={cur ? "pdca-flow pdca-fast" : "pdca-flow"} style={{ transition: "stroke .25s" }} />
-        <g className="pdca-orbit" style={{ transformOrigin: ORIGIN }}>
-          <circle cx={CX} cy={CY - R_IN + 14} r="3.5" fill={cur ? cur.color : "#79a9a1"} filter="url(#pdcaGlow)" style={{ transition: "fill .25s" }} />
-        </g>
 
         {/* In focus: the arc sends echoes outward, the way the graph's centre pulses. */}
         {cur && active != null && (
@@ -242,7 +236,7 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
 
         {/* stage links */}
         {phases.map((p, i) =>
-          layout[i].map((pl, k) => {
+          layout[i].map((pl) => {
             const on = active === i;
             const bx = pl.x + PILL_H / 2;
             const by = pl.y + PILL_H / 2;
@@ -262,20 +256,6 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
                   style={{ cursor: "pointer", outline: "none", filter: on ? `drop-shadow(0 3px 9px ${p.color}66)` : undefined }}
                 >
                   <rect x={pl.x} y={pl.y} width={pl.w} height={PILL_H} rx={PILL_H / 2} fill="#ffffff" stroke={p.color} strokeWidth={on ? 1.8 : 1.1} strokeOpacity={on ? 1 : 0.55} />
-                  {/* A ping from the step number: one after another at rest (the order of the journey), together when the phase is in focus. */}
-                  {(idle || on) && (
-                    <circle
-                      key={on ? "on" : "idle"}
-                      cx={bx}
-                      cy={by}
-                      r={11}
-                      fill="none"
-                      stroke={p.color}
-                      strokeWidth="1.6"
-                      className={on ? "pdca-ping-on" : "pdca-ping"}
-                      style={{ transformOrigin: `${bx}px ${by}px`, animationDuration: on ? undefined : `${beat}s`, animationDelay: on ? `${k * 0.25}s` : `${1.4 + (pl.step - 1) * 0.6}s`, pointerEvents: "none" }}
-                    />
-                  )}
                   <circle cx={bx} cy={by} r={11} fill={p.color} />
                   <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" fontSize="11.5" fontWeight="800" fill="#062126" style={{ fontFamily: FONT }}>
                     {pl.step}
@@ -294,14 +274,11 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
           .pdca-flow { animation: pdcaFlow 3s linear infinite; }
           .pdca-flow.pdca-fast { animation-duration: 1.1s; }
           .pdca-dash { animation: pdcaFlow 0.8s linear infinite; }
-          .pdca-orbit { animation: pdcaSpin 16s linear infinite; }
           .pdca-halo { animation: pdcaBreathe 5s ease-in-out infinite; }
           .pdca-sonar { opacity: 0; animation: pdcaSonar 3.8s ease-out infinite; }
           .pdca-light { animation: pdcaSpin 5.5s linear infinite; }
           .pdca-echo { opacity: 0; animation: pdcaEcho 1.8s ease-out infinite; }
           .pdca-core-pulse { animation: pdcaCorePulse 2.2s ease-out infinite; }
-          .pdca-ping { opacity: 0; animation-name: pdcaPing; animation-timing-function: ease-out; animation-iteration-count: infinite; }
-          .pdca-ping-on { opacity: 0; animation: pdcaPingOn 1.5s ease-out infinite; }
           .pdca-arc-in { animation: pdcaArcIn .7s cubic-bezier(.2,.8,.2,1) backwards; }
           .pdca-pill-in { animation: pdcaPillIn .5s ease-out backwards; }
           .pdca-pill { transition: opacity .25s, transform .2s, filter .25s; }
@@ -316,13 +293,11 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
           @keyframes pdcaSonar { 0% { transform: scale(.96); opacity: .5; } 60%, 100% { transform: scale(1.5); opacity: 0; } }
           @keyframes pdcaEcho { 0% { transform: scale(1.02); opacity: .65; } 100% { transform: scale(1.22); opacity: 0; } }
           @keyframes pdcaCorePulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
-          @keyframes pdcaPing { 0% { transform: scale(1); opacity: .75; } 14%, 100% { transform: scale(2.3); opacity: 0; } }
-          @keyframes pdcaPingOn { 0% { transform: scale(1); opacity: .8; } 70%, 100% { transform: scale(2.1); opacity: 0; } }
           @keyframes pdcaArcIn { from { opacity: 0; transform: rotate(-22deg) scale(.9); } }
           @keyframes pdcaPillIn { from { opacity: 0; transform: translateY(6px); } }
           @media (prefers-reduced-motion: reduce) {
-            .pdca-flow, .pdca-dash, .pdca-orbit, .pdca-halo, .pdca-light, .pdca-arc-in, .pdca-pill-in { animation: none; }
-            .pdca-sonar, .pdca-echo, .pdca-core-pulse, .pdca-ping, .pdca-ping-on, .pdca-spark { display: none; }
+            .pdca-flow, .pdca-dash, .pdca-halo, .pdca-light, .pdca-arc-in, .pdca-pill-in { animation: none; }
+            .pdca-sonar, .pdca-echo, .pdca-core-pulse, .pdca-spark { display: none; }
             .pdca-pill:hover, .pdca-pill:focus-visible { transform: none; }
           }
         `}</style>
