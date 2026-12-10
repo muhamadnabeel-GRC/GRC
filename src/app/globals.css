@@ -339,3 +339,17 @@ button:not(:disabled):active {
 .reveal {
   animation: revealIn 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+
+/* ── Tiles that open a page ───────────────────────────────────────────────────
+   A summary figure that leads somewhere lifts slightly when pointed at and its
+   arrow slides forward, so it reads as a link rather than a label. */
+.tile-link { cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.tile-link:hover, .tile-link:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(40, 52, 90, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important; border-color: rgba(40, 52, 90, 0.22) !important; }
+.tile-link:focus-visible { outline: 2px solid #232c47; outline-offset: 2px; }
+.tile-link-arrow { opacity: .55; transition: transform .18s ease, opacity .18s ease; }
+.tile-link:hover .tile-link-arrow, .tile-link:focus-visible .tile-link-arrow { transform: translateX(3px); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .tile-link, .tile-link-arrow { transition: none; }
+  .tile-link:hover, .tile-link:focus-visible { transform: none; }
+  .tile-link:hover .tile-link-arrow { transform: none; }
+}

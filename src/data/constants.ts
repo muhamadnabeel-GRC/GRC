@@ -1,6 +1,6 @@
 import type { ActivityEntry, LearnGuide, ModuleDef, ModuleName, NavTarget, Role, Standard } from "@/types/domain";
 import type { LucideIcon } from "lucide-react";
-import { Activity, AlertTriangle, BarChart3, BookOpen, FileText, GitBranch, GraduationCap, Landmark, ListChecks, Lock, Network, ScrollText, Settings, Shield, ShieldCheck, Target, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, BookOpen, FileText, GitBranch, GraduationCap, Landmark, LifeBuoy, ListChecks, Lock, Network, ScrollText, Settings, Shield, ShieldCheck, Target, Wrench } from "lucide-react";
 
 export const STANDARDS: Standard[] = [
   { id: "iso31000", name: "ISO 31000:2018", scope: "Enterprise Risk Management", score: 78, clauses: [
@@ -102,8 +102,9 @@ export interface NavGroup {
   items: ModuleName[];
 }
 export const NAV_GROUPS: NavGroup[] = [
-  { title: "Governance & Policy", icon: Landmark, hint: "Who decides, and the rules they set", items: ["Governance", "Policies & Procedures"] },
-  { title: "Resilience", icon: ShieldCheck, hint: "Risk, continuity and information security", items: ["Enterprise Risk", "Business Continuity", "Information Security"] },
+  { title: "Governance & Compliance", icon: Landmark, hint: "Who decides, the rules they set, and the standards those rules are checked against", items: ["Governance", "Policies & Procedures", "Compliance Mapping"] },
+  { title: "Resilience", icon: ShieldCheck, hint: "Risk, continuity and information security, and how they link", items: ["Enterprise Risk", "Business Continuity", "Information Security", "Relationship Graph"] },
+  { title: "Incidents & Improvement", icon: LifeBuoy, hint: "What went wrong, and the actions that fix it", items: ["Incidents & Issues", "Corrective Actions"] },
 ];
 export const ROLES: Role[] = ["GRC Administrator", "Department Head", "Risk / BCM Champion", "HSE Coordinator", "Normal Staff"];
 

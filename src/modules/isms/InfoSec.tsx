@@ -77,7 +77,12 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
     return <OrangeLanding icon={Lock} title={deptScope ? `Information Security — ${deptScope}` : "Information Security"}
       sub="Information security as a continual cycle (ISO/IEC 27001). Follow the numbered steps; asset risks always roll up to the enterprise risk register."
       wedges={IS_WEDGES()} onPick={setTab} navigate={navigate}
-      stats={[{ label: "Assets recorded", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical assets`, tone: "#486f6a" }, { label: "Information security risks", value: isRisks.length }, { label: "Security controls implemented", value: `${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}` }, { label: "Assets that must stay available", value: assets.filter(a => a.A >= 5).length, sub: "feed business continuity" }]} />;
+      stats={[
+        { label: "Assets recorded", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical assets`, tone: "#486f6a", onClick: () => setTab("Asset Inventory"), hint: "Open the asset inventory" },
+        { label: "Information security risks", value: isRisks.length, onClick: () => setTab("Risk Assessment"), hint: "Open the security risk assessment" },
+        { label: "Security controls implemented", value: `${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}`, onClick: () => setTab("Statement of Applicability"), hint: "Open the Statement of Applicability" },
+        { label: "Assets that must stay available", value: assets.filter(a => a.A >= 5).length, sub: "feed business continuity", onClick: () => setTab("Asset Inventory"), hint: "Open the asset inventory" },
+      ]} />;
   }
 
   return (

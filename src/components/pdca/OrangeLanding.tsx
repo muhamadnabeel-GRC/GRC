@@ -10,6 +10,10 @@ interface LandingStat {
   value: ReactNode;
   sub?: ReactNode;
   tone?: string;
+  /** Opens the page behind the figure. */
+  onClick?: () => void;
+  /** Where the tile leads, e.g. "Open the risk register". */
+  hint?: string;
 }
 
 interface OrangeLandingProps {
@@ -47,7 +51,7 @@ export const OrangeLanding = ({ title, sub, icon: Icon, wedges, onPick, navigate
       {stats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 my-5">
           {stats.map((s, i) => (
-            <ScoreTile key={s.label} label={s.label} value={s.value} sub={s.sub} tone={s.tone || "#486f6a"} pct={((Number(s.value) || 0) / mx) * 100} delay={i * 90} />
+            <ScoreTile key={s.label} label={s.label} value={s.value} sub={s.sub} tone={s.tone || "#486f6a"} pct={((Number(s.value) || 0) / mx) * 100} delay={i * 90} onClick={s.onClick} hint={s.hint} />
           ))}
         </div>
       )}

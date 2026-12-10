@@ -44,7 +44,12 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
     return <OrangeLanding icon={Activity} title={deptScope ? `Business Continuity — ${deptScope}` : "Business Continuity Management"}
       sub="Business continuity as a continual cycle (ISO 22301 · NCEMA 7000). Follow the numbered steps, or jump straight to the one you need."
       wedges={BCM_WEDGES()} onPick={setTab} navigate={navigate}
-      stats={[{ label: "BCM readiness", value: "71%", tone: "#486f6a" }, { label: "BIA approved", value: `${BIA_FULL.filter(b => b.status === "Approved").length} of ${BIA_FULL.length}` }, { label: "Critical processes", value: biaRows.filter(b => b.critical).length }, { label: "Recovery time or data gaps", value: 2, sub: "linked to enterprise risks", tone: "#8f5f49" }]} />;
+      stats={[
+        { label: "BCM readiness", value: "71%", tone: "#486f6a", onClick: () => navigate({ module: "Dashboard", tab: "Business Continuity" }), hint: "Open the business continuity dashboard" },
+        { label: "BIA approved", value: `${BIA_FULL.filter(b => b.status === "Approved").length} of ${BIA_FULL.length}`, onClick: () => setTab("Business Impact Analysis"), hint: "Open the business impact analyses" },
+        { label: "Critical processes", value: biaRows.filter(b => b.critical).length, onClick: () => setTab("Critical Processes"), hint: "Open the critical processes" },
+        { label: "Recovery time or data gaps", value: 2, sub: "linked to enterprise risks", tone: "#8f5f49", onClick: () => setTab("Critical Processes"), hint: "Open the critical processes, where each gap is flagged" },
+      ]} />;
   }
 
   return (

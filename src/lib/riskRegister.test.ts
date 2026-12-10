@@ -101,6 +101,9 @@ test("filters", () => {
   assert.ok(filterRows(rows, { dept: "Finance" }).every((r) => r.dept === "Finance"));
   assert.ok(filterRows(rows, { category: "Operational" }).every((r) => r.category.startsWith("Operational - ")));
   assert.ok(filterRows(rows, { category: "Artificial Intelligence" }).length >= 2);
+  assert.equal(filterRows(rows, { noControls: true }).length, rows.filter((r) => r.controls.length === 0).length);
+  assert.ok(filterRows(rows, { scope: "Finance" }).every((r) => r.dept === "Finance" || (r.sharedWith || []).some((d) => d === "All" || d === "Finance")));
+  assert.ok(filterRows(rows, { scope: "Finance" }).length >= filterRows(rows, { dept: "Finance" }).length);
   assert.ok(filterRows(rows, { priority: true }).every((r) => r.residual === "Active Management" || r.residual === "Continuous Review"));
   assert.ok(filterRows(rows, { status: "Inactive" }).every((r) => r.residual === "No Major Concern"));
   assert.deepEqual(filterRows(rows, { q: "erm-016" }).map((r) => r.id), ["ERM-016"]);

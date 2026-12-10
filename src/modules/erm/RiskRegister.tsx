@@ -279,6 +279,8 @@ export const RiskRegister = ({ rows, deptScope, filter, setFilter, linkCtx, isms
         </select>
         <InfoTip k="tier" />
         {filter.priority && <button onClick={() => set({ priority: false })} className="text-xs rounded-full px-2.5 py-1 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25 inline-flex items-center gap-1">Priority risks only <X size={11} /></button>}
+        {filter.noControls && <button onClick={() => set({ noControls: false })} className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300 hover:bg-inset-2 inline-flex items-center gap-1">No controls recorded <X size={11} /></button>}
+        {filter.scope && <button onClick={() => set({ scope: "" })} className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300 hover:bg-inset-2 inline-flex items-center gap-1">{filter.scope}: own and shared risks <X size={11} /></button>}
         {filter.inherent && <button onClick={() => set({ inherent: "" })} className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300 hover:bg-inset-2 inline-flex items-center gap-1">Inherent: {filter.inherent} <X size={11} /></button>}
         {(filter.L || filter.I) && <button onClick={() => set({ L: undefined, I: undefined })} className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300 hover:bg-inset-2 inline-flex items-center gap-1">Heat map cell: impact {filter.I} · likelihood {filter.L} <X size={11} /></button>}
         {active.length > 0 && <button onClick={() => setFilter({})} className="text-xs text-teal-300 hover:underline">Clear filters</button>}

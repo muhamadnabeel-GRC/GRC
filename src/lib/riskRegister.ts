@@ -19,6 +19,7 @@ import {
   riskInherent,
   riskResidual,
   riskStatus,
+  riskVisible,
   treatmentMandatory,
 } from "@/lib/methodology";
 import type { InherentRating, ResidualClass, Risk, RiskControl, RiskCycle, RiskLevel, RiskStatus, RiskTreatment } from "@/types/domain";
@@ -172,6 +173,10 @@ export interface RegisterFilter {
   I?: number;
   /** Only priority risks (Active Management or Continuous Review) */
   priority?: boolean;
+  /** Only risks with no current control recorded */
+  noControls?: boolean;
+  /** Everything one department can see: its own risks and those shared with it */
+  scope?: string;
   q?: string;
 }
 
@@ -189,6 +194,8 @@ export const filterRows = (rows: RegisterRow[], f: RegisterFilter): RegisterRow[
       (!f.L || r.L === f.L) &&
       (!f.I || r.I === f.I) &&
       (!f.priority || treatmentMandatory(r.residual)) &&
+      (!f.noControls || !r.hasControls) &&
+      (!f.scope || riskVisible(r, f.scope)) &&
       (!q || [r.id, r.ref, r.title, r.category, r.owner, r.dept, r.section, r.process].some((x) => (x || "").toLowerCase().includes(q))),
   );
 };

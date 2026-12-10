@@ -27,8 +27,8 @@ import { IntegratedRiskTab } from "@/modules/dashboard/IntegratedRiskTab";
 const DASH_TABS = ["Overview", "Integrated Risk", "Enterprise Risk", "Business Continuity", "Information Security"];
 const DASH_TAB_ICONS = { "Overview": LayoutDashboard, "Integrated Risk": Link2, "Enterprise Risk": Shield, "Business Continuity": Activity, "Information Security": Lock };
 
-export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, deptScope }) => {
-  const [tab, setTab] = useState("Overview");
+export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, deptScope, startTab }) => {
+  const [tab, setTab] = useState(startTab || "Overview");
   const linkCtx = useLinkageContext(risks);
   const [drill, setDrill] = useState("All departments");
   const isMaster = !deptScope;
@@ -58,6 +58,9 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
     { dim: "Directive", v: 7.8 }, { dim: "Automated", v: 4.9 }, { dim: "Manual", v: 6.6 },
   ];
   const scopeName = effDept || "Organization";
+  // Open the risk register already narrowed to what a tile counts. An administrator who has
+  // drilled into one department keeps that department's view (its own risks and those shared with it).
+  const toRegister = (filter) => navigate({ module: "Enterprise Risk", tab: "Risk Register", filter: { ...filter, ...(isMaster && effDept ? { scope: effDept } : {}) } });
 
   /* ── Normal staff: simple landing, no exposure to registers ── */
   if (role === "Normal Staff") {
@@ -149,10 +152,10 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             {/* Row 1 — KPI ring gauges */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
               <ScoreTile label="GRC Health" value={`${health}%`} sub={scopeName} tone="#486f6a" pct={health} />
-              <ScoreTile label="Risk Management" value={`${rmScore}%`} tone="#4a715f" pct={rmScore} delay={80} />
-              <ScoreTile label="Compliance" value={`${compAvg}%`} tone="#466a76" pct={compAvg} delay={160} />
-              <ScoreTile label="BCM Readiness" value={`${bcmReadiness}%`} tone="#47607f" pct={bcmReadiness} delay={240} />
-              <ScoreTile label="InfoSec Posture" value={`${soaImpl}%`} tone="#466a76" pct={soaImpl} delay={320} />
+              <ScoreTile label="Risk Management" value={`${rmScore}%`} tone="#4a715f" pct={rmScore} delay={80} onClick={() => setTab("Enterprise Risk")} hint="Open the enterprise risk view of this dashboard" />
+              <ScoreTile label="Compliance" value={`${compAvg}%`} tone="#466a76" pct={compAvg} delay={160} onClick={() => navigate({ module: "Compliance Mapping" })} hint="Open compliance mapping" />
+              <ScoreTile label="BCM Readiness" value={`${bcmReadiness}%`} tone="#47607f" pct={bcmReadiness} delay={240} onClick={() => setTab("Business Continuity")} hint="Open the business continuity view of this dashboard" />
+              <ScoreTile label="InfoSec Posture" value={`${soaImpl}%`} tone="#466a76" pct={soaImpl} delay={320} onClick={() => setTab("Information Security")} hint="Open the information security view of this dashboard" />
             </div>
 
             {/* Row 2 — hero donut · compliance radar · category mix */}
@@ -274,10 +277,10 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {tab === "Enterprise Risk" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-            <Stat label="Tier 1 · Organizational" value={tier1.length} sub="Executive ownership · committee oversight" tone="#486f6a" />
-            <Stat label="Tier 2 · Departmental" value={tier2.length} sub="Managed within the department or section" tone="#47607f" />
-            <Stat label="Risks requiring treatment" value={am.length + cr.length} sub="Continuous Review or Active Management" tone="#8f5f49" />
-            <Stat label="Risk indicators in breach" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} more at amber (warning)`} tone="#8f524d" />
+            <Stat label="Tier 1 · Organizational" value={tier1.length} sub="Executive ownership · committee oversight" tone="#486f6a" onClick={() => toRegister({ tier: 1 })} hint="Open the register showing only Tier 1 risks" />
+            <Stat label="Tier 2 · Departmental" value={tier2.length} sub="Managed within the department or section" tone="#47607f" onClick={() => toRegister({ tier: 2 })} hint="Open the register showing only Tier 2 risks" />
+            <Stat label="Risks requiring treatment" value={am.length + cr.length} sub="Continuous Review or Active Management" tone="#8f5f49" onClick={() => toRegister({ priority: true })} hint="Open the register showing only these risks" />
+            <Stat label="Risk indicators in breach" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} more at amber (warning)`} tone="#8f524d" onClick={() => navigate({ module: "Enterprise Risk", tab: "KRI Monitoring" })} hint="Open risk indicator monitoring" />
           </div>
           {(() => {
             const ratingDist = ["Extreme", "Significant", "Moderate", "Low"].map(k => ({ name: k, count: scoped.filter(r => r.rating === k).length }));
@@ -373,11 +376,11 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {tab === "Business Continuity" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
-            <Stat label="Processes with a BIA started" value={`${biaRows.filter(b => b.status !== "Not Started").length} of ${biaRows.length || 0}`} tone="#486f6a" />
-            <Stat label="Critical processes" value={biaRows.filter(b => b.critical).length} />
-            <Stat label="Continuity plans approved" value={`${bcps.filter(b => b.status === "Approved").length} of ${bcps.length || 0}`} />
-            <Stat label="Processes with a recovery gap" value={biaRows.filter(b => b.gap).length} tone="#8f5f49" />
-            <Stat label="Exercises due within 90 days" value={bcps.filter(b => b.nextTest && b.nextTest < "2026-09-10").length} />
+            <Stat label="Processes with a BIA started" value={`${biaRows.filter(b => b.status !== "Not Started").length} of ${biaRows.length || 0}`} tone="#486f6a" onClick={() => navigate({ module: "Business Continuity", tab: "Business Impact Analysis" })} hint="Open the business impact analyses" />
+            <Stat label="Critical processes" value={biaRows.filter(b => b.critical).length} onClick={() => navigate({ module: "Business Continuity", tab: "Critical Processes" })} hint="Open the critical processes" />
+            <Stat label="Continuity plans approved" value={`${bcps.filter(b => b.status === "Approved").length} of ${bcps.length || 0}`} onClick={() => navigate({ module: "Business Continuity", tab: "Business Continuity Plans" })} hint="Open the business continuity plans" />
+            <Stat label="Processes with a recovery gap" value={biaRows.filter(b => b.gap).length} tone="#8f5f49" onClick={() => navigate({ module: "Business Continuity", tab: "Critical Processes" })} hint="Open the critical processes, where each gap is flagged" />
+            <Stat label="Exercises due within 90 days" value={bcps.filter(b => b.nextTest && b.nextTest < "2026-09-10").length} onClick={() => navigate({ module: "Business Continuity", tab: "Testing & Exercises" })} hint="Open testing and exercises" />
           </div>
           {(() => {
             const tiers = ["Platinum", "Gold", "Silver", "Bronze"];
@@ -444,11 +447,11 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {tab === "Information Security" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
-            <Stat label="Assets in scope" value={assets.length} sub={`${assets.filter(a => a.crit === "Critical").length} critical assets`} tone="#486f6a" />
-            <Stat label="Information security risks" value={isRisks.length} />
-            <Stat label="Security risks needing treatment" value={isRisks.filter(r => ["Continuous Review", "Active Management"].includes(residualClass(r.inherent, r.ctrl))).length} tone="#8f5f49" />
-            <Stat label="Assets that must stay available" value={assets.filter(a => a.A >= 5).length} sub="feed business continuity" />
-            <Stat label="Security controls implemented" value={`${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}`} sub={effDept ? "organization-wide figure" : "from the Statement of Applicability"} />
+            <Stat label="Assets in scope" value={assets.length} sub={`${assets.filter(a => a.crit === "Critical").length} critical assets`} tone="#486f6a" onClick={() => navigate({ module: "Information Security", tab: "Asset Inventory" })} hint="Open the asset inventory" />
+            <Stat label="Information security risks" value={isRisks.length} onClick={() => navigate({ module: "Information Security", tab: "Risk Assessment" })} hint="Open the security risk assessment" />
+            <Stat label="Security risks needing treatment" value={isRisks.filter(r => ["Continuous Review", "Active Management"].includes(residualClass(r.inherent, r.ctrl))).length} tone="#8f5f49" onClick={() => navigate({ module: "Information Security", tab: "Risk Assessment" })} hint="Open the security risk assessment" />
+            <Stat label="Assets that must stay available" value={assets.filter(a => a.A >= 5).length} sub="feed business continuity" onClick={() => navigate({ module: "Information Security", tab: "Asset Inventory" })} hint="Open the asset inventory" />
+            <Stat label="Security controls implemented" value={`${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}`} sub={effDept ? "organization-wide figure" : "from the Statement of Applicability"} onClick={() => navigate({ module: "Information Security", tab: "Statement of Applicability" })} hint="Open the Statement of Applicability" />
           </div>
           {(() => {
             const resBar = Object.keys(RES_COLORS).map(k => ({ name: k.replace("No Major Concern", "No Concern").replace("Periodic Monitoring", "Periodic").replace("Continuous Review", "Cont. Rev").replace("Active Management", "Active"), full: k, count: isRisks.filter(r => residualClass(r.inherent, r.ctrl) === k).length }));

@@ -31,11 +31,11 @@ import { StepHeader } from "./parts";
 import { toast } from "@/lib/toast";
 import { LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 
-export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope, navigate }) => {
+export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope, navigate, startFilter }) => {
   const linkCtx = useLinkageContext(risks);
   const tabs = ["Journey", "Overview", "Identify a Risk", "Assessment Workshop", "Controls & Reassessment", "Treatment", "Risk Register", "Risk Portfolio", "KRI Monitoring", "Methodology"];
   /* Filter of the consolidated register; set from the overview, the portfolio charts and the heat map. */
-  const [regFilter, setRegFilter] = useState({});
+  const [regFilter, setRegFilter] = useState(startFilter || {});
   /* Risk to open first when moving between the working steps. */
   const [focus, setFocus] = useState(null);
   const goStep = (t, id) => { setFocus(id); setTab(t); };
@@ -120,7 +120,12 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
     return <OrangeLanding icon={Shield} title={deptScope ? `Enterprise Risk — ${deptScope}` : "Enterprise Risk Management"}
       sub="Risk management as a continual cycle (ISO 31000). Follow the numbered steps, or jump straight to the one you need."
       wedges={RM_WEDGES()} onPick={setTab} navigate={navigate}
-      stats={[{ label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} are Tier 1 (organizational)`, tone: "#486f6a" }, { label: "Risks in Active Management", value: am2.length, tone: am2.length ? "#8f524d" : "#8a94ab" }, { label: "Risks with no controls", value: noCtrl.length, tone: noCtrl.length ? "#8f5f49" : "#8a94ab" }, { label: "Risk indicators in breach", value: scopedKris.filter(k => k.status === "Red").length, tone: "#8f524d" }]} />;
+      stats={[
+        { label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} are Tier 1 (organizational)`, tone: "#486f6a", onClick: () => goRegister({}), hint: "Open the risk register" },
+        { label: "Risks in Active Management", value: am2.length, tone: am2.length ? "#8f524d" : "#8a94ab", onClick: () => goRegister({ level: "Extreme" }), hint: "Open the register showing only these risks" },
+        { label: "Risks with no controls", value: noCtrl.length, tone: noCtrl.length ? "#8f5f49" : "#8a94ab", onClick: () => goRegister({ noControls: true }), hint: "Open the register showing only these risks" },
+        { label: "Risk indicators in breach", value: scopedKris.filter(k => k.status === "Red").length, tone: "#8f524d", onClick: () => setTab("KRI Monitoring"), hint: "Open risk indicator monitoring" },
+      ]} />;
   }
 
   return (

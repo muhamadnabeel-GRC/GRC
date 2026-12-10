@@ -60,8 +60,13 @@ export default function App() {
   const [incTab, setIncTab] = useState("Report an incident");
   const [cmdOpen, setCmdOpen] = useState(false);
 
-  const navigate = ({ module: m, tab }) => {
+  // Where a link wants a page to open: a dashboard view, or the risk register already filtered.
+  // Cleared when the page is opened from the side menu instead.
+  const [jump, setJump] = useState({});
+
+  const navigate = ({ module: m, tab, filter }) => {
     setModule(m);
+    setJump({ dashTab: m === "Dashboard" ? tab : undefined, ermFilter: m === "Enterprise Risk" ? filter : undefined });
     if (tab) {
       if (m === "Enterprise Risk") setErmTab(tab);
       if (m === "Business Continuity") setBcmTab(tab);
@@ -85,7 +90,7 @@ export default function App() {
     <div className="h-screen flex text-slate-100 app-canvas">
       {/* Left hover nav: a frosted panel, bent gently forward, that opens on hover */}
       <nav onMouseEnter={() => setNavOpen(true)} onMouseLeave={() => setNavOpen(false)}
-        className={`relative z-40 flex-shrink-0 transition-all duration-300 ease-out flex flex-col ${navOpen ? "w-64" : "w-16"}`}>
+        className={`relative z-40 flex-shrink-0 transition-all duration-300 ease-out flex flex-col ${navOpen ? "w-[17rem]" : "w-16"}`}>
         {/* One frosted surface for the panel and its curved lip */}
         <div aria-hidden="true" className="absolute inset-y-0 left-0 -z-10 pointer-events-none"
           style={{ right: -NAV_ARCH, clipPath: NAV_SURFACE_CLIP, background: "linear-gradient(180deg, rgba(255,255,255,0.78), rgba(255,255,255,0.56))", backdropFilter: "blur(18px) saturate(1.15)" }} />
@@ -101,7 +106,7 @@ export default function App() {
             const item = (m, inSection = false) => {
               const active = module === m.name;
               return (
-                <button key={m.name} data-module={m.name} onClick={() => setModule(m.name)} title={navOpen ? undefined : m.name} aria-current={active ? "page" : undefined}
+                <button key={m.name} data-module={m.name} onClick={() => { setModule(m.name); setJump({}); }} title={navOpen ? undefined : m.name} aria-current={active ? "page" : undefined}
                   className={`w-full flex items-center gap-3 rounded-xl ${inSection ? "pl-[11px]" : "pl-4"} pr-3 py-2 text-sm font-medium ${active ? "btn-primary" : "text-slate-400 hover:bg-inset-2 hover:text-slate-100"}`}>
                   <m.icon size={17} className="flex-shrink-0" />
                   {navOpen && <span className="truncate">{m.name}</span>}
@@ -118,7 +123,7 @@ export default function App() {
                 <div key={g.title} data-nav-group={g.title} className="rounded-2xl border border-line bg-inset/70 p-1">
                   <button type="button" onClick={() => setNavClosed(c => ({ ...c, [g.title]: open }))} aria-expanded={open}
                     title={navOpen ? g.hint : `${g.title}: ${g.hint}`}
-                    className={`w-full flex items-center gap-3 rounded-lg pl-3 pr-1.5 h-7 text-[11px] font-semibold uppercase tracking-[0.07em] ${!open && holdsCurrent ? "bg-white text-slate-100 shadow-[0_1px_3px_rgba(40,52,90,0.14)]" : "text-slate-500"} hover:text-slate-100`}>
+                    className={`w-full flex items-center gap-3 rounded-lg pl-3 pr-1.5 h-7 text-[11px] font-semibold uppercase tracking-[0.05em] ${!open && holdsCurrent ? "bg-white text-slate-100 shadow-[0_1px_3px_rgba(40,52,90,0.14)]" : "text-slate-500"} hover:text-slate-100`}>
                     <g.icon size={15} className="flex-shrink-0" />
                     {navOpen && <><span className="truncate">{g.title}</span><ChevronDown size={14} className={`ml-auto flex-shrink-0 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} /></>}
                   </button>
@@ -142,7 +147,7 @@ export default function App() {
           <div className="ml-auto flex items-center gap-3">
             <NotificationBell role={role} deptScope={deptScope} navigate={navigate} onOpenAll={() => setModule("My Work")} />
             <div className="hidden md:flex items-center gap-2 text-xs text-slate-500"><Building2 size={13} /> Demo Organization</div>
-            <select value={role} onChange={e => { setRole(e.target.value); setModule("Dashboard"); }} aria-label="Role"
+            <select value={role} onChange={e => { setRole(e.target.value); setModule("Dashboard"); setJump({}); }} aria-label="Role"
               className="text-sm rounded-full border px-3.5 py-2 font-medium">
               {ROLES.map(r => <option key={r}>{r}</option>)}
             </select>
@@ -160,12 +165,12 @@ export default function App() {
           <div className="p-6 pl-9 lg:pr-8 lg:pl-11 lg:py-7 min-h-full">
           {module === "Home" && <LandingHub navigate={navigate} role={role} />}
           {module === "Governance" && <Governance navigate={navigate} />}
-          {module === "Dashboard" && <DashboardModule risks={risks} role={role} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}
+          {module === "Dashboard" && <DashboardModule risks={risks} role={role} startTab={jump.dashTab} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}
           {module === "My Work" && <MyWork role={role} deptScope={deptScope} navigate={navigate} />}
           {module === "Learning & Development" && <Learning navigate={navigate} />}
           {module === "Activity Log" && <ActivityLog deptScope={deptScope} />}
           {module === "Relationship Graph" && <RelationshipGraph risks={risks} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} />}
-          {module === "Enterprise Risk" && <ERM navigate={navigate} risks={risks} openAsset={setSelAsset} addRisk={addRisk} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
+          {module === "Enterprise Risk" && <ERM navigate={navigate} risks={risks} startFilter={jump.ermFilter} openAsset={setSelAsset} addRisk={addRisk} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
           {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={addRisk} />}
           {module === "Information Security" && <InfoSec navigate={navigate} tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={addRisk} />}
           {module === "Policies & Procedures" && <Policies risks={risks} deptScope={deptScope} navigate={navigate} openRisk={setSelRisk} tab={polTab} setTab={setPolTab} />}
