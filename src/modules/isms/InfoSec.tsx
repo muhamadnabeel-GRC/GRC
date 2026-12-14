@@ -76,7 +76,8 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Lock} title={deptScope ? `Information Security — ${deptScope}` : "Information Security"}
-      sub="Information security as a continual cycle (ISO/IEC 27001). Follow the numbered steps; asset risks always roll up to the enterprise risk register."
+      system="isms" standard="ISO/IEC 27001 · Information security"
+      sub="Information security as a continual cycle. Follow the numbered steps; asset risks always roll up to the enterprise risk register."
       wedges={IS_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[
         { label: "Assets recorded", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical assets`, tone: "#2e736c", onClick: () => setTab("Asset Inventory"), hint: "Open the asset inventory" },

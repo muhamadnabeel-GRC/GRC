@@ -120,7 +120,8 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Shield} title={deptScope ? `Enterprise Risk — ${deptScope}` : "Enterprise Risk Management"}
-      sub="Risk management as a continual cycle (ISO 31000). Follow the numbered steps, or jump straight to the one you need."
+      system="erm" standard="ISO 31000 · Risk management"
+      sub="Risk management as a continual cycle. Follow the numbered steps, or jump straight to the one you need."
       wedges={RM_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[
         { label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} are Tier 1 (organizational)`, tone: "#2e736c", onClick: () => goRegister({}), hint: "Open the risk register" },

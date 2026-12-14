@@ -43,7 +43,8 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
 
   if (tab === "Journey") {
     return <OrangeLanding icon={Activity} title={deptScope ? `Business Continuity — ${deptScope}` : "Business Continuity Management"}
-      sub="Business continuity as a continual cycle (ISO 22301 · NCEMA 7000). Follow the numbered steps, or jump straight to the one you need."
+      system="bcms" standard="ISO 22301 · NCEMA 7000"
+      sub="Business continuity as a continual cycle. Follow the numbered steps, or jump straight to the one you need."
       wedges={BCM_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[
         { label: "BCM readiness", value: "71%", tone: "#2e736c", onClick: () => navigate({ module: "Dashboard", tab: "Business Continuity" }), hint: "Open the business continuity dashboard" },
