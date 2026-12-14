@@ -16,7 +16,7 @@ import { useGrc } from "@/store/grc";
 import { BCPS, BIA_ROWS } from "@/data/bia";
 import { STANDARDS } from "@/data/constants";
 import { KRIS } from "@/data/risks";
-import { residualClass, riskResidual, riskVisible, rtoPriority } from "@/lib/methodology";
+import { residualClass, riskInherent, riskResidual, riskVisible, rtoPriority } from "@/lib/methodology";
 import { categoryShort } from "@/lib/riskTaxonomy";
 import { CC as CHART_CATS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import { useLinkageContext } from "@/store/useLinkage";
@@ -283,19 +283,20 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             <Stat label="Risk indicators in breach" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} more at amber (warning)`} tone="#8f524d" onClick={() => navigate({ module: "Enterprise Risk", tab: "KRI Monitoring" })} hint="Open risk indicator monitoring" />
           </div>
           {(() => {
-            const ratingDist = ["Extreme", "Significant", "Moderate", "Low"].map(k => ({ name: k, count: scoped.filter(r => r.rating === k).length }));
+            const ratingDist = ["Extreme", "Significant", "Moderate", "Low"].map(k => ({ name: k, count: scoped.filter(r => riskInherent(r) === k).length }));
             const catPie = byCat.map(c => ({ name: c.name, value: c.count }));
             const deptBar = Object.entries(scoped.reduce((m, r) => ((m[r.dept] = (m[r.dept] || 0) + 1), m), {})).map(([name, count]) => ({ name: name.length > 12 ? name.slice(0, 11) + "…" : name, count }));
             const CC = CHART_CATS;
             return (
               <div className="grid lg:grid-cols-3 gap-4 mb-4">
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">Inherent rating</div>
+                  <div className="font-semibold text-slate-100 text-sm">Inherent rating</div>
+                  <div className="text-xs text-slate-500 mb-1">Risks by how serious they are before controls. Click a bar to list them.</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <BarChart data={ratingDist} margin={{ top: 10 }}>
+                    <BarChart data={ratingDist} margin={{ top: 20 }}>
                       <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
-                      <Tooltip cursor={{ fill: "#1b2236" }} />
-                      <Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={42}>{ratingDist.map(d => <Cell key={d.name} fill={RATE_COLORS[d.name].text} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar>
+                      <Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} />
+                      <Bar dataKey="count" name="Risks" radius={[6, 6, 0, 0]} barSize={42} cursor="pointer" onClick={(d) => toRegister({ inherent: d.name })}>{ratingDist.map(d => <Cell key={d.name} fill={RATE_COLORS[d.name].text} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </Card>
@@ -310,7 +311,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   <ResponsiveContainer width="100%" height={190}>
                     <BarChart data={deptBar} layout="vertical" margin={{ left: 8, right: 16 }}>
                       <XAxis type="number" hide allowDecimals={false} /><YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
-                      <Tooltip cursor={{ fill: "#1b2236" }} /><Bar dataKey="count" radius={[0, 6, 6, 0]} fill="#65948d" barSize={13}><LabelList dataKey="count" position="right" style={{ fontSize: 10, fill: "#8a94ab" }} /></Bar>
+                      <Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} /><Bar dataKey="count" radius={[0, 6, 6, 0]} fill="#65948d" barSize={13}><LabelList dataKey="count" position="right" style={{ fontSize: 10, fill: "#8a94ab" }} /></Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </Card>
@@ -340,7 +341,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={resDist}>
                   <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
-                  <Tooltip cursor={{ fill: "#1b2236" }} />
+                  <Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} />
                   <Bar dataKey="count" radius={[6, 6, 0, 0]}>{resDist.map(d => <Cell key={d.full} fill={RES_COLORS[d.full].dot} />)}</Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -395,7 +396,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Processes by recovery priority</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <BarChart data={tierBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "#1b2236" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={40}>{tierBar.map(d => <Cell key={d.name} fill={tierColor[d.name]} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
+                    <BarChart data={tierBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={40}>{tierBar.map(d => <Cell key={d.name} fill={tierColor[d.name]} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
@@ -464,7 +465,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Residual risk class</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <BarChart data={resBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#8a94ab" }} axisLine={false} tickLine={false} interval={0} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "#1b2236" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={34}>{resBar.map(d => <Cell key={d.full} fill={RES_COLORS[d.full].dot} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
+                    <BarChart data={resBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#8a94ab" }} axisLine={false} tickLine={false} interval={0} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={34}>{resBar.map(d => <Cell key={d.full} fill={RES_COLORS[d.full].dot} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
@@ -491,7 +492,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   { d: "Availability", v: isRisks.filter(r => r.A >= 4).length },
                 ]}>
                   <XAxis dataKey="d" tick={{ fontSize: 11, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
-                  <Tooltip cursor={{ fill: "#1b2236" }} /><Bar dataKey="v" radius={[6, 6, 0, 0]} fill="#65948d" barSize={48} />
+                  <Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} /><Bar dataKey="v" radius={[6, 6, 0, 0]} fill="#65948d" barSize={48} />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-xs text-slate-400">Counting risks with high (≥4) impact on each dimension.</p>
