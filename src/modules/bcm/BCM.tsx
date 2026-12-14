@@ -47,9 +47,9 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
       sub="Business continuity as a continual cycle. Follow the numbered steps, or jump straight to the one you need."
       wedges={BCM_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[
-        { label: "BCM readiness", value: "71%", tone: "#2e736c", onClick: () => navigate({ module: "Dashboard", tab: "Business Continuity" }), hint: "Open the business continuity dashboard" },
-        { label: "BIA approved", value: `${BIA_FULL.filter(b => b.status === "Approved").length} of ${BIA_FULL.length}`, onClick: () => setTab("Business Impact Analysis"), hint: "Open the business impact analyses" },
-        { label: "Critical processes", value: biaRows.filter(b => b.critical).length, onClick: () => setTab("Critical Processes"), hint: "Open the critical processes" },
+        { label: "BCM readiness", value: "71%", pct: 71, tone: "#2e736c", onClick: () => navigate({ module: "Dashboard", tab: "Business Continuity" }), hint: "Open the business continuity dashboard" },
+        { label: "Impact analyses approved", value: BIA_FULL.filter(b => b.status === "Approved").length, sub: `of ${BIA_FULL.length} business impact analyses`, pct: (BIA_FULL.filter(b => b.status === "Approved").length / BIA_FULL.length) * 100, onClick: () => setTab("Business Impact Analysis"), hint: "Open the business impact analyses" },
+        { label: "Critical processes", value: biaRows.filter(b => b.critical).length, sub: `of ${biaRows.length} processes analysed`, pct: biaRows.length ? (biaRows.filter(b => b.critical).length / biaRows.length) * 100 : 0, onClick: () => setTab("Critical Processes"), hint: "Open the critical processes" },
         { label: "Recovery time or data gaps", value: 2, sub: "linked to enterprise risks", tone: "#a3532b", onClick: () => setTab("Critical Processes"), hint: "Open the critical processes, where each gap is flagged" },
       ]} />;
   }

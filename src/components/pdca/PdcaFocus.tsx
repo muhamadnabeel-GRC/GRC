@@ -1,15 +1,9 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { ArrowRight, ChevronRight, CornerDownLeft } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { PHASE_GRADIENT, type PdcaPhase, type PdcaStage } from "@/components/pdca/wedges";
 
-/**
- * Three alternative ways to show a module's Plan → Do → Check → Act journey.
- * They are design samples: the module landing offers a switch between them
- * until one is chosen, after which the other two are removed.
- */
-
-interface SampleProps {
+interface PdcaFocusProps {
   phases: PdcaPhase[];
   onPick: (stage: PdcaStage) => void;
 }
@@ -21,6 +15,7 @@ const firstStep = (phases: PdcaPhase[], i: number) => 1 + phases.slice(0, i).red
 
 /* ───────────────────────── shared pieces ───────────────────────── */
 
+/* Phases are named, never numbered: the only numbers on screen are the steps. */
 const StepRow = ({ phase, stage, step, onPick, big = false }: { phase: PdcaPhase; stage: PdcaStage; step: number; onPick: (s: PdcaStage) => void; big?: boolean }) => (
   <button type="button" data-pdca-step={step} onClick={() => onPick(stage)} aria-label={`Step ${step}: ${stage.label} (${phase.phase})`}
     className={`list-row group w-full text-left rounded-xl flex items-center gap-3 ${big ? "px-4 py-3" : "px-3 py-2.5"}`}>
@@ -33,13 +28,6 @@ const StepRow = ({ phase, stage, step, onPick, big = false }: { phase: PdcaPhase
     </span>
     <ChevronRight size={15} className="flex-shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: phase.color }} />
   </button>
-);
-
-/* Phases are named, never numbered: the only numbers on screen are the steps. */
-const PhaseTag = ({ phase }: { phase: PdcaPhase }) => (
-  <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold tracking-[0.18em]" style={{ background: grad(phase, 90), color: INK }}>
-    {phase.phase.toUpperCase()}
-  </span>
 );
 
 const C = 160;
@@ -115,112 +103,22 @@ const Core = ({ phase }: { phase: PdcaPhase | null }) => (
   </>
 );
 
-/* ───────────────────────── Sample A: wheel with four panels ───────────────────────── */
-
 /**
- * The wheel stays in the middle. Each phase gets a panel on its own side of the wheel
- * (Plan above, Do right, Check below, Act left) holding its numbered steps with a
- * one-line description. Pointing at a panel or its arc brings that phase forward.
+ * A module's journey as a Plan → Do → Check → Act cycle, one phase at a time.
+ * The wheel on the left is the chooser; the panel on the right shows only the steps
+ * of the phase that is chosen, with a line explaining each one, and a button that
+ * moves on to the next phase. Steps are numbered once around the cycle.
  */
-export const PdcaCompass = ({ phases, onPick }: SampleProps) => {
-  const [active, setActive] = useState<number | null>(null);
-  const AREA = ["plan", "do", "check", "act"];
-  return (
-    <div data-pdca-sample="A" className="pdca-compass grid gap-3 lg:gap-x-5 lg:gap-y-2 items-center">
-      <div className="hidden lg:flex justify-center" data-area style={{ ["--area" as string]: "ring" }}>
-        <Ring phases={phases} active={active} onActive={setActive} uid="pdcaA" size={300}><Core phase={active != null ? phases[active] : null} /></Ring>
-      </div>
-      {phases.map((p, i) => {
-        const on = active === i;
-        const across = i === 0 || i === 2;
-        const first = firstStep(phases, i);
-        return (
-          <section key={p.phase} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}
-            data-area className={`rounded-2xl bg-white/75 p-3 transition-all duration-300 ${across ? "lg:justify-self-center lg:w-full lg:max-w-3xl" : ""}`}
-            style={{ ["--area" as string]: AREA[i], border: `1px solid ${on ? p.color : "rgba(37,51,98,0.09)"}`, boxShadow: on ? `0 14px 30px -18px ${p.color}` : "0 6px 18px -14px rgba(27,34,54,0.35)", opacity: active == null || on ? 1 : 0.55 }}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-2.5">
-              <PhaseTag phase={p} />
-              <span className="text-xs text-slate-400">{p.meaning}</span>
-            </div>
-            <div className={`grid gap-2 ${across ? "pdca-across" : ""}`} style={{ ["--n" as string]: p.stages.length }}>
-              {p.stages.map((s, k) => <StepRow key={s.label} phase={p} stage={s} step={first + k} onPick={onPick} />)}
-            </div>
-          </section>
-        );
-      })}
-    </div>
-  );
-};
-
-/* ───────────────────────── Sample B: step track ───────────────────────── */
-
-/**
- * The cycle laid out left to right as four columns, the way people read a process:
- * a chevron bar names the phases, each column lists its steps, and a return line
- * underneath shows that Act leads back into Plan.
- */
-export const PdcaTrack = ({ phases, onPick }: SampleProps) => {
-  const [active, setActive] = useState<number | null>(null);
-  return (
-    <div data-pdca-sample="B" onMouseLeave={() => setActive(null)}>
-      <div className="grid gap-x-3 gap-y-4 md:grid-cols-2 xl:grid-cols-4">
-        {phases.map((p, i) => {
-          const on = active === i;
-          const first = firstStep(phases, i);
-          const tip = 18;
-          return (
-            <section key={p.phase} onMouseEnter={() => setActive(i)} onFocus={() => setActive(i)} className="flex flex-col transition-opacity duration-300" style={{ opacity: active == null || on ? 1 : 0.6 }}>
-              <div className="relative h-[52px] flex items-center pl-7 pr-6 xl:-mr-3"
-                style={{ background: grad(p, 90), color: INK, clipPath: `polygon(0 0, calc(100% - ${tip}px) 0, 100% 50%, calc(100% - ${tip}px) 100%, 0 100%, ${i === 0 ? 0 : tip}px 50%)`, borderRadius: i === 0 ? "14px 0 0 14px" : 0, filter: on ? "saturate(1.15)" : undefined }}>
-                <span className="text-sm font-extrabold tracking-[0.22em]">{p.phase.toUpperCase()}</span>
-              </div>
-              <div className="mt-2 flex-1 rounded-2xl bg-white/75 p-3 transition-all duration-300" style={{ border: `1px solid ${on ? p.color : "rgba(37,51,98,0.09)"}`, boxShadow: on ? `0 14px 30px -18px ${p.color}` : "0 6px 18px -14px rgba(27,34,54,0.35)" }}>
-                <p className="text-xs text-slate-400 px-1 pb-2.5 min-h-[2rem]">{p.meaning}</p>
-                <div className="space-y-2">
-                  {p.stages.map((s, k) => <StepRow key={s.label} phase={p} stage={s} step={first + k} onPick={onPick} />)}
-                </div>
-              </div>
-            </section>
-          );
-        })}
-      </div>
-      {/* The way back: Act feeds the next Plan. */}
-      <div className="hidden xl:block relative mt-1 h-14" aria-hidden>
-        <svg viewBox="0 0 1000 56" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
-          <defs>
-            <linearGradient id="pdcaBack" x1="1" y1="0" x2="0" y2="0">
-              <stop offset="0" stopColor={PHASE_GRADIENT.Act[1]} />
-              <stop offset="1" stopColor={PHASE_GRADIENT.Plan[1]} />
-            </linearGradient>
-          </defs>
-          <path d="M 875 2 C 875 44, 760 40, 500 40 C 240 40, 125 44, 125 8" fill="none" stroke="url(#pdcaBack)" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <span className="absolute left-[12.5%] top-0 -translate-x-1/2 w-0 h-0" style={{ borderLeft: "6px solid transparent", borderRight: "6px solid transparent", borderBottom: `9px solid ${PHASE_GRADIENT.Plan[1]}` }} />
-        <span className="absolute left-1/2 top-[40px] -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs text-slate-300 border border-line whitespace-nowrap">
-          <CornerDownLeft size={12} className="text-slate-400" /> Then round again: what you learn in <b className="font-semibold">Act</b> shapes the next <b className="font-semibold">Plan</b>
-        </span>
-      </div>
-    </div>
-  );
-};
-
-/* ───────────────────────── Sample C: pick a phase ───────────────────────── */
-
-/**
- * One phase at a time. The wheel on the left is the chooser; the panel on the right
- * shows only the steps of the phase that is chosen, with room to explain each one,
- * and a button that moves on to the next phase.
- */
-export const PdcaFocus = ({ phases, onPick }: SampleProps) => {
+export const PdcaFocus = ({ phases, onPick }: PdcaFocusProps) => {
   const [sel, setSel] = useState(0);
   const p = phases[sel];
   const first = firstStep(phases, sel);
   const next = (sel + 1) % phases.length;
   return (
-    <div data-pdca-sample="C" className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)] items-center max-w-5xl mx-auto">
+    <div data-pdca-focus className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)] items-center max-w-5xl mx-auto">
       <div className="flex flex-col items-center gap-3">
         <div className="hidden md:block">
-          <Ring phases={phases} active={sel} onChoose={setSel} uid="pdcaC" size={320}><Core phase={p} /></Ring>
+          <Ring phases={phases} active={sel} onChoose={setSel} uid="pdcaF" size={320}><Core phase={p} /></Ring>
         </div>
         <div className="flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Choose a phase">
           {phases.map((q, i) => (

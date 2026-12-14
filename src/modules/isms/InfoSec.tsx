@@ -82,8 +82,8 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
       stats={[
         { label: "Assets recorded", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical assets`, tone: "#2e736c", onClick: () => setTab("Asset Inventory"), hint: "Open the asset inventory" },
         { label: "Information security risks", value: isRisks.length, onClick: () => setTab("Risk Assessment"), hint: "Open the security risk assessment" },
-        { label: "Security controls implemented", value: `${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}`, onClick: () => setTab("Statement of Applicability"), hint: "Open the Statement of Applicability" },
-        { label: "Assets that must stay available", value: assets.filter(a => a.A >= 5).length, sub: "feed business continuity", onClick: () => setTab("Asset Inventory"), hint: "Open the asset inventory" },
+        { label: "Security controls implemented", value: SOA.filter(s => s.impl === "Implemented").length, sub: `of ${SOA.length} controls that apply`, pct: (SOA.filter(s => s.impl === "Implemented").length / SOA.length) * 100, onClick: () => setTab("Statement of Applicability"), hint: "Open the Statement of Applicability" },
+        { label: "Assets that must stay available", value: assets.filter(a => a.A >= 5).length, sub: `of ${assets.length} assets · they feed business continuity`, pct: assets.length ? (assets.filter(a => a.A >= 5).length / assets.length) * 100 : 0, onClick: () => setTab("Asset Inventory"), hint: "Open the asset inventory" },
       ]} />;
   }
 

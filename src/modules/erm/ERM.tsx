@@ -125,9 +125,9 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       wedges={RM_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[
         { label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} are Tier 1 (organizational)`, tone: "#2e736c", onClick: () => goRegister({}), hint: "Open the risk register" },
-        { label: "Risks in Active Management", value: am2.length, tone: am2.length ? "#a2433e" : "#8a94ab", onClick: () => goRegister({ level: "Extreme" }), hint: "Open the register showing only these risks" },
-        { label: "Risks with no controls", value: noCtrl.length, tone: noCtrl.length ? "#a3532b" : "#8a94ab", onClick: () => goRegister({ noControls: true }), hint: "Open the register showing only these risks" },
-        { label: "Risk indicators in breach", value: scopedKris.filter(k => k.status === "Red").length, tone: "#a2433e", onClick: () => setTab("KRI Monitoring"), hint: "Open risk indicator monitoring" },
+        { label: "Risks in Active Management", value: am2.length, sub: `of ${enriched.length} risks on the register`, pct: enriched.length ? (am2.length / enriched.length) * 100 : 0, tone: am2.length ? "#a2433e" : "#8a94ab", onClick: () => goRegister({ level: "Extreme" }), hint: "Open the register showing only these risks" },
+        { label: "Risks with no controls", value: noCtrl.length, sub: `of ${enriched.length} risks on the register`, pct: enriched.length ? (noCtrl.length / enriched.length) * 100 : 0, tone: noCtrl.length ? "#a3532b" : "#8a94ab", onClick: () => goRegister({ noControls: true }), hint: "Open the register showing only these risks" },
+        { label: "Risk indicators in breach", value: scopedKris.filter(k => k.status === "Red").length, sub: `of ${scopedKris.length} indicators watched`, pct: scopedKris.length ? (scopedKris.filter(k => k.status === "Red").length / scopedKris.length) * 100 : 0, tone: "#a2433e", onClick: () => setTab("KRI Monitoring"), hint: "Open risk indicator monitoring" },
       ]} />;
   }
 

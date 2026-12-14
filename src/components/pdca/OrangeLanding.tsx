@@ -1,9 +1,7 @@
 "use client";
-import { useSyncExternalStore } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { PdcaCycle } from "@/components/pdca/PdcaCycle";
-import { PdcaCompass, PdcaFocus, PdcaTrack } from "@/components/pdca/PdcaSamples";
+import { PdcaFocus } from "@/components/pdca/PdcaFocus";
 import type { PdcaPhase, PdcaStage } from "@/components/pdca/wedges";
 import { ScoreTile } from "@/components/ui/ScoreTile";
 import { SYSTEM_COLORS } from "@/styles/theme";
@@ -13,6 +11,8 @@ interface LandingStat {
   value: ReactNode;
   sub?: ReactNode;
   tone?: string;
+  /** 0 to 100: how far the gauge is filled. Give it when the figure is a share of something ("4 of 40"). Left out, the gauge is simply full when there is something to count. */
+  pct?: number;
   /** Opens the page behind the figure. */
   onClick?: () => void;
   /** Where the tile leads, e.g. "Open the risk register". */
@@ -37,40 +37,14 @@ interface OrangeLandingProps {
   viz?: string;
 }
 
-/* Temporary: the PDCA layouts on offer while one is being chosen. */
-const SAMPLES = [
-  { id: "current", name: "Current", note: "The wheel with step links around it" },
-  { id: "A", name: "Sample A", note: "Wheel with a panel for each phase" },
-  { id: "B", name: "Sample B", note: "Left-to-right step track" },
-  { id: "C", name: "Sample C", note: "Pick a phase, see its steps" },
-] as const;
-type SampleId = (typeof SAMPLES)[number]["id"];
-const SAMPLE_KEY = "keystone.pdcaSample";
-/* The choice is kept in the browser so it holds across the three modules. */
-const listeners = new Set<() => void>();
-const subscribe = (fn: () => void) => {
-  listeners.add(fn);
-  return () => void listeners.delete(fn);
-};
-const readSample = (): SampleId => {
-  const saved = window.localStorage.getItem(SAMPLE_KEY);
-  return SAMPLES.find((s) => s.id === saved)?.id ?? "current";
-};
-const choose = (id: SampleId) => {
-  window.localStorage.setItem(SAMPLE_KEY, id);
-  listeners.forEach((fn) => fn());
-};
-
 /** Module landing page: a centred title, headline numbers, then the module's journey as a PDCA cycle. */
 export const OrangeLanding = ({ title, sub, icon: Icon, system = "erm", standard, wedges, onPick, navigate, stats }: OrangeLandingProps) => {
   const pick = (s: PdcaStage) => {
     if (s.module && navigate) navigate({ module: s.module, tab: s.tab });
     else if (s.tab) onPick(s.tab);
   };
-  const mx = stats ? Math.max(...stats.map((s) => Number(s.value) || 0), 1) : 1;
   const c = SYSTEM_COLORS[system];
 
-  const sample = useSyncExternalStore(subscribe, readSample, () => "current" as SampleId);
 
   return (
     <div className="rounded-3xl p-6 md:p-8" style={{ background: "linear-gradient(160deg,#f4f6fb 0%,#eef1f8 62%,#f4f6fb 100%)", border: "1px solid rgba(37,51,98,0.07)", boxShadow: "0 20px 60px rgba(27,34,54,0.3)" }}>
@@ -106,35 +80,15 @@ export const OrangeLanding = ({ title, sub, icon: Icon, system = "erm", standard
       </header>
 
       {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 my-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-5 mb-6">
           {stats.map((s, i) => (
-            <ScoreTile key={s.label} label={s.label} value={s.value} sub={s.sub} tone={s.tone || "#2e736c"} pct={((Number(s.value) || 0) / mx) * 100} delay={i * 90} onClick={s.onClick} hint={s.hint} />
+            <ScoreTile key={s.label} large label={s.label} value={s.value} sub={s.sub} tone={s.tone || "#2e736c"} pct={s.pct ?? (Number.parseFloat(String(s.value)) > 0 ? 100 : 0)} delay={i * 90} onClick={s.onClick} hint={s.hint} />
           ))}
         </div>
       )}
 
-      {/* ── Temporary: choose between the PDCA layouts ── */}
-      <div data-pdca-chooser className="mb-4 rounded-2xl border border-dashed px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2" style={{ borderColor: "rgba(90,100,184,0.45)", background: "rgba(96,104,188,0.05)" }}>
-        <div className="mr-auto">
-          <div className="text-sm font-semibold text-slate-100">Design samples for this cycle</div>
-          <div className="text-xs text-slate-400">Temporary. Try each one, then tell me which to keep and I will remove the others.</div>
-        </div>
-        <div className="inline-flex flex-wrap gap-1 rounded-xl bg-inset p-1" role="group" aria-label="Design sample">
-          {SAMPLES.map((s) => (
-            <button key={s.id} type="button" data-pdca-choice={s.id} aria-pressed={sample === s.id} title={s.note} onClick={() => choose(s.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${sample === s.id ? "bg-white text-slate-50 shadow-sm" : "text-slate-400 hover:text-slate-200"}`}>
-              {s.name}
-            </button>
-          ))}
-        </div>
-        <div className="basis-full text-xs text-slate-300">{SAMPLES.find((s) => s.id === sample)?.note}</div>
-      </div>
-
       <div className="rounded-2xl md:p-2" style={{ background: "radial-gradient(520px 420px at 50% 50%, rgba(65,155,144,0.08), transparent 70%)" }}>
-        {sample === "current" && <PdcaCycle phases={wedges} onPick={pick} />}
-        {sample === "A" && <PdcaCompass phases={wedges} onPick={pick} />}
-        {sample === "B" && <PdcaTrack phases={wedges} onPick={pick} />}
-        {sample === "C" && <PdcaFocus phases={wedges} onPick={pick} />}
+        <PdcaFocus phases={wedges} onPick={pick} />
       </div>
     </div>
   );
