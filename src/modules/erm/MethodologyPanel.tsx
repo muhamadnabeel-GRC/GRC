@@ -6,6 +6,7 @@ import { CATEGORY_GROUPS, CATEGORY_GROUP_COLOR, CATEGORY_GUIDE, RISK_CATEGORIES,
 import { RES_COLORS } from "@/styles/theme";
 import { MatrixGrid } from "./MatrixGrid";
 import { AttentionPill, Box, LevelPill } from "./parts";
+import { CardBand } from "@/components/ui/CardBand";
 
 const STEPS: [string, string, string][] = [
   ["1 · Inherent", "Impact (1–5) and likelihood (1–5) are read off the matrix to give the inherent rating. Their sum is kept as the risk score.", "#d67e4a"],
@@ -24,7 +25,7 @@ const TIERS: [string, string, string, string][] = [
 export const MethodologyPanel = () => (
   <div className="space-y-4">
     <Card className="p-5">
-      <div className="font-semibold text-slate-100">How a risk is scored</div>
+      <CardBand title="How a risk is scored" />
       <p className="text-sm text-slate-400 mt-0.5 mb-3">Four steps, the same for every risk. The system does the look-ups; you supply the judgement.</p>
       <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3">
         {STEPS.map(([t, d, c]) => (
@@ -138,8 +139,7 @@ export const MethodologyPanel = () => (
     </Box>
 
     <Card className="p-5">
-      <div className="font-semibold text-slate-100 text-sm mb-1">How the risk levels fit together</div>
-      <p className="text-xs text-slate-400 mb-3">One risk universe, three levels of detail. Lower levels roll up; nothing is managed in isolation.</p>
+      <CardBand title="How the risk levels fit together" hint="One risk universe, three levels of detail. Lower levels roll up; nothing is managed in isolation." />
       <div className="grid md:grid-cols-3 gap-3">
         {TIERS.map(([t, d, ex, c], i) => (
           <div key={t} className="rounded-xl border border-line bg-inset p-4">

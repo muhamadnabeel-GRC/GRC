@@ -9,8 +9,10 @@
  * the step it is on. The rules live in lib/policyDraft.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Check, CheckCircle2, ChevronRight, Clock, Download, FileText, Loader2, PenLine, Plus, RefreshCw, Send, Sparkles, Trash2, Undo2, Upload, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Check, CheckCircle2, ChevronRight, Clock, Download, FileText, Inbox, Loader2, PenLine, Plus, RefreshCw, Send, Sparkles, Trash2, Undo2, Upload, X, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { BandEmpty, CardBand } from "@/components/ui/CardBand";
+import type { Tone } from "@/styles/theme";
 import { DEPTS, deptHead } from "@/data/org";
 import { aiErrorText, draftPolicy, extractDocumentText, reviseSection } from "@/lib/ai";
 import { ACTIONS, DRAFT_STEPS, ENGINE_TEXT, QUICK_STARTS, STANDARDS, applyResult, approvalStages, canDecide, canEdit, canSee, draftStep, draftWordHtml, needsMe, newDraft, readiness, returnNote, starterDraft, type Actor, type DraftRequest } from "@/lib/policyDraft";
@@ -765,11 +767,12 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
 
   /* ── All drafts ── */
   const mine = visible.filter((d) => needsMe(d, user));
-  const groups: { title: string; hint: string; rows: PolicyDraft[] }[] = [
-    { title: "Waiting for you", hint: "Approvals to give, and drafts sent back to you.", rows: mine },
-    { title: "In progress", hint: "Being written, finalized or with an approver.", rows: visible.filter((d) => d.status !== "Published" && !mine.includes(d)) },
-    { title: "Published", hint: "Approved and now in the document library.", rows: visible.filter((d) => d.status === "Published") },
+  const groups: { title: string; hint: string; rows: PolicyDraft[]; tone: Tone; icon: LucideIcon; empty: string }[] = [
+    { title: "Waiting for you", hint: "Approvals to give, and drafts sent back to you.", rows: mine, tone: "attention", icon: Inbox, empty: "Nothing needs your attention." },
+    { title: "In progress", hint: "Being written, finalized or with an approver.", rows: visible.filter((d) => d.status !== "Published" && !mine.includes(d)), tone: "progress", icon: PenLine, empty: "Nothing is being worked on." },
+    { title: "Published", hint: "Approved and now in the document library.", rows: visible.filter((d) => d.status === "Published"), tone: "done", icon: CheckCircle2, empty: "Nothing has been published from here yet." },
   ];
+
 
   return (
     <div className="space-y-4">
@@ -787,22 +790,18 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
       </Card>
 
       {groups.map((g) => (
-        <Card key={g.title} className="p-5" >
-          <div className="flex items-baseline gap-2 mb-3">
-            <div className="font-semibold text-slate-100">{g.title}</div>
-            <span className="text-xs rounded-full px-2 py-0.5 bg-inset text-slate-300">{g.rows.length}</span>
-            <span className="text-xs text-slate-500">{g.hint}</span>
-          </div>
+        <Card key={g.title} className="p-5">
+          <CardBand title={g.title} hint={g.hint} icon={g.icon} tone={g.tone} count={g.rows.length} />
           {g.rows.length === 0 ? (
-            <div className="text-sm text-slate-500">{g.title === "Waiting for you" ? "Nothing needs your attention." : "Nothing here yet."}</div>
+            <BandEmpty>{g.empty}</BandEmpty>
           ) : (
             <div className="space-y-2" data-group={g.title}>
               {g.rows.map((d) => (
-                <button key={d.id} onClick={() => setView({ kind: "draft", id: d.id })} data-draft-row={d.id} className="w-full text-left rounded-xl border border-slate-700 hover:border-teal-400/60 px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 transition-colors">
+                <button key={d.id} onClick={() => setView({ kind: "draft", id: d.id })} data-draft-row={d.id} className="list-row w-full text-left rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <FileText size={18} className={d.type === "Policy" ? "text-teal-300" : "text-sky-300"} />
                   <div className="flex-1 min-w-[220px]">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-100">{d.title}</span>
+                      <span className="text-sm font-medium text-slate-100">{d.title}</span>
                       <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${d.type === "Policy" ? "bg-teal-500/15 text-teal-200" : "bg-sky-500/15 text-sky-200"}`}>{d.type}</span>
                     </div>
                     <div className="text-xs text-slate-400 mt-0.5">{d.id} · {deptLabel(d.dept)} · requested by {d.requestedBy}</div>

@@ -8,6 +8,7 @@ import { assetProcesses, floorViolations, parseHours, processAssets, processPlan
 import { riskResidual, rtoPriority, tfLabel } from "@/lib/methodology";
 import { RES_COLORS } from "@/styles/theme";
 import type { Asset, Risk } from "@/types/domain";
+import { CardBand } from "@/components/ui/CardBand";
 
 interface CriticalServicesProps {
   ctx: LinkageContext;
@@ -32,13 +33,8 @@ export const CriticalServices = ({ ctx, dept, openRisk, openAsset, navigate }: C
 
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-line">
-        <Activity size={16} className="text-cyan-300" />
-        <div>
-          <div className="text-sm font-semibold text-slate-100">Critical services & systems</div>
-          <div className="text-xs text-slate-500">What the organization cannot be without, and how fast each must be back.</div>
-        </div>
-        <div className="ml-auto inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Show services or systems">
+      <CardBand pad={0} flush icon={Activity} tone="progress" title="Critical services & systems" hint="What the organization cannot be without, and how fast each must be back." right={
+        <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Show services or systems">
           {(
             [
               ["services", `Services (${services.length})`],
@@ -50,7 +46,7 @@ export const CriticalServices = ({ ctx, dept, openRisk, openAsset, navigate }: C
             </button>
           ))}
         </div>
-      </div>
+      } />
 
       {view === "services" ? (
         <div className="overflow-x-auto">

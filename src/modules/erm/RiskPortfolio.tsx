@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { grad } from "@/components/charts/gradients";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Info, TrendingDown, TrendingUp } from "lucide-react";
+import { AlertTriangle, Info, ListChecks, TrendingDown, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { DEPTS } from "@/data/org";
@@ -14,6 +14,7 @@ import { ATTENTION_FILL, CHART_SURFACE, CYCLE_RAMP, LEVEL_FILL, SERIES, chart } 
 import { MatrixGrid } from "./MatrixGrid";
 import { AttentionPill, LevelPill } from "./parts";
 import { DeliveryTable } from "./TreatmentPanel";
+import { CardBand } from "@/components/ui/CardBand";
 
 const VIEWS = ["Executive summary", "Trend analysis", "Heat map", "Departments"] as const;
 type View = (typeof VIEWS)[number];
@@ -26,13 +27,7 @@ const gap = { stroke: CHART_SURFACE, strokeWidth: 2 };
 
 const Panel = ({ title, sub, children, className = "", right }: { title: string; sub?: ReactNode; children: ReactNode; className?: string; right?: ReactNode }) => (
   <Card className={`p-5 ${className}`}>
-    <div className="flex items-start justify-between gap-3 mb-3">
-      <div>
-        <div className="font-semibold text-slate-100 text-sm">{title}</div>
-        {sub && <div className="text-xs text-slate-400 mt-0.5">{sub}</div>}
-      </div>
-      {right}
-    </div>
+    <CardBand title={title} hint={sub} right={right} />
     {children}
   </Card>
 );
@@ -165,10 +160,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
           </div>
 
           <Card className="overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-700">
-              <div className="font-semibold text-slate-100 text-sm">Risks requiring attention</div>
-              <div className="text-xs text-slate-400 mt-0.5">Active Management and Continuous Review, most serious first. Click a risk to plan or update its treatment.</div>
-            </div>
+            <CardBand pad={0} flush icon={AlertTriangle} tone="danger" title="Risks requiring attention" hint="Active Management and Continuous Review, most serious first. Click a risk to plan or update its treatment." />
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["Ref", "Risk title", "Inherent", "Residual", "Target", "Status"].map((h) => <th key={h} className="px-4 py-2.5 font-medium">{h}</th>)}</tr></thead>
@@ -190,10 +182,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
           </Card>
 
           <Card className="overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-700">
-              <div className="font-semibold text-slate-100 text-sm">Treatment delivery and management follow-up</div>
-              <div className="text-xs text-slate-400 mt-0.5">Additional controls in progress, soonest due first.</div>
-            </div>
+            <CardBand pad={0} flush icon={ListChecks} tone="progress" title="Treatment delivery and management follow-up" hint="Additional controls in progress, soonest due first." />
             <DeliveryTable rows={rows} onOpen={(id) => goStep("Treatment", id)} limit={8} />
           </Card>
         </>

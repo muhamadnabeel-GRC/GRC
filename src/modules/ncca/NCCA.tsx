@@ -8,6 +8,7 @@ import { useGrc } from "@/store/grc";
 import { riskVisible } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
 import { SidePanelSurface } from "@/components/ui/SidePanel";
+import { CardBand } from "@/components/ui/CardBand";
 
 /* ════════════════════════ NCCA MODULE ════════════════════════ */
 export const NCCA = ({ deptScope, risks }) => {
@@ -45,7 +46,9 @@ export const NCCA = ({ deptScope, risks }) => {
         <button onClick={openNew} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> New finding / action</button>
       </div>
 
-      <Card className="overflow-x-auto">
+      <Card className="overflow-hidden">
+        <CardBand pad={0} flush icon={Wrench} tone="attention" title="Findings and corrective actions" hint="One row per finding: where it came from, who owns the fix and when it is due." count={acts.length} />
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["ID", "Source", "Finding / action", "Linked risk", "Clause", "Owner", "Target", "Priority", "Status", ""].map(h => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
           <tbody>
@@ -69,6 +72,7 @@ export const NCCA = ({ deptScope, risks }) => {
             ))}
           </tbody>
         </table>
+        </div>
         <div className="px-4 py-3 text-xs text-slate-400 border-t border-slate-700">Update status inline; use Edit to revise the finding, owner, target or add closure evidence notes. Overdue items escalate automatically up the governance structure; closure moves to Pending Validation for independent sign-off, then an effectiveness review after 90 days.</div>
       </Card>
 

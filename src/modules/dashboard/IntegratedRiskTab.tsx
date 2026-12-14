@@ -14,6 +14,7 @@ import { RelationshipGraph } from "@/modules/graph/RelationshipGraph";
 import { useGrc } from "@/store/grc";
 import { RES_COLORS, SYSTEM_COLORS } from "@/styles/theme";
 import type { Asset, Risk } from "@/types/domain";
+import { CardBand } from "@/components/ui/CardBand";
 
 interface IntegratedRiskTabProps {
   risks: Risk[];
@@ -186,9 +187,8 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate, s
 
       {view === "register" && (
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-line">
-          <div className="text-sm font-semibold text-slate-100">Risk linkage register</div>
-          <span className="text-xs text-slate-500">Click a risk to follow its chain.</span>
+        <CardBand pad={0} flush icon={ListTree} tone="neutral" title="Risk linkage register" hint="Click a risk to follow its chain." />
+        <div className="flex flex-wrap items-center gap-3 px-5 py-2.5 border-b border-line">
           <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Filter by tier">
             {([["All", "All tiers"], [1, "Tier 1 · Organizational"], [2, "Tier 2 · Departmental"]] as const).map(([v, l]) => (
               <button key={v} onClick={() => setTierF(v)} className={`text-xs rounded-lg px-2.5 py-1 font-medium transition-colors ${tierF === v ? "bg-teal-500/20 text-teal-200" : "text-slate-400 hover:text-slate-200"}`}>
@@ -295,10 +295,7 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate, s
 
       {view === "register" && (watchlist.length > 0 || unlinkedIsms.length > 0) && (
         <Card className="p-5">
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-100 mb-1">
-            <ShieldAlert size={15} className="text-amber-300" /> Needs attention
-          </div>
-          <p className="text-xs text-slate-500 mb-3">Assets rated below what their critical processes and risks require, and asset risks that aren’t part of the risk register yet.</p>
+          <CardBand icon={ShieldAlert} tone="attention" title="Needs attention" hint="Assets rated below what their critical processes and risks require, and asset risks that aren’t part of the risk register yet." />
           {watchlist.length > 0 && (
             <FindingList
               findings={watchlist.flatMap((a) => assetFindings(a, ctx).filter((f) => f.kind === "under-rated-asset" || f.kind === "override-in-place"))}

@@ -13,6 +13,7 @@ import { toast } from "@/lib/toast";
 import { useGrc } from "@/store/grc";
 import type { Amount, ImpactRating, IncidentEvent, IncidentSeverity, IncidentStream, ResponsePriority, YesNoUnknown } from "@/types/incident";
 import { Choice, Field, STREAM_COLOR, StreamChip, StreamIcon, ghostBtn, inputCls, nowLocal, primaryBtn, selectCls, when } from "./ui";
+import { CardBand } from "@/components/ui/CardBand";
 
 const SEVERITY_HELP: Record<IncidentSeverity, string> = {
   Low: "Minor. Handled within the normal working day.",
@@ -37,13 +38,7 @@ const emailFor = (name: string) => `${name.toLowerCase().replace(/[^a-z]+/g, "."
 
 const StepCard = ({ n, title, sub, children }: { n: number; title: string; sub?: string; children: ReactNode }) => (
   <Card className="p-5">
-    <div className="flex items-start gap-3 mb-4">
-      <span className="w-7 h-7 rounded-full bg-teal-900 text-teal-300 text-sm font-semibold flex items-center justify-center flex-shrink-0">{n}</span>
-      <div>
-        <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
-        {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
-      </div>
-    </div>
+    <CardBand num={n} tone="teal" title={title} hint={sub} />
     {children}
   </Card>
 );

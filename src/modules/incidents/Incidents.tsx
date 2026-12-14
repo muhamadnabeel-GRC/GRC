@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { AlertTriangle, Download, FilePlus2, FolderOpen, LayoutDashboard, Search, UserRound } from "lucide-react";
+import { AlertTriangle, Download, FilePlus2, FolderOpen, LayoutDashboard, Search, UserRound, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { TabBar } from "@/components/ui/TabBar";
@@ -14,6 +14,7 @@ import { CaseDetail } from "./CaseDetail";
 import { IncidentDashboard } from "./IncidentDashboard";
 import { ReportForm } from "./ReportForm";
 import { SeverityPill, StatusPill, StreamChip, Tag, ghostBtn, inputCls, linkBtn, primaryBtn, selectCls, when } from "./ui";
+import { CardBand } from "@/components/ui/CardBand";
 
 export const INCIDENT_TABS = ["Report an incident", "My reports", "Cases", "Dashboard"] as const;
 export type IncidentTab = (typeof INCIDENT_TABS)[number];
@@ -29,8 +30,10 @@ interface Props {
 }
 
 /** One line per case. `action` is the button at the end of the row. */
-const CaseTable = ({ rows, me, action }: { rows: IncidentEvent[]; me: (i: IncidentEvent) => boolean; action: (i: IncidentEvent) => React.ReactNode }) => (
-  <Card className="overflow-x-auto">
+const CaseTable = ({ title, hint, icon, rows, me, action }: { title: string; hint: string; icon: LucideIcon; rows: IncidentEvent[]; me: (i: IncidentEvent) => boolean; action: (i: IncidentEvent) => React.ReactNode }) => (
+  <Card className="overflow-hidden">
+    <CardBand pad={0} flush icon={icon} tone="progress" title={title} hint={hint} count={rows.length} />
+    <div className="overflow-x-auto">
     <table className="w-full text-sm min-w-[52rem]">
       <thead>
         <tr className="text-left text-xs text-slate-500 border-b border-line">
@@ -62,6 +65,7 @@ const CaseTable = ({ rows, me, action }: { rows: IncidentEvent[]; me: (i: Incide
         ))}
       </tbody>
     </table>
+    </div>
   </Card>
 );
 
@@ -124,7 +128,7 @@ export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
               <div className="mt-3"><button type="button" className={primaryBtn} onClick={() => go("Report an incident")}>Report an incident</button></div>
             </Card>
           ) : (
-            <CaseTable rows={mine} me={me} action={(i) =>
+            <CaseTable title="Your reports" hint="Everything you have sent or saved as a draft. Open one to see where it stands." icon={UserRound} rows={mine} me={me} action={(i) =>
               i.status === "Draft" ? (
                 <span className="inline-flex gap-3">
                   <button type="button" className={linkBtn} data-act="continue-draft" onClick={() => edit(i.id)}>Continue</button>
@@ -187,7 +191,7 @@ export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
           {shown.length === 0 ? (
             <Card className="p-6 text-sm text-slate-400">No cases match. Clear a filter to see more.</Card>
           ) : (
-            <CaseTable rows={shown} me={me} action={(i) => <button type="button" className={linkBtn} data-act="open" onClick={() => setOpenId(i.id)}>Open</button>} />
+            <CaseTable title="Cases" hint="The cases that match the filters above. Open one to work on it." icon={FolderOpen} rows={shown} me={me} action={(i) => <button type="button" className={linkBtn} data-act="open" onClick={() => setOpenId(i.id)}>Open</button>} />
           )}
         </div>
       ) : (

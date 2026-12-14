@@ -16,6 +16,7 @@ import { useLinkageContext } from "@/store/useLinkage";
 import { RES_COLORS } from "@/styles/theme";
 import { tfLabel } from "@/lib/methodology";
 import { BIAModule } from "@/modules/bcm/BIAModule";
+import { CardBand } from "@/components/ui/CardBand";
 
 export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, risks, addRisk }) => {
   const linkCtx = useLinkageContext(risks);
@@ -173,7 +174,7 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
       {tab === "Testing & Exercises" && (
         <div className="grid lg:grid-cols-3 gap-4">
           <Card className="p-5 lg:col-span-2">
-            <div className="font-semibold text-slate-100 text-sm mb-3">Exercise log</div>
+            <CardBand title="Exercise log" />
             {[
               { d: "2026-03-10", p: "BCP-IT-01", t: "Technical DR test", r: "Partial pass", g: "Identity Service failover exceeded RTO by 90 min; runbook step 7 unclear", ca: "CA-029" },
               { d: "2025-11-20", p: "BCP-OPS-01", t: "Tabletop", r: "Pass with findings", g: "No alternate workspace agreement; call-tree contact data 20% stale", ca: "CA-031" },
@@ -190,7 +191,7 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
             ))}
           </Card>
           <Card className="p-5 self-start">
-            <div className="font-semibold text-slate-100 text-sm mb-1">Schedule a new exercise</div>
+            <CardBand title="Schedule a new exercise" />
             <StartHere>Start here: choose the kind of exercise.</StartHere>
             {["Tabletop", "Walkthrough", "Simulation", "Technical DR test", "Call tree test"].map(t => (
               <button key={t} onClick={() => setExType(t)} aria-pressed={exType === t} className={`w-full text-left text-sm rounded-xl border px-3 py-2.5 mb-2 transition-colors ${exType === t ? "border-teal-400/70 bg-teal-500/10 text-teal-100 font-medium" : "border-slate-700 text-slate-200"}`}>{t}</button>

@@ -6,6 +6,7 @@ import { SEVERITIES, canSee, incidentStats, isCounted, isHseTeam, isSpecialist }
 import { useGrc } from "@/store/grc";
 import type { IncidentSeverity } from "@/types/incident";
 import { gradCss } from "@/components/charts/gradients";
+import { BandEmpty, CardBand } from "@/components/ui/CardBand";
 
 type View = "All incidents" | "Risk incidents" | "HSE incidents";
 const SEVERITY_FILL: Record<IncidentSeverity, string> = { Low: "#3d9674", Medium: "#d1b24e", High: "#be6736", Critical: "#882c4c" };
@@ -16,12 +17,11 @@ const BarList = ({ title, sub, rows, unit }: { title: string; sub?: string; rows
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <Card className="p-5">
-      <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
-      {sub && <p className="text-xs text-slate-500 mt-0.5">{sub}</p>}
+      <CardBand title={title} hint={sub} />
       {rows.length === 0 ? (
-        <p className="text-sm text-slate-400 mt-3">Nothing to show yet.</p>
+        <BandEmpty>Nothing to show yet.</BandEmpty>
       ) : (
-        <dl className="mt-3 space-y-2">
+        <dl className="space-y-2">
           {rows.map((r) => (
             <div key={r.label} className="grid grid-cols-[minmax(0,11rem)_1fr_2rem] items-center gap-3" title={`${r.label}: ${r.value} ${r.value === 1 ? unit : `${unit}s`}`}>
               <dt className="text-xs text-slate-300 truncate">{r.label}</dt>
@@ -88,8 +88,8 @@ export const IncidentDashboard = () => {
       </div>
 
       <Card className="p-5">
-        <h3 className="text-sm font-semibold text-slate-100">Kept as records, but left out of the totals above</h3>
-        <div className="mt-3 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <CardBand title="Kept as records, but left out of the totals above" />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             ...(showRisk ? [{ label: "Reports awaiting verification", value: st.pending, text: "Sent in, but the Risk Specialist has not confirmed them yet." }] : []),
             { label: "Duplicates", value: st.duplicates, text: "The same event reported twice. Only the first report counts." },

@@ -119,6 +119,22 @@ export const REQUIREMENT_COLORS = {
   notMet: { fill: "#b5414d", bg: "#ffdfe0", text: "#852535" },
 } as const;
 
+/**
+ * Tones for card headings. A heading says what kind of box it is at a glance:
+ * something waiting for the reader, work under way, finished, or plain information.
+ * `from` → `to` fills the icon tile; `tint` washes the heading band; `ink` colours small text.
+ */
+export const TONES = {
+  neutral: { from: "#969cec", to: "#4a57a8", tint: "rgba(96,104,188,0.09)", ink: "#2a3676" },
+  teal: { from: "#6fd0bf", to: "#1b9486", tint: "rgba(40,161,145,0.10)", ink: "#00655d" },
+  progress: { from: "#74c0f0", to: "#2f7fbf", tint: "rgba(60,140,203,0.10)", ink: "#1f5a8f" },
+  plum: { from: "#e79cc0", to: "#a85480", tint: "rgba(184,94,139,0.10)", ink: "#852f5d" },
+  attention: { from: "#f3d08a", to: "#cf9a38", tint: "rgba(222,168,77,0.16)", ink: "#7a5510" },
+  done: { from: "#7fd0a6", to: "#2f9468", tint: "rgba(58,162,115,0.11)", ink: "#156446" },
+  danger: { from: "#e89aa0", to: "#b5414d", tint: "rgba(181,65,77,0.10)", ink: "#852535" },
+} as const;
+export type Tone = keyof typeof TONES;
+
 /* ─────────────────────────── charts ─────────────────────────── */
 
 /**

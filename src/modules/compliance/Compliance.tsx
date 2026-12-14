@@ -1,12 +1,13 @@
 // @ts-nocheck
 import { useState } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen, ListChecks } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { STANDARDS } from "@/data/constants";
 import { STATE_LABEL, requirementState, standardCompliance } from "@/lib/compliance";
 import { REQUIREMENT_COLORS } from "@/styles/theme";
+import { CardBand } from "@/components/ui/CardBand";
 
 /* ════════════════════════ COMPLIANCE MODULE ════════════════════════ */
 export const Compliance = () => {
@@ -31,7 +32,9 @@ export const Compliance = () => {
           );
         })}
       </div>
-      <Card className="overflow-x-auto">
+      <Card className="overflow-hidden">
+        <CardBand pad={0} flush icon={ListChecks} tone="teal" title={<>Requirements of {cur.name}</>} hint="Each requirement, the record that shows it is met, and who is responsible. Choose another standard above to switch." count={cur.clauses.length} />
+        <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["Clause", "Requirement", "Linked operational record", "Responsible role", "Status", "Evidence", "Next review"].map(h => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
           <tbody>
@@ -48,6 +51,7 @@ export const Compliance = () => {
             ))}
           </tbody>
         </table>
+        </div>
         <div className="px-4 py-3 text-xs text-slate-400 border-t border-slate-700">Gaps automatically raise corrective actions (e.g. ISO 22301 8.5 → CA-028) with an accountable owner and approval route. New standards can be added by the administrator and mapped the same way.</div>
       </Card>
     </div>

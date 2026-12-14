@@ -1,5 +1,5 @@
 "use client";
-import { Activity, ArrowRight, ChevronRight, Lightbulb, Lock, Shield, type LucideIcon } from "lucide-react";
+import { Activity, ArrowRight, ChevronRight, Lightbulb, ListChecks, Lock, Shield, type LucideIcon } from "lucide-react";
 import { ArcGauge } from "@/components/ui/ArcGauge";
 import { archEdgeClip, ArchEdgeLine } from "@/components/ui/Arch";
 import { Card } from "@/components/ui/Card";
@@ -7,6 +7,7 @@ import { InfoTip } from "@/components/ui/InfoTip";
 import { STATE_LABEL, integratedCompliance, openRequirements, systemCompliance, type RequirementState, type SystemCompliance, type SystemId } from "@/lib/compliance";
 import { REQUIREMENT_COLORS, SYSTEM_COLORS } from "@/styles/theme";
 import type { Standard } from "@/types/domain";
+import { CardBand } from "@/components/ui/CardBand";
 
 const SYSTEM_ICON: Record<SystemId, LucideIcon> = { erm: Shield, bcms: Activity, isms: Lock };
 /** Where each system card leads: the matching view of this dashboard. */
@@ -172,16 +173,12 @@ export const OpenRequirementsCard = ({ standards, limit = 5, canOpenMapping, onO
   const shown = open.slice(0, limit);
   return (
     <Card className="p-5 h-full flex flex-col">
-      <div className="flex items-center gap-1.5">
-        <div className="font-semibold text-slate-100 text-sm">Requirements still to close</div>
-        <InfoTip term="Requirements still to close" text="Requirements reviewed as not met or partly met. Closing them is what raises the compliance percentages above. Those not met are listed first." />
-      </div>
-      <div className="text-xs text-slate-400 mb-3">
-        {open.length === 0 ? "Every requirement reviewed is met." : `${plural(open.length, "requirement")} not fully met${open.length > shown.length ? ` · showing the first ${shown.length}` : ""}`}
-      </div>
+      <CardBand title="Requirements still to close" icon={ListChecks} tone="attention" count={open.length}
+        tip={<InfoTip term="Requirements still to close" text="Requirements reviewed as not met or partly met. Closing them is what raises the compliance percentages above. Those not met are listed first." />}
+        hint={open.length === 0 ? "Every requirement reviewed is met." : `Reviewed and not fully met${open.length > shown.length ? ` · showing the first ${shown.length}` : ""}`} />
       <ul className="space-y-2 flex-1">
         {shown.map((r) => (
-          <li key={r.standardId + r.ref} className="rounded-xl border border-line bg-white/60 px-3 py-2">
+          <li key={r.standardId + r.ref} className="list-row rounded-xl px-3 py-2">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] text-slate-500 truncate">{r.standard} · <span className="font-mono">{r.ref}</span></span>
               <StateChip state={r.state} />

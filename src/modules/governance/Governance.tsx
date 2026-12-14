@@ -8,6 +8,7 @@ import { NotifyModal } from "@/modules/governance/NotifyModal";
 import { useGrc } from "@/store/grc";
 import type { Navigate, OrgNode, StaffMember } from "@/types/domain";
 import { SidePanelSurface } from "@/components/ui/SidePanel";
+import { CardBand } from "@/components/ui/CardBand";
 
 /* ════════════════════ GOVERNANCE — organization chart ════════════════════
    Board → Director General → divisions (side by side) → departments →
@@ -199,8 +200,8 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
 
       <Card className="p-5">
         {/* ── Toolbar ── */}
-        <div className="flex flex-wrap items-center gap-3 mb-2">
-          <div className="font-semibold text-slate-100 text-sm mr-auto">Organization chart</div>
+        <CardBand icon={Network} tone="neutral" title="Organization chart" hint="Who leads what, and the open work each person carries." right={
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 rounded-xl px-3 py-1.5 glass-field field-shell w-full sm:w-72">
             <Search size={14} className="text-slate-400 flex-shrink-0" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a person, department or section" aria-label="Find a person, department or section"
@@ -211,6 +212,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
             {allClosed ? "Expand all" : "Collapse all"}
           </button>
         </div>
+        } />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 mb-6">
           {(["Oversight", "Executive", "Division", "Department", "Section"] as const).map((k) => (
             <span key={k} className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: TONE[k] }} />{k}</span>

@@ -31,6 +31,7 @@ import { StepHeader } from "./parts";
 import { toast } from "@/lib/toast";
 import { LEVEL_FILL, LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import { grad, gradCss } from "@/components/charts/gradients";
+import { CardBand } from "@/components/ui/CardBand";
 
 export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope, navigate, startFilter }) => {
   const linkCtx = useLinkageContext(risks);
@@ -153,7 +154,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
           </div>
           <div className="grid lg:grid-cols-3 gap-4">
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-3">Residual classes <span className="text-slate-400 font-normal">— click to filter</span></div>
+              <CardBand title={<>Residual classes <span className="text-slate-400 font-normal">— click to filter</span></>} />
               {byRes.map(b => (
                 <button key={b.k} onClick={() => goRegister({ level: { "Active Management": "Extreme", "Continuous Review": "Significant", "Periodic Monitoring": "Moderate", "No Major Concern": "Low" }[b.k] })} className="w-full flex items-center gap-3 mb-2.5 group">
                   <Dot color={RES_COLORS[b.k].dot} />
@@ -165,7 +166,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               <div className="text-xs text-slate-400 mt-2 border-t border-slate-700 pt-2">{byRes[2].n + byRes[3].n} risks currently demand treatment (Continuous Review + Active Management).</div>
             </Card>
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-3">Where risks sit in the lifecycle</div>
+              <CardBand title="Where risks sit in the lifecycle" />
               {byLife.map(b => (
                 <div key={b.k} className="flex items-center gap-3 mb-2.5">
                   <span className="text-xs text-slate-500 w-36 truncate flex items-center"><Dot color={LIFE_COLORS[b.k] || "#56607a"} />{b.k}</span>
@@ -175,7 +176,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               ))}
             </Card>
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-3">Your next moves</div>
+              <CardBand title="Your next moves" tone="attention" />
               <div className="space-y-2">
                 {pendingAssessment.length > 0 && (
                   <button onClick={() => setTab("Assessment Workshop")} className="w-full text-left rounded-xl border border-amber-700 bg-amber-900 px-3 py-2.5 hover:border-amber-400 transition-colors">
@@ -288,7 +289,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
           <Disclosure title="After you submit" sub="The approval path a new risk follows, and the risks currently waiting for approval." badge={<span className="text-[11px] rounded-full px-2 py-0.5 bg-inset-2 text-slate-400">{enriched.filter(r => ["Submitted", "Under Review"].includes(r.lifecycle)).length} risks awaiting approval</span>}>
           <div className="grid lg:grid-cols-3 gap-4">
             <Card className="p-5 lg:col-span-2">
-              <div className="font-semibold text-slate-100 text-sm mb-3">Risks awaiting approval</div>
+              <CardBand title="Risks awaiting approval" tone="attention" />
               {enriched.filter(r => ["Submitted", "Under Review"].includes(r.lifecycle)).length === 0 && <div className="text-sm text-slate-400">Nothing in the approval pipeline right now.</div>}
               {enriched.filter(r => ["Submitted", "Under Review"].includes(r.lifecycle)).map(r => (
                 <button key={r.id} onClick={() => openRisk(r)} className="w-full flex items-center gap-3 rounded-xl border border-slate-700 px-3 py-2.5 mb-2 hover:border-teal-400 transition-colors text-left">
@@ -299,7 +300,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               ))}
             </Card>
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-3">The approval path</div>
+              <CardBand title="The approval path" />
               {["You / champion submit", "Line manager review", "Department head approval", "GRC owner review & taxonomy check", "Enters register → step 2: Assess"].map((s, i) => (
                 <div key={s} className="flex gap-3 pb-3 relative">
                   <div className="flex flex-col items-center"><div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-semibold ${i === 0 ? "bg-teal-700 text-white" : "bg-inset-2 text-slate-500"}`}>{i + 1}</div>{i < 4 && <div className="w-px flex-1 bg-slate-600 mt-1" />}</div>
@@ -374,8 +375,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
           {/* pending queue for the selected department */}
           {wsDept === "All" && <NextHint label="Risks waiting for a workshop" when="They open once you choose a department above." />}
           {wsDept !== "All" && <Card className="p-5 reveal">
-            <div className="font-semibold text-slate-100 text-sm mb-1">Risks to be initiated {wsDept !== "All" && <span className="font-normal text-slate-400">· {wsDept}</span>}</div>
-            <p className="text-sm text-slate-500 mb-4">Identified risks awaiting a workshop. Initiate an assessment to assign SMEs and collect votes.</p>
+            <CardBand title={<>Risks to be initiated <span className="font-normal text-slate-400">· {wsDept}</span></>} hint="Identified risks awaiting a workshop. Initiate an assessment to assign SMEs and collect votes." tone="attention" />
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["ID", "Risk", "Department", "Lifecycle", "Owner", ""].map(h => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
@@ -401,8 +401,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
 
           {session.stage === "assign" && sessionRisk && sessionRisk.dept === wsDept && (
             <Card className="p-5 border-teal-600 ring-1 ring-teal-600">
-              <div className="font-semibold text-slate-100 text-sm mb-1">Assign assessors · {session.risk} — {sessionRisk.title}</div>
-              <p className="text-xs text-slate-500 mb-3">Pick the SMEs and stakeholders who should vote. Each receives a task with the risk statement and assessment guidance.</p>
+              <CardBand title={<>Assign assessors · {session.risk} — {sessionRisk.title}</>} hint="Pick the SMEs and stakeholders who should vote. Each receives a task with the risk statement and assessment guidance." />
               <div className="flex flex-wrap gap-2 mb-4">
                 {SMES.map(p => (
                   <button key={p} onClick={() => setPickAssessors(a => a.includes(p) ? a.filter(x => x !== p) : [...a, p])}
@@ -419,8 +418,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
 
           {session.stage === "invited" && sessionRisk && sessionRisk.dept === wsDept && (
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-1 flex items-center gap-2"><Clock size={14} className="text-amber-300" /> Voting open · {session.risk} — {sessionRisk.title}</div>
-              <p className="text-xs text-slate-500 mb-3">Invitations sent. Votes appear below as each assessor submits likelihood, impact, confidence and rationale. 0 of {session.assessors.length} received.</p>
+              <CardBand icon={Clock} tone="attention" title={<>Voting open · {session.risk} — {sessionRisk.title}</>} hint={<>Invitations sent. Votes appear below as each assessor submits likelihood, impact, confidence and rationale. 0 of {session.assessors.length} received.</>} />
               <div className="flex flex-wrap gap-2">{session.assessors.map(a => <span key={a} className="text-xs bg-inset-2 text-slate-300 rounded-full px-2.5 py-1 flex items-center gap-1"><Clock size={11} /> {a} — pending</span>)}</div>
             </Card>
           )}
@@ -449,7 +447,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
 
               {/* categorized votes breakdown — shown separately underneath */}
               <Card className="p-5">
-                <div className="font-semibold text-slate-100 text-sm mb-3">Votes, categorized</div>
+                <CardBand title="Votes, categorized" />
                 <div className="grid md:grid-cols-3 gap-5">
                   {[["Likelihood", "L"], ["Impact", "I"]].map(([label, key]) => {
                     const dist = [1, 2, 3, 4, 5].map(v => ({ v, n: VOTES.filter(x => x[key] === v).length }));
@@ -496,7 +494,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 </div>
               </Card>
               <Card className="p-5">
-                <div className="font-semibold text-slate-100 text-sm mb-3">Consolidation & final rating</div>
+                <CardBand title="Consolidation & final rating" />
                 <div className="grid md:grid-cols-4 gap-4 items-center">
                   <div className="grid grid-cols-2 gap-2 text-center">
                     <div className="bg-inset-2 rounded-xl py-3"><div className="text-2xl font-semibold text-slate-100">{avgL}</div><div className="text-xs text-slate-400">Avg L</div></div>

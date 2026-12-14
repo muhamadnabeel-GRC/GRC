@@ -14,6 +14,7 @@ import { BIA_IMPACT_CATS, BIA_MATRIX_DEFS, BIA_TF, EMPTY_IMPACTS, RTO_PRIORITIZA
 import { toast } from "@/lib/toast";
 import { RATE_COLORS } from "@/styles/theme";
 import { gradCss } from "@/components/charts/gradients";
+import { CardBand } from "@/components/ui/CardBand";
 
 export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => {
   const [docs, setDocs] = useState(BIA_FULL);
@@ -162,7 +163,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
 
         {wizard && (
           <Card className="p-6">
-            <div className="font-semibold text-slate-100 mb-1">Initiate Business Impact Analysis</div>
+            <CardBand title="Initiate Business Impact Analysis" pad={6} />
             <p className="text-sm text-slate-500 mb-4">Registers Document Control and starts the approval workflow at "Drafted by champion". You'll add processes and their impact assessment next.</p>
             <div className="grid md:grid-cols-3 gap-3">
               <div><label className="text-xs font-medium text-slate-500">Division name</label><input value={wiz.division} onChange={e => setWiz(w => ({ ...w, division: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400" placeholder="e.g. Corporate Services" /></div>
@@ -246,13 +247,13 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
       {biaTab === "Document Control" && (
         <div className="grid md:grid-cols-2 gap-4">
           <Card className="p-5">
-            <div className="font-semibold text-slate-100 text-sm mb-3">BIA document control details</div>
+            <CardBand title="BIA document control details" />
             {[["Division name", sel.control.division], ["Department name", sel.control.department], ["Updated by (BCM Champion)", sel.control.champion], ["Document owner", sel.control.owner], ["Nature of change", sel.control.nature], ["Date created", sel.control.created], ["Date of review", sel.control.reviewed], ["Next review", sel.control.nextReview], ["Version no.", sel.version]].map(([k, v]) => (
               <div key={k} className="flex justify-between border-b border-line py-1.5 text-sm"><span className="text-slate-400">{k}</span><span className="text-slate-200 font-medium text-right">{v}</span></div>
             ))}
           </Card>
           <Card className="p-5">
-            <div className="font-semibold text-slate-100 text-sm mb-3">Approval</div>
+            <CardBand title="Approval" />
             <div className="space-y-2 text-sm">
               <div className="flex justify-between border-b border-line py-1.5"><span className="text-slate-400">Approver name</span><span className="text-slate-200 font-medium">{sel.control.approver}</span></div>
               <div className="flex justify-between border-b border-line py-1.5"><span className="text-slate-400">Approver title</span><span className="text-slate-200 font-medium">{sel.control.approverTitle}</span></div>
@@ -313,7 +314,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
             const crit = critFromRTO(rto), tier = rtoPriority(rto);
             return (
               <Card className="p-6">
-                <div className="font-semibold text-slate-100 mb-3">{editProcNo != null ? "Edit process — impact assessment" : "New process — impact assessment"}</div>
+                <CardBand title={<>{editProcNo != null ? "Edit process — impact assessment" : "New process — impact assessment"}</>} pad={6} />
                 <div className="grid md:grid-cols-3 gap-3 mb-4">
                   <div><label className="text-xs font-medium text-slate-500">Process title</label><input value={proc.title} onChange={e => setProc(p => ({ ...p, title: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400" /></div>
                   <div><label className="text-xs font-medium text-slate-500">Department</label><input value={proc.dept || sel.control.department} onChange={e => setProc(p => ({ ...p, dept: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
@@ -422,7 +423,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
       {biaTab === "Critical Processes Prioritization" && (
         <div className="space-y-4">
           <Card className="p-5">
-            <div className="font-semibold text-slate-100 text-sm mb-1">Recovery prioritization</div>
+            <CardBand title="Recovery prioritization" />
             <p className="text-sm text-slate-500 mb-4">Processes ranked by their calculated RTO into recovery tiers — this is the sequence in which they are recovered after a disruption, and what the BCP resources against first.</p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {RTO_PRIORITIZATION.map(tierDef => {
@@ -463,7 +464,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
             </table>
           </Card>
           <Card className="p-5">
-            <div className="font-semibold text-slate-100 text-sm mb-3">RTO Prioritization legend</div>
+            <CardBand title="RTO Prioritization legend" />
             {RTO_PRIORITIZATION.map(p => (
               <div key={p.t} className="flex items-center gap-2.5 mb-2.5">
                 <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: p.c }} />
@@ -484,7 +485,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
           </div>
           {addItDep && (
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 mb-3 text-sm">New IT dependency</div>
+              <CardBand title="New IT dependency" />
               <div className="grid md:grid-cols-3 gap-3">
                 <div><label className="text-xs font-medium text-slate-500">Service / application</label><input value={itDepForm.name} onChange={e => setItDepForm(f => ({ ...f, name: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
                 <div className="md:col-span-2"><label className="text-xs font-medium text-slate-500">Description</label><input value={itDepForm.desc} onChange={e => setItDepForm(f => ({ ...f, desc: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
@@ -530,7 +531,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
           </div>
           {addResDep && (
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 mb-3 text-sm">New resource dependency</div>
+              <CardBand title="New resource dependency" />
               <div className="grid md:grid-cols-3 gap-3">
                 <div><label className="text-xs font-medium text-slate-500">Dependency type</label><select value={resDepForm.type} onChange={e => setResDepForm(f => ({ ...f, type: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">{["People", "Facility", "Equipment", "Vital Records", "Vendor / Supplier"].map(t => <option key={t}>{t}</option>)}</select></div>
                 <div className="md:col-span-2"><label className="text-xs font-medium text-slate-500">Description</label><input value={resDepForm.desc} onChange={e => setResDepForm(f => ({ ...f, desc: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" /></div>
@@ -572,10 +573,8 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
             <Card className="p-4 text-sm text-slate-500">Continuity risks are assessed against the <strong className="text-slate-200">critical processes</strong> identified in this BIA. Each is categorized by best-practice taxonomy — <strong className="text-slate-200">Business Continuity</strong> or <strong className="text-slate-200">Disaster Recovery</strong> — so it rolls up under BCMS risks, and carries its own treatment and tracking just like the enterprise register.</Card>
 
             <Card className="p-5">
-              <div className="flex items-center justify-between mb-3">
-                <div className="font-semibold text-slate-100 text-sm">Critical processes in scope <span className="font-normal text-slate-400">({critProcs.length})</span></div>
-                <button onClick={() => setAddBiaRisk(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> Assess a continuity risk</button>
-              </div>
+              <CardBand title="Critical processes in scope" count={critProcs.length} tone="progress"
+                right={<button onClick={() => setAddBiaRisk(v => !v)} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors"><Plus size={14} /> Assess a continuity risk</button>} />
               {critProcs.length === 0 && <div className="text-sm text-slate-400">No critical processes yet — complete the impact assessment first.</div>}
               <div className="grid md:grid-cols-2 gap-2">
                 {critProcs.map(p => {
@@ -593,7 +592,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
 
             {addBiaRisk && (
               <Card className="p-5">
-                <div className="font-semibold text-slate-100 mb-3 text-sm">Assess a continuity risk</div>
+                <CardBand title="Assess a continuity risk" />
                 <div className="grid md:grid-cols-2 gap-3">
                   <div><label className="text-xs font-medium text-slate-500">Critical process</label><select value={biaRiskForm.process} onChange={e => setBiaRiskForm(f => ({ ...f, process: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800"><option value="">Select process…</option>{critProcs.map(p => <option key={p.no} value={p.title}>{p.title}</option>)}</select></div>
                   <div><label className="text-xs font-medium text-slate-500">Category (taxonomy)</label><select value={biaRiskForm.category} onChange={e => setBiaRiskForm(f => ({ ...f, category: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800"><option>Business Continuity</option><option>Disaster Recovery</option></select></div>

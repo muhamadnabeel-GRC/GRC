@@ -23,6 +23,7 @@ import { useLinkageContext } from "@/store/useLinkage";
 import { CriticalServices } from "@/modules/dashboard/CriticalServices";
 import { ComplianceOverview, OpenRequirementsCard } from "@/modules/dashboard/ComplianceOverview";
 import { IntegratedRiskTab } from "@/modules/dashboard/IntegratedRiskTab";
+import { CardBand } from "@/components/ui/CardBand";
 
 /* Tab names are written out in full, the same way the modules are named in the side menu. */
 const DASH_TABS = ["Overview", "Integrated Risk", "Enterprise Risk", "Business Continuity", "Information Security"];
@@ -153,8 +154,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             {/* Risk posture · category mix · requirements still to close */}
             <div className="grid lg:grid-cols-12 gap-4">
               <Card className="p-5 lg:col-span-4">
-                <div className="font-semibold text-slate-100 text-sm">Risk posture</div>
-                <div className="text-xs text-slate-400 mb-1">Residual risk across the register (after controls)</div>
+                <CardBand title="Risk posture" hint="Residual risk across the register (after controls)" />
                 <div className="relative" style={{ filter: "drop-shadow(0 0 10px rgba(65,155,144,0.2))" }}>
                   <ResponsiveContainer width="100%" height={216}>
                     <PieChart>
@@ -179,8 +179,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               </Card>
 
               <Card className="p-5 lg:col-span-4">
-                <div className="font-semibold text-slate-100 text-sm">Risk by category</div>
-                <div className="text-xs text-slate-400 mb-2">Where the risks on the register sit</div>
+                <CardBand title="Risk by category" hint="Where the risks on the register sit" />
                 <Donut data={catPie} />
               </Card>
 
@@ -191,10 +190,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
 
             {/* Row 3 — residual exposure trend (area) */}
             <Card className="p-5">
-              <div className="flex items-center justify-between mb-1">
-                <div className="font-semibold text-slate-100 text-sm">Residual exposure trend</div>
-                <div className="text-xs text-slate-400">last 8 review cycles · lower is better</div>
-              </div>
+              <CardBand title="Residual exposure trend" hint="Last 8 review cycles · lower is better" />
               <ResponsiveContainer width="100%" height={176}>
                 <AreaChart data={trend} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                   <defs>
@@ -215,7 +211,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             {/* Row 4 — critical highlights */}
             <div className="grid lg:grid-cols-3 gap-4">
               <Card className="p-5">
-                <div className="font-semibold text-slate-100 text-sm mb-3 flex items-center gap-1.5"><Shield size={15} className="text-rose-300" /> Risks needing attention</div>
+                <CardBand title="Risks needing attention" icon={Shield} tone="danger" />
                 <div className="space-y-2">
                   {critRisks.length === 0 && <div className="text-xs text-slate-500">None outstanding.</div>}
                   {critRisks.map(r => (
@@ -228,7 +224,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 </div>
               </Card>
               <Card className="p-5">
-                <div className="font-semibold text-slate-100 text-sm mb-3 flex items-center gap-1.5"><Activity size={15} className="text-cyan-300" /> Time-critical processes</div>
+                <CardBand title="Time-critical processes" icon={Activity} tone="progress" />
                 <div className="space-y-2">
                   {critProc.length === 0 && <div className="text-xs text-slate-500">None flagged.</div>}
                   {critProc.map((b, i) => (
@@ -240,7 +236,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 </div>
               </Card>
               <Card className="p-5">
-                <div className="font-semibold text-slate-100 text-sm mb-3 flex items-center gap-1.5"><Lock size={15} className="text-teal-300" /> Critical assets</div>
+                <CardBand title="Critical assets" icon={Lock} tone="teal" />
                 <div className="space-y-2">
                   {critAssets.length === 0 && <div className="text-xs text-slate-500">None classified critical.</div>}
                   {critAssets.map(a => (
@@ -274,8 +270,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             return (
               <div className="grid lg:grid-cols-3 gap-4 mb-4">
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm">Inherent rating</div>
-                  <div className="text-xs text-slate-500 mb-1">Risks by how serious they are before controls. Click a bar to list them.</div>
+                  <CardBand title="Inherent rating" hint="Risks by how serious they are before controls. Click a bar to list them." />
                   <ResponsiveContainer width="100%" height={190}>
                     <BarChart data={ratingDist} margin={{ top: 20 }}>
                       <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
@@ -285,13 +280,13 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">Risk by category</div>
+                  <CardBand title="Risk by category" />
                   <ResponsiveContainer width="100%" height={190}>
                     <PieChart><Pie data={catPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{catPie.map((c, i) => <Cell key={i} fill={grad(CC[i % CC.length], "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 10 }} /></PieChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">Risk by department</div>
+                  <CardBand title="Risk by department" />
                   <ResponsiveContainer width="100%" height={190}>
                     <BarChart data={deptBar} layout="vertical" margin={{ left: 8, right: 16 }}>
                       <XAxis type="number" hide allowDecimals={false} /><YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
@@ -302,15 +297,14 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               </div>
           ); })()}
           <Card className="p-5 mb-4">
-            <div className="font-semibold text-slate-100 text-sm mb-1 flex items-center gap-1.5"><Zap size={14} className="text-amber-500" /> Needs your decision</div>
-            <p className="text-xs text-slate-400 mb-3">Ranked by severity — every item carries an accountable owner and an open action.</p>
+            <CardBand title="Needs your decision" hint="Ranked by severity — every item carries an accountable owner and an open action." icon={Zap} tone="attention" />
             <div className="grid md:grid-cols-2 gap-2">
               {[
                 ...am.map(r => ({ sev: "critical", label: `${r.id} · ${r.title}`, sub: "Active Management — treatment decision required", go: () => openRisk(r) })),
                 ...kris.filter(k => k.status === "Red").map(k => ({ sev: "high", label: k.name, sub: `KRI breach · ${k.risk} — escalation fired`, go: () => navigate({ module: "Enterprise Risk", tab: "KRI Monitoring" }) })),
                 ...overdue.map(a => ({ sev: "high", label: `${a.id} · ${a.desc}`, sub: `Overdue since ${a.target} — ${a.owner}`, go: () => navigate({ module: "Corrective Actions" }) })),
               ].slice(0, 6).map((a, i) => (
-                <button key={i} onClick={a.go} className="text-left rounded-xl border border-slate-700 px-3 py-2.5 hover:border-teal-400 transition-colors flex gap-2.5">
+                <button key={i} onClick={a.go} className="list-row text-left rounded-xl px-3 py-2.5 flex gap-2.5">
                   <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: a.sev === "critical" ? "#cb6765" : "#d67e4a" }} />
                   <span className="min-w-0"><span className="block text-sm text-slate-100 font-medium truncate">{a.label}</span><span className="block text-xs text-slate-400 truncate">{a.sub}</span></span>
                 </button>
@@ -321,7 +315,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
           <div className="mb-4"><TierStrip tier1={tier1} tier2={tier2} openRisk={openRisk} /></div>
           <div className="grid lg:grid-cols-3 gap-4">
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-1">Residual distribution</div>
+              <CardBand title="Residual distribution" />
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={resDist}>
                   <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
@@ -331,7 +325,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               </ResponsiveContainer>
             </Card>
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-1">Control effectiveness <span className="text-slate-400 font-normal">(10 = fully effective)</span></div>
+              <CardBand title={<>Control effectiveness <span className="text-slate-400 font-normal">(10 = fully effective)</span></>} />
               <ResponsiveContainer width="100%" height={200}>
                 <RadarChart data={spider} outerRadius={72}>
                   <PolarGrid stroke="rgba(37,51,98,0.08)" /><PolarAngleAxis dataKey="dim" tick={{ fontSize: 11, fill: "#8a94ab" }} />
@@ -340,7 +334,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               </ResponsiveContainer>
             </Card>
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-2">KRI status in scope</div>
+              <CardBand title="KRI status in scope" />
               {kris.length ? kris.map(k => (
                 <div key={k.name} className="flex items-center justify-between border-b border-line py-2 text-sm">
                   <span className="text-slate-300 text-xs flex-1 pr-2">{k.name}</span>
@@ -351,7 +345,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             </Card>
           </div>
           <Card className="p-5 mt-4">
-            <div className="font-semibold text-slate-100 text-sm mb-2">How the two tiers work together</div>
+            <CardBand title="How the two tiers work together" />
             <p className="text-sm text-slate-300">Tier 2 risks are identified, assessed and treated inside each department. When a Tier 2 risk breaches appetite, recurs across departments, or its residual reaches Active Management, it is escalated for Tier 1 adoption with executive ownership — the link is preserved, so departmental detail still rolls up. Tier 1 risks cascade monitoring tasks and shared controls down to every department they are shared with.</p>
           </Card>
         </div>
@@ -378,19 +372,19 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             return (
               <div className="grid lg:grid-cols-3 gap-4 mb-4">
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">Processes by recovery priority</div>
+                  <CardBand title="Processes by recovery priority" />
                   <ResponsiveContainer width="100%" height={190}>
                     <BarChart data={tierBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={40}>{tierBar.map(d => <Cell key={d.name} fill={grad(tierColor[d.name])} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">Process criticality</div>
+                  <CardBand title="Process criticality" />
                   <ResponsiveContainer width="100%" height={190}>
                     <PieChart><Pie data={critPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{critPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">BIA status</div>
+                  <CardBand title="BIA status" />
                   <ResponsiveContainer width="100%" height={190}>
                     <PieChart><Pie data={statusPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{statusPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
                   </ResponsiveContainer>
@@ -399,7 +393,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
           ); })()}
           <div className="grid lg:grid-cols-2 gap-4">
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-3">Critical processes & recovery objectives</div>
+              <CardBand title="Critical processes & recovery objectives" />
               {biaRows.filter(b => b.critical).length ? biaRows.filter(b => b.critical).sort((a, b) => a.rto - b.rto).map(b => (
                 <div key={b.id} className="flex items-center justify-between border-b border-line py-2.5 text-sm">
                   <div className="min-w-0"><div className="text-slate-100 font-medium truncate">{b.process}</div><div className="text-xs text-slate-400">{b.dept}</div></div>
@@ -412,7 +406,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               <button onClick={() => navigate({ module: "Business Continuity", tab: "Business Impact Analysis" })} className="mt-3 text-xs font-medium text-teal-300 hover:underline">Open BIA module →</button>
             </Card>
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-3">Plan & test status</div>
+              <CardBand title="Plan & test status" />
               {bcps.length ? bcps.map(b => (
                 <div key={b.id} className="rounded-xl border border-slate-700 p-3 mb-2">
                   <div className="flex items-center justify-between">
@@ -447,19 +441,19 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             return (
               <div className="grid lg:grid-cols-3 gap-4 mb-4">
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">Residual risk class</div>
+                  <CardBand title="Residual risk class" />
                   <ResponsiveContainer width="100%" height={190}>
                     <BarChart data={resBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#8a94ab" }} axisLine={false} tickLine={false} interval={0} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={34}>{resBar.map(d => <Cell key={d.full} fill={grad(RES_COLORS[d.full].dot)} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">Assets by criticality</div>
+                  <CardBand title="Assets by criticality" />
                   <ResponsiveContainer width="100%" height={190}>
                     <PieChart><Pie data={critPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{critPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
-                  <div className="font-semibold text-slate-100 text-sm mb-1">Annex A (SoA) status</div>
+                  <CardBand title="Annex A (SoA) status" />
                   <ResponsiveContainer width="100%" height={190}>
                     <PieChart><Pie data={soaPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{soaPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
                   </ResponsiveContainer>
@@ -468,7 +462,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
           ); })()}
           <div className="grid lg:grid-cols-2 gap-4">
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-1">Risk by CIA impact</div>
+              <CardBand title="Risk by CIA impact" />
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={[
                   { d: "Confidentiality", v: isRisks.filter(r => r.C >= 4).length },
@@ -482,7 +476,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               <p className="text-xs text-slate-400">Counting risks with high (≥4) impact on each dimension.</p>
             </Card>
             <Card className="p-5">
-              <div className="font-semibold text-slate-100 text-sm mb-3">Asset-level risks in scope</div>
+              <CardBand title="Asset-level risks in scope" />
               {isRisks.length ? isRisks.map(r => {
                 const res = residualClass(r.inherent, r.ctrl);
                 return (

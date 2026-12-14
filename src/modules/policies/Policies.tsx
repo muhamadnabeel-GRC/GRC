@@ -13,6 +13,7 @@ import { toast } from "@/lib/toast";
 import { DraftStudio, type StudioView } from "@/modules/policies/DraftStudio";
 import { useGrc } from "@/store/grc";
 import type { DeptScope, Navigate, PolicyDoc, PolicyDocType, PolicyReviewEngine, Risk } from "@/types/domain";
+import { CardBand } from "@/components/ui/CardBand";
 
 interface Props {
   risks: Risk[];
@@ -291,9 +292,9 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
       </div>
 
       <Card className="p-5">
-        <div className="flex flex-wrap items-center gap-3 mb-4">
-          <div className="font-semibold text-slate-100 flex-1 min-w-[160px]">Document library</div>
-          <div className="flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-1.5">
+        <CardBand icon={ScrollText} tone="teal" title="Document library" hint="Every approved policy and procedure. Open one to see the risks it raises." count={docs.length} right={
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 rounded-xl border border-slate-700 bg-white/70 px-3 py-1.5">
             <Search size={14} className="text-slate-500" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a document" className="bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none w-40" />
           </div>
@@ -304,6 +305,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
             </select>
           )}
         </div>
+        } />
 
         {docs.length === 0 && (
           <div className="text-center py-10">
@@ -321,7 +323,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
             const isBusy = busy === d.id;
             const overdue = !!d.reviewDate && d.reviewDate < today;
             return (
-              <div key={d.id} className={`rounded-xl border transition-colors ${isOpen ? "border-teal-400/40 bg-slate-900/30" : "border-slate-700 hover:border-slate-500"}`}>
+              <div key={d.id} className={`rounded-xl border transition-colors ${isOpen ? "border-teal-400/40 bg-white/70" : "list-row hover:!border-slate-500"}`}>
                 <button onClick={() => setOpen(isOpen ? null : d.id)} aria-expanded={isOpen} className="w-full text-left px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <FileText size={18} className={d.type === "Policy" ? "text-teal-300" : "text-sky-300"} />
                   <div className="flex-1 min-w-[220px]">

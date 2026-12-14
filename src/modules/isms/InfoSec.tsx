@@ -24,6 +24,7 @@ import { ShieldAlert } from "lucide-react";
 import { DEPTS } from "@/data/org";
 import { inherentRating, residualClass } from "@/lib/methodology";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
+import { CardBand } from "@/components/ui/CardBand";
 
 export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, addRisk, navigate }) => {
   const tabs = ["Journey", "Asset Inventory", "Risk Assessment", "Statement of Applicability", "How It Links"];
@@ -100,7 +101,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
 
           {showForm && (
             <Card className="p-6">
-              <div className="font-semibold text-slate-100 mb-1">Register information asset</div>
+              <CardBand title="Register information asset" pad={6} />
               <p className="text-sm text-slate-500 mb-4">ISO 27001 asset record — owners, classification and CIA drive criticality and the risk assessment.</p>
               <div className="grid md:grid-cols-3 gap-3">
                 <div><label className="text-xs font-medium text-slate-500">Asset name</label><input value={af.name} onChange={e => setAf(f => ({ ...f, name: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400" placeholder="e.g. Payments Gateway" /></div>
@@ -200,7 +201,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
           </div>
           {showIsForm && (
           <Card className="p-5">
-            <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-100 mb-1"><Sparkles size={15} className="text-violet-300" /> ISMS risk register entry — with AI assistance</div>
+            <CardBand icon={Sparkles} tone="plum" title="ISMS risk register entry — with AI assistance" />
             <p className="text-sm text-slate-500 mb-3">Frame an information-security risk as <strong className="text-slate-200">threat exploits vulnerability of asset, compromising C/I/A</strong>. AI can reframe your draft to ISO 27001 best practice.</p>
             <IsmsRiskComposer assets={assets} />
           </Card>
