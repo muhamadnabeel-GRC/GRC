@@ -34,11 +34,11 @@ export const categoryGroup = (c: string): string => c.split(" - ")[0];
 export const categoryShort = (c: string): string => c.split(" - ")[1] ?? c;
 
 export const CATEGORY_GROUP_COLOR: Record<string, string> = {
-  Strategic: "#9a7783",
-  Operational: "#6892ae",
-  Financial: "#c6a877",
-  Compliance: "#65948d",
-  Reputational: "#b7767c",
+  Strategic: "#af6a84",
+  Operational: "#4095c8",
+  Financial: "#d5a34a",
+  Compliance: "#419b90",
+  Reputational: "#cc6774",
   "Artificial Intelligence": "#7d86a0",
 };
 

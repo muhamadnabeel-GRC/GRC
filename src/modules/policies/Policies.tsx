@@ -78,10 +78,10 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
   );
   const scopedSug = suggestions.filter((s) => inScope(s.dept) && policies.some((d) => d.id === s.docId && inScope(d.dept)));
   const tiles = [
-    { n: policies.filter((d) => inScope(d.dept)).length, l: "Documents", c: "#3a615c" },
-    { n: policies.filter((d) => inScope(d.dept) && d.review).length, l: "Reviewed", c: "#74555f" },
-    { n: scopedSug.filter((s) => s.status === "new").length, l: "Suggested risks to look at", c: "#7c6245" },
-    { n: scopedSug.filter((s) => s.status === "added").length, l: "Added to the risk register", c: "#4a715f" },
+    { n: policies.filter((d) => inScope(d.dept)).length, l: "Documents", c: "#27645d" },
+    { n: policies.filter((d) => inScope(d.dept) && d.review).length, l: "Reviewed", c: "#86495f" },
+    { n: scopedSug.filter((s) => s.status === "new").length, l: "Suggested risks to look at", c: "#885d29" },
+    { n: scopedSug.filter((s) => s.status === "added").length, l: "Added to the risk register", c: "#2f775a" },
   ];
 
   const review = async (doc: PolicyDoc) => {
@@ -182,7 +182,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
     <div className="space-y-4">
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex items-start gap-3 flex-1 min-w-[260px]">
-          <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(101,148,141,0.12)", color: "#3a615c" }}><ScrollText size={20} /></div>
+          <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(65,155,144,0.12)", color: "#27645d" }}><ScrollText size={20} /></div>
           <div>
             <h1 className="text-xl font-semibold text-slate-100">Policies &amp; Procedures</h1>
             <p className="text-sm text-slate-400 mt-0.5 max-w-2xl">Draft, approve and keep your policies and procedures here. Each one is read for the risks it creates, and those risks are offered to the right department when it identifies risks.</p>
@@ -199,7 +199,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
         </div>
       </div>
 
-      <div data-tabbar role="tablist" className="flex gap-1 flex-wrap rounded-2xl p-1 w-fit max-w-full bg-inset-2 border border-line shadow-[inset_0_1px_2px_rgba(40,52,90,0.08)]">
+      <div data-tabbar role="tablist" className="flex gap-1 flex-wrap rounded-2xl p-1 w-fit max-w-full bg-inset-2 border border-line shadow-[inset_0_1px_2px_rgba(37,51,98,0.08)]">
         {POLICY_TABS.map((t) => {
           const count = t === "Document library" ? policies.filter((d) => inScope(d.dept)).length : inProgress;
           const on = tab === t;
@@ -207,7 +207,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
             <button key={t} role="tab" aria-selected={on} onClick={() => setTab(t)} className={`px-3.5 py-1.5 rounded-xl text-sm font-medium flex items-center gap-2 ${on ? "btn-primary" : "text-slate-400"}`}>
               {t}
               <span className={`text-[11px] rounded-full px-1.5 py-0.5 ${on ? "bg-white/20 text-white" : "bg-inset-2 text-slate-300"}`}>{count}</span>
-              {t === "Drafting & approvals" && waiting > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold" style={{ background: "#deca9a", color: "#372b10" }}>{waiting} waiting for your action</span>}
+              {t === "Drafting & approvals" && waiting > 0 && <span className="text-[11px] rounded-full px-1.5 py-0.5 font-semibold" style={{ background: "#e8c879", color: "#372b10" }}>{waiting} waiting for your action</span>}
             </button>
           );
         })}
@@ -341,7 +341,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
                     ) : !d.review ? (
                       <span className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300">Not reviewed yet</span>
                     ) : waiting > 0 ? (
-                      <span className="text-xs rounded-full px-2.5 py-1 font-semibold" style={{ background: "#c6a877", color: "#372b10" }}>{waiting} suggested risk{waiting === 1 ? "" : "s"} to look at</span>
+                      <span className="text-xs rounded-full px-2.5 py-1 font-semibold" style={{ background: "#d5a34a", color: "#372b10" }}>{waiting} suggested risk{waiting === 1 ? "" : "s"} to look at</span>
                     ) : (
                       <span className="text-xs text-emerald-300 flex items-center gap-1"><CheckCircle2 size={13} /> All suggestions handled</span>
                     )}

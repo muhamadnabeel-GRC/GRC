@@ -6,7 +6,6 @@ import { TierStrip } from "@/components/charts/TierStrip";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
 import { ScopeBar } from "@/components/ui/ScopeBar";
-import { ScoreTile } from "@/components/ui/ScoreTile";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { Stat } from "@/components/ui/Stat";
 import { TabBar } from "@/components/ui/TabBar";
@@ -18,9 +17,10 @@ import { STANDARDS } from "@/data/constants";
 import { KRIS } from "@/data/risks";
 import { residualClass, riskInherent, riskResidual, riskVisible, rtoPriority } from "@/lib/methodology";
 import { categoryShort } from "@/lib/riskTaxonomy";
-import { CC as CHART_CATS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
+import { CC as CHART_CATS, LEVEL_FILL, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import { useLinkageContext } from "@/store/useLinkage";
 import { CriticalServices } from "@/modules/dashboard/CriticalServices";
+import { ComplianceOverview, OpenRequirementsCard } from "@/modules/dashboard/ComplianceOverview";
 import { IntegratedRiskTab } from "@/modules/dashboard/IntegratedRiskTab";
 
 /* Tab names are written out in full, the same way the modules are named in the side menu. */
@@ -99,20 +99,11 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {/* ════ CENTRALIZED OVERVIEW — leader-first posture across Risk · BCM · InfoSec · Compliance ════ */}
       {/* ════ CENTRALIZED OVERVIEW — leader posture: how healthy, where's the exposure, what's critical ════ */}
       {tab === "Overview" && (() => {
-        const soaImpl = Math.round((SOA.filter(s => s.impl === "Implemented").length / SOA.length) * 100);
-        const compAvg = Math.round(STANDARDS.reduce((s, x) => s + x.score, 0) / STANDARDS.length);
-        const bcmReadiness = 71;
         const SEV = { "Active Management": 10, "Continuous Review": 7, "Periodic Monitoring": 4, "No Major Concern": 1 };
         const exposure = scoped.length ? scoped.reduce((s, r) => s + SEV[r.res], 0) / (scoped.length * 10) : 0;
         const rmScore = Math.round((1 - exposure) * 100);
-        const health = Math.round((rmScore + compAvg + bcmReadiness + soaImpl) / 4);
-        const postureBars = [
-          ["Risk management", rmScore, { module: "Dashboard" }, "Inverse of residual exposure across the register"],
-          ["Compliance", compAvg, { module: "Compliance Mapping" }, "Average across ISO 31000 / 22301 / 27001 / NCEMA"],
-          ["BCM readiness", bcmReadiness, { module: "Business Continuity", tab: "Journey" }, "BIA coverage, plan approval and test currency"],
-          ["InfoSec posture", soaImpl, { module: "Information Security", tab: "Statement of Applicability" }, "Annex A controls implemented"],
-        ];
-        const compSpider = STANDARDS.map(s => ({ dim: s.name.replace("ISO/IEC ", "").replace("ISO ", "").replace("NCEMA ", "N ").replace(/:\d{4}$/, ""), v: s.score }));
+        const SYSTEM_TAB = { erm: "Enterprise Risk", bcms: "Business Continuity", isms: "Information Security" };
+        const openMapping = () => navigate({ module: "Compliance Mapping" });
         const finalBands = Object.keys(RES_COLORS).reverse().map(k => [k, k, RES_COLORS[k].dot]);
         const finalDist = finalBands.map(([name, cls, color]) => ({ name, color, count: scoped.filter(r => r.res === cls).length }));
         const catPie = byCat.map(c => ({ name: c.name, value: c.count }));
@@ -129,7 +120,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={40} outerRadius={64} paddingAngle={2} stroke="#ffffff" strokeWidth={2}>
                     {data.map((d, i) => <Cell key={i} fill={d.color || CATC[i % CATC.length]} />)}
                   </Pie>
-                  <Tooltip formatter={(v, n) => [`${v} (${Math.round((v / total) * 100)}%)`, n]} contentStyle={{ fontSize: 12, borderRadius: 10, border: "1px solid #2a3350" }} />
+                  <Tooltip formatter={(v, n) => [`${v} (${Math.round((v / total) * 100)}%)`, n]} contentStyle={{ fontSize: 12, borderRadius: 10, border: "1px solid #26315c" }} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="flex flex-wrap gap-x-3 gap-y-1.5 justify-center mt-2 px-1">
@@ -149,27 +140,27 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
         const finalPie = finalDist.map(f => ({ name: f.name, value: f.count, color: f.color }));
         return (
           <div className="space-y-4">
-            {/* Row 1 — KPI ring gauges */}
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-              <ScoreTile label="GRC Health" value={`${health}%`} sub={scopeName} tone="#486f6a" pct={health} />
-              <ScoreTile label="Risk Management" value={`${rmScore}%`} tone="#4a715f" pct={rmScore} delay={80} onClick={() => setTab("Enterprise Risk")} hint="Open the enterprise risk view of this dashboard" />
-              <ScoreTile label="Compliance" value={`${compAvg}%`} tone="#466a76" pct={compAvg} delay={160} onClick={() => navigate({ module: "Compliance Mapping" })} hint="Open compliance mapping" />
-              <ScoreTile label="BCM Readiness" value={`${bcmReadiness}%`} tone="#47607f" pct={bcmReadiness} delay={240} onClick={() => setTab("Business Continuity")} hint="Open the business continuity view of this dashboard" />
-              <ScoreTile label="InfoSec Posture" value={`${soaImpl}%`} tone="#466a76" pct={soaImpl} delay={320} onClick={() => setTab("Information Security")} hint="Open the information security view of this dashboard" />
+            {/* Compliance first: the integrated figure, then the three management systems side by side */}
+            <ComplianceOverview standards={STANDARDS} department={effDept} canOpenMapping={isMaster} onOpenSystem={(id) => setTab(SYSTEM_TAB[id])} onOpenMapping={openMapping} />
+
+            <div className="flex items-center gap-3 pt-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Risk and resilience in detail</span>
+              <span className="h-px flex-1 bg-inset-2" />
+              <span className="text-xs text-slate-500">{scopeName}</span>
             </div>
 
-            {/* Row 2 — hero donut · compliance radar · category mix */}
+            {/* Risk posture · category mix · requirements still to close */}
             <div className="grid lg:grid-cols-12 gap-4">
               <Card className="p-5 lg:col-span-4">
                 <div className="font-semibold text-slate-100 text-sm">Risk posture</div>
                 <div className="text-xs text-slate-400 mb-1">Residual risk across the register (after controls)</div>
-                <div className="relative" style={{ filter: "drop-shadow(0 0 10px rgba(101,148,141,0.2))" }}>
+                <div className="relative" style={{ filter: "drop-shadow(0 0 10px rgba(65,155,144,0.2))" }}>
                   <ResponsiveContainer width="100%" height={216}>
                     <PieChart>
                       <Pie data={finalPie} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={64} outerRadius={94} paddingAngle={2} stroke="none">
                         {finalPie.map((f, i) => <Cell key={i} fill={f.color} />)}
                       </Pie>
-                      <Tooltip formatter={(v, n) => [`${v} risks`, n]} contentStyle={{ fontSize: 12, borderRadius: 10, background: "#ffffff", border: "1px solid rgba(40,52,90,0.14)", color: "#2a3350" }} />
+                      <Tooltip formatter={(v, n) => [`${v} risks`, n]} contentStyle={{ fontSize: 12, borderRadius: 10, background: "#ffffff", border: "1px solid rgba(37,51,98,0.14)", color: "#26315c" }} />
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
@@ -187,22 +178,14 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               </Card>
 
               <Card className="p-5 lg:col-span-4">
-                <div className="font-semibold text-slate-100 text-sm mb-2">Compliance by standard</div>
-                <ResponsiveContainer width="100%" height={230}>
-                  <RadarChart data={compSpider} outerRadius={84}>
-                    <PolarGrid stroke="rgba(40,52,90,0.14)" />
-                    <PolarAngleAxis dataKey="dim" tick={{ fontSize: 10, fill: "#8a94ab" }} />
-                    <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-                    <Radar dataKey="v" stroke="#65948d" strokeWidth={2} fill="#65948d" fillOpacity={0.28} />
-                    <Tooltip formatter={(v) => [`${v}%`, "Score"]} contentStyle={{ fontSize: 12, borderRadius: 10, background: "#ffffff", border: "1px solid rgba(40,52,90,0.14)", color: "#2a3350" }} />
-                  </RadarChart>
-                </ResponsiveContainer>
-              </Card>
-
-              <Card className="p-5 lg:col-span-4">
-                <div className="font-semibold text-slate-100 text-sm mb-2">Risk by category</div>
+                <div className="font-semibold text-slate-100 text-sm">Risk by category</div>
+                <div className="text-xs text-slate-400 mb-2">Where the risks on the register sit</div>
                 <Donut data={catPie} />
               </Card>
+
+              <div className="lg:col-span-4">
+                <OpenRequirementsCard standards={STANDARDS} limit={4} canOpenMapping={isMaster} onOpenMapping={openMapping} />
+              </div>
             </div>
 
             {/* Row 3 — residual exposure trend (area) */}
@@ -215,15 +198,15 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 <AreaChart data={trend} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                   <defs>
                     <linearGradient id="expFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#65948d" stopOpacity={0.45} />
-                      <stop offset="100%" stopColor="#65948d" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#419b90" stopOpacity={0.45} />
+                      <stop offset="100%" stopColor="#419b90" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="rgba(40,52,90,0.06)" vertical={false} />
+                  <CartesianGrid stroke="rgba(37,51,98,0.06)" vertical={false} />
                   <XAxis dataKey="m" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
-                  <Tooltip formatter={(v) => [`${v}% exposure`, ""]} contentStyle={{ fontSize: 12, borderRadius: 10, background: "#ffffff", border: "1px solid rgba(40,52,90,0.14)", color: "#2a3350" }} />
-                  <Area type="monotone" dataKey="v" stroke="#65948d" strokeWidth={2.5} fill="url(#expFill)" dot={{ r: 2.5, fill: "#79a9a1" }} activeDot={{ r: 4 }} />
+                  <Tooltip formatter={(v) => [`${v}% exposure`, ""]} contentStyle={{ fontSize: 12, borderRadius: 10, background: "#ffffff", border: "1px solid rgba(37,51,98,0.14)", color: "#26315c" }} />
+                  <Area type="monotone" dataKey="v" stroke="#419b90" strokeWidth={2.5} fill="url(#expFill)" dot={{ r: 2.5, fill: "#4bb2a4" }} activeDot={{ r: 4 }} />
                 </AreaChart>
               </ResponsiveContainer>
             </Card>
@@ -277,10 +260,10 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {tab === "Enterprise Risk" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-            <Stat label="Tier 1 · Organizational" value={tier1.length} sub="Executive ownership · committee oversight" tone="#486f6a" onClick={() => toRegister({ tier: 1 })} hint="Open the register showing only Tier 1 risks" />
-            <Stat label="Tier 2 · Departmental" value={tier2.length} sub="Managed within the department or section" tone="#47607f" onClick={() => toRegister({ tier: 2 })} hint="Open the register showing only Tier 2 risks" />
-            <Stat label="Risks requiring treatment" value={am.length + cr.length} sub="Continuous Review or Active Management" tone="#8f5f49" onClick={() => toRegister({ priority: true })} hint="Open the register showing only these risks" />
-            <Stat label="Risk indicators in breach" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} more at amber (warning)`} tone="#8f524d" onClick={() => navigate({ module: "Enterprise Risk", tab: "KRI Monitoring" })} hint="Open risk indicator monitoring" />
+            <Stat label="Tier 1 · Organizational" value={tier1.length} sub="Executive ownership · committee oversight" tone="#2e736c" onClick={() => toRegister({ tier: 1 })} hint="Open the register showing only Tier 1 risks" />
+            <Stat label="Tier 2 · Departmental" value={tier2.length} sub="Managed within the department or section" tone="#295f9e" onClick={() => toRegister({ tier: 2 })} hint="Open the register showing only Tier 2 risks" />
+            <Stat label="Risks requiring treatment" value={am.length + cr.length} sub="Continuous Review or Active Management" tone="#a3532b" onClick={() => toRegister({ priority: true })} hint="Open the register showing only these risks" />
+            <Stat label="Risk indicators in breach" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} more at amber (warning)`} tone="#a2433e" onClick={() => navigate({ module: "Enterprise Risk", tab: "KRI Monitoring" })} hint="Open risk indicator monitoring" />
           </div>
           {(() => {
             const ratingDist = ["Extreme", "Significant", "Moderate", "Low"].map(k => ({ name: k, count: scoped.filter(r => riskInherent(r) === k).length }));
@@ -295,8 +278,8 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   <ResponsiveContainer width="100%" height={190}>
                     <BarChart data={ratingDist} margin={{ top: 20 }}>
                       <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
-                      <Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} />
-                      <Bar dataKey="count" name="Risks" radius={[6, 6, 0, 0]} barSize={42} cursor="pointer" onClick={(d) => toRegister({ inherent: d.name })}>{ratingDist.map(d => <Cell key={d.name} fill={RATE_COLORS[d.name].text} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar>
+                      <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} />
+                      <Bar dataKey="count" name="Risks" radius={[6, 6, 0, 0]} barSize={42} cursor="pointer" onClick={(d) => toRegister({ inherent: d.name })}>{ratingDist.map(d => <Cell key={d.name} fill={LEVEL_FILL[d.name]} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </Card>
@@ -311,7 +294,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   <ResponsiveContainer width="100%" height={190}>
                     <BarChart data={deptBar} layout="vertical" margin={{ left: 8, right: 16 }}>
                       <XAxis type="number" hide allowDecimals={false} /><YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
-                      <Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} /><Bar dataKey="count" radius={[0, 6, 6, 0]} fill="#65948d" barSize={13}><LabelList dataKey="count" position="right" style={{ fontSize: 10, fill: "#8a94ab" }} /></Bar>
+                      <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[0, 6, 6, 0]} fill="#419b90" barSize={13}><LabelList dataKey="count" position="right" style={{ fontSize: 10, fill: "#8a94ab" }} /></Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </Card>
@@ -327,7 +310,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 ...overdue.map(a => ({ sev: "high", label: `${a.id} · ${a.desc}`, sub: `Overdue since ${a.target} — ${a.owner}`, go: () => navigate({ module: "Corrective Actions" }) })),
               ].slice(0, 6).map((a, i) => (
                 <button key={i} onClick={a.go} className="text-left rounded-xl border border-slate-700 px-3 py-2.5 hover:border-teal-400 transition-colors flex gap-2.5">
-                  <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: a.sev === "critical" ? "#b67572" : "#c08a6c" }} />
+                  <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: a.sev === "critical" ? "#cb6765" : "#d67e4a" }} />
                   <span className="min-w-0"><span className="block text-sm text-slate-100 font-medium truncate">{a.label}</span><span className="block text-xs text-slate-400 truncate">{a.sub}</span></span>
                 </button>
               ))}
@@ -341,7 +324,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={resDist}>
                   <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
-                  <Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} />
+                  <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} />
                   <Bar dataKey="count" radius={[6, 6, 0, 0]}>{resDist.map(d => <Cell key={d.full} fill={RES_COLORS[d.full].dot} />)}</Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -350,8 +333,8 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               <div className="font-semibold text-slate-100 text-sm mb-1">Control effectiveness <span className="text-slate-400 font-normal">(10 = fully effective)</span></div>
               <ResponsiveContainer width="100%" height={200}>
                 <RadarChart data={spider} outerRadius={72}>
-                  <PolarGrid stroke="rgba(40,52,90,0.08)" /><PolarAngleAxis dataKey="dim" tick={{ fontSize: 11, fill: "#8a94ab" }} />
-                  <Radar dataKey="v" stroke="#65948d" fill="#65948d" fillOpacity={0.25} />
+                  <PolarGrid stroke="rgba(37,51,98,0.08)" /><PolarAngleAxis dataKey="dim" tick={{ fontSize: 11, fill: "#8a94ab" }} />
+                  <Radar dataKey="v" stroke="#419b90" fill="#419b90" fillOpacity={0.25} />
                 </RadarChart>
               </ResponsiveContainer>
             </Card>
@@ -377,26 +360,26 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {tab === "Business Continuity" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
-            <Stat label="Processes with a BIA started" value={`${biaRows.filter(b => b.status !== "Not Started").length} of ${biaRows.length || 0}`} tone="#486f6a" onClick={() => navigate({ module: "Business Continuity", tab: "Business Impact Analysis" })} hint="Open the business impact analyses" />
+            <Stat label="Processes with a BIA started" value={`${biaRows.filter(b => b.status !== "Not Started").length} of ${biaRows.length || 0}`} tone="#2e736c" onClick={() => navigate({ module: "Business Continuity", tab: "Business Impact Analysis" })} hint="Open the business impact analyses" />
             <Stat label="Critical processes" value={biaRows.filter(b => b.critical).length} onClick={() => navigate({ module: "Business Continuity", tab: "Critical Processes" })} hint="Open the critical processes" />
             <Stat label="Continuity plans approved" value={`${bcps.filter(b => b.status === "Approved").length} of ${bcps.length || 0}`} onClick={() => navigate({ module: "Business Continuity", tab: "Business Continuity Plans" })} hint="Open the business continuity plans" />
-            <Stat label="Processes with a recovery gap" value={biaRows.filter(b => b.gap).length} tone="#8f5f49" onClick={() => navigate({ module: "Business Continuity", tab: "Critical Processes" })} hint="Open the critical processes, where each gap is flagged" />
+            <Stat label="Processes with a recovery gap" value={biaRows.filter(b => b.gap).length} tone="#a3532b" onClick={() => navigate({ module: "Business Continuity", tab: "Critical Processes" })} hint="Open the critical processes, where each gap is flagged" />
             <Stat label="Exercises due within 90 days" value={bcps.filter(b => b.nextTest && b.nextTest < "2026-09-10").length} onClick={() => navigate({ module: "Business Continuity", tab: "Testing & Exercises" })} hint="Open testing and exercises" />
           </div>
           {(() => {
             const tiers = ["Platinum", "Gold", "Silver", "Bronze"];
-            const tierColor = { Platinum: "#6695a3", Gold: "#c6a877", Silver: "#68728a", Bronze: "#96664c" };
+            const tierColor = { Platinum: "#419ab1", Gold: "#d5a34a", Silver: "#68728a", Bronze: "#a85c2e" };
             const tierBar = tiers.map(t => ({ name: t, count: biaRows.filter(b => { const p = rtoPriority(b.rto); return p && p.t === t; }).length }));
-            const critPie = [{ name: "Critical", value: biaRows.filter(b => b.critical).length, color: "#8f524d" }, { name: "Non-critical", value: biaRows.filter(b => !b.critical).length, color: "#56607a" }];
+            const critPie = [{ name: "Critical", value: biaRows.filter(b => b.critical).length, color: "#a2433e" }, { name: "Non-critical", value: biaRows.filter(b => !b.critical).length, color: "#56607a" }];
             const statuses = Array.from(new Set(biaRows.map(b => b.status)));
-            const stColor = { "Approved": "#699d86", "Under Review": "#c6a877", "Not Started": "#414b66", "Draft": "#8a94ab" };
-            const statusPie = statuses.map(s => ({ name: s, value: biaRows.filter(b => b.status === s).length, color: stColor[s] || "#47607f" }));
+            const stColor = { "Approved": "#44a480", "Under Review": "#d5a34a", "Not Started": "#414b66", "Draft": "#8a94ab" };
+            const statusPie = statuses.map(s => ({ name: s, value: biaRows.filter(b => b.status === s).length, color: stColor[s] || "#295f9e" }));
             return (
               <div className="grid lg:grid-cols-3 gap-4 mb-4">
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Processes by recovery priority</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <BarChart data={tierBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={40}>{tierBar.map(d => <Cell key={d.name} fill={tierColor[d.name]} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
+                    <BarChart data={tierBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={40}>{tierBar.map(d => <Cell key={d.name} fill={tierColor[d.name]} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
@@ -448,24 +431,24 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
       {tab === "Information Security" && (
         <div>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
-            <Stat label="Assets in scope" value={assets.length} sub={`${assets.filter(a => a.crit === "Critical").length} critical assets`} tone="#486f6a" onClick={() => navigate({ module: "Information Security", tab: "Asset Inventory" })} hint="Open the asset inventory" />
+            <Stat label="Assets in scope" value={assets.length} sub={`${assets.filter(a => a.crit === "Critical").length} critical assets`} tone="#2e736c" onClick={() => navigate({ module: "Information Security", tab: "Asset Inventory" })} hint="Open the asset inventory" />
             <Stat label="Information security risks" value={isRisks.length} onClick={() => navigate({ module: "Information Security", tab: "Risk Assessment" })} hint="Open the security risk assessment" />
-            <Stat label="Security risks needing treatment" value={isRisks.filter(r => ["Continuous Review", "Active Management"].includes(residualClass(r.inherent, r.ctrl))).length} tone="#8f5f49" onClick={() => navigate({ module: "Information Security", tab: "Risk Assessment" })} hint="Open the security risk assessment" />
+            <Stat label="Security risks needing treatment" value={isRisks.filter(r => ["Continuous Review", "Active Management"].includes(residualClass(r.inherent, r.ctrl))).length} tone="#a3532b" onClick={() => navigate({ module: "Information Security", tab: "Risk Assessment" })} hint="Open the security risk assessment" />
             <Stat label="Assets that must stay available" value={assets.filter(a => a.A >= 5).length} sub="feed business continuity" onClick={() => navigate({ module: "Information Security", tab: "Asset Inventory" })} hint="Open the asset inventory" />
             <Stat label="Security controls implemented" value={`${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}`} sub={effDept ? "organization-wide figure" : "from the Statement of Applicability"} onClick={() => navigate({ module: "Information Security", tab: "Statement of Applicability" })} hint="Open the Statement of Applicability" />
           </div>
           {(() => {
             const resBar = Object.keys(RES_COLORS).map(k => ({ name: k.replace("No Major Concern", "No Concern").replace("Periodic Monitoring", "Periodic").replace("Continuous Review", "Cont. Rev").replace("Active Management", "Active"), full: k, count: isRisks.filter(r => residualClass(r.inherent, r.ctrl) === k).length }));
-            const critPie = [{ name: "Critical", value: assets.filter(a => a.crit === "Critical").length, color: "#8f524d" }, { name: "High", value: assets.filter(a => a.crit === "High").length, color: "#8f5f49" }, { name: "Medium", value: assets.filter(a => a.crit !== "Critical" && a.crit !== "High").length, color: "#56607a" }];
+            const critPie = [{ name: "Critical", value: assets.filter(a => a.crit === "Critical").length, color: "#a2433e" }, { name: "High", value: assets.filter(a => a.crit === "High").length, color: "#a3532b" }, { name: "Medium", value: assets.filter(a => a.crit !== "Critical" && a.crit !== "High").length, color: "#56607a" }];
             const soaStatuses = Array.from(new Set(SOA.map(s => s.impl)));
-            const soaColor = { "Implemented": "#699d86", "Partial": "#c6a877", "Planned": "#607fa1", "Not Applicable": "#414b66" };
+            const soaColor = { "Implemented": "#44a480", "Partial": "#d5a34a", "Planned": "#3b7fc4", "Not Applicable": "#414b66" };
             const soaPie = soaStatuses.map(s => ({ name: s, value: SOA.filter(x => x.impl === s).length, color: soaColor[s] || "#68728a" }));
             return (
               <div className="grid lg:grid-cols-3 gap-4 mb-4">
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Residual risk class</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <BarChart data={resBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#8a94ab" }} axisLine={false} tickLine={false} interval={0} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={34}>{resBar.map(d => <Cell key={d.full} fill={RES_COLORS[d.full].dot} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
+                    <BarChart data={resBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#8a94ab" }} axisLine={false} tickLine={false} interval={0} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={34}>{resBar.map(d => <Cell key={d.full} fill={RES_COLORS[d.full].dot} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
@@ -492,7 +475,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   { d: "Availability", v: isRisks.filter(r => r.A >= 4).length },
                 ]}>
                   <XAxis dataKey="d" tick={{ fontSize: 11, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
-                  <Tooltip cursor={{ fill: "rgba(40,52,90,0.06)" }} /><Bar dataKey="v" radius={[6, 6, 0, 0]} fill="#65948d" barSize={48} />
+                  <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="v" radius={[6, 6, 0, 0]} fill="#419b90" barSize={48} />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-xs text-slate-400">Counting risks with high (≥4) impact on each dimension.</p>

@@ -12,12 +12,12 @@ export const linkBtn = "text-xs text-teal-300 font-medium hover:underline whites
 
 /** Matte tints shared by the pills below. */
 const TINT = {
-  green: { bg: "rgba(90,144,121,0.18)", text: "#35604f" },
-  sand: { bg: "rgba(201,179,112,0.28)", text: "#655430" },
-  clay: { bg: "rgba(174,113,81,0.20)", text: "#7d4d35" },
-  rose: { bg: "rgba(123,59,78,0.16)", text: "#6f3446" },
-  blue: { bg: "rgba(71,115,161,0.16)", text: "#2f4f72" },
-  grey: { bg: "rgba(40,52,90,0.08)", text: "#414b66" },
+  green: { bg: "rgba(61,150,116,0.18)", text: "#26634d" },
+  sand: { bg: "rgba(209,178,78,0.28)", text: "#695321" },
+  clay: { bg: "rgba(190,103,54,0.20)", text: "#884623" },
+  rose: { bg: "rgba(136,44,76,0.16)", text: "#782b45" },
+  blue: { bg: "rgba(48,115,180,0.16)", text: "#1e4f80" },
+  grey: { bg: "rgba(37,51,98,0.08)", text: "#414b66" },
 };
 type Tint = (typeof TINT)[keyof typeof TINT];
 
@@ -42,7 +42,7 @@ const statusTint = (s: IncidentStatus): Tint => {
 };
 export const StatusPill = ({ status }: { status: IncidentStatus }) => <Chip tint={statusTint(status)}>{status}</Chip>;
 
-export const STREAM_COLOR: Record<IncidentStream, string> = { Risk: "#4773a1", HSE: "#ae7151" };
+export const STREAM_COLOR: Record<IncidentStream, string> = { Risk: "#3073b4", HSE: "#be6736" };
 export const StreamIcon = ({ stream, size = 14 }: { stream: IncidentStream; size?: number }) => (stream === "Risk" ? <ShieldAlert size={size} /> : <HardHat size={size} />);
 export const StreamChip = ({ stream }: { stream: IncidentStream }) => (
   <Chip tint={stream === "Risk" ? TINT.blue : TINT.clay}>
@@ -74,7 +74,7 @@ export const Field = ({ label, hint, error, children, className = "" }: { label:
     <label className="text-xs font-medium text-slate-300 flex items-center gap-1">{label}</label>
     {hint && <div className="text-[11px] text-slate-500 mt-0.5">{hint}</div>}
     {children}
-    {error && <div role="alert" className="text-xs mt-1 font-medium" style={{ color: "#8f3f4e" }}>{error}</div>}
+    {error && <div role="alert" className="text-xs mt-1 font-medium" style={{ color: "#96374b" }}>{error}</div>}
   </div>
 );
 

@@ -7,7 +7,7 @@ interface PillProps {
 
 /** Status badge: pale tinted background, dark text of the same hue, colour looked up by label. */
 export const Pill = ({ map, label }: PillProps) => {
-  const c = map[label] || { bg: "rgba(40,52,90,0.08)", text: "#414b66" };
+  const c = map[label] || { bg: "rgba(37,51,98,0.08)", text: "#414b66" };
   return (
     <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap" style={{ background: c.bg, color: c.text }}>
       {label}

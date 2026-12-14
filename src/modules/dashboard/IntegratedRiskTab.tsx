@@ -88,9 +88,9 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate, s
             </p>
             <div className="flex flex-wrap items-center gap-1.5 mt-3 text-xs">
               {[
-                ["Risk", "#79a9a1"],
-                ["Assets it hits · ISMS", "#c0a7ae"],
-                ["Processes that stop · BIA", "#88b5c0"],
+                ["Risk", "#4bb2a4"],
+                ["Assets it hits · ISMS", "#d09fae"],
+                ["Processes that stop · BIA", "#54bdd3"],
                 ["How we recover · BCP", "#a0b4d1"],
               ].map(([t, c], i) => (
                 <span key={t} className="inline-flex items-center gap-1.5">
@@ -108,9 +108,9 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate, s
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <ScoreTile label="Risks reaching all 3 systems" value={`${fullyLinked}/${rows.length}`} pct={rows.length ? (fullyLinked / rows.length) * 100 : 0} icon={GitMerge} />
-        <ScoreTile label="Critical processes at risk" value={exposedProcs.size} sub="from the BIA" pct={(exposedProcs.size / Math.max(1, ctx.processes.filter((p) => p.critical).length)) * 100} tone="#466a76" icon={Activity} delay={80} />
-        <ScoreTile label="Serious gaps to close" value={high} sub={`${findings.length} linkage gaps in total`} pct={findings.length ? (high / findings.length) * 100 : 0} tone="#8f524d" icon={Wrench} delay={160} />
-        <ScoreTile label="Asset ratings below minimum" value={watchlist.filter((a) => floorViolations(a, ctx).some((v) => !v.override)).length} sub={`${overrides.length} ${overrides.length === 1 ? "override" : "overrides"} logged`} pct={watchlist.length ? 100 : 0} tone="#7c6245" icon={ShieldAlert} delay={240} />
+        <ScoreTile label="Critical processes at risk" value={exposedProcs.size} sub="from the BIA" pct={(exposedProcs.size / Math.max(1, ctx.processes.filter((p) => p.critical).length)) * 100} tone="#2c6d81" icon={Activity} delay={80} />
+        <ScoreTile label="Serious gaps to close" value={high} sub={`${findings.length} linkage gaps in total`} pct={findings.length ? (high / findings.length) * 100 : 0} tone="#a2433e" icon={Wrench} delay={160} />
+        <ScoreTile label="Asset ratings below minimum" value={watchlist.filter((a) => floorViolations(a, ctx).some((v) => !v.override)).length} sub={`${overrides.length} ${overrides.length === 1 ? "override" : "overrides"} logged`} pct={watchlist.length ? 100 : 0} tone="#885d29" icon={ShieldAlert} delay={240} />
       </div>
 
       {/* The same linkage, two ways: a table of every risk, or one risk drawn out. */}
@@ -255,7 +255,7 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate, s
             />
           )}
           {unlinkedIsms.length > 0 && (
-            <div className="mt-2 rounded-xl p-3 flex items-center gap-3 bg-violet-500/[0.06]" style={{ borderLeft: "3px solid #9a7783" }}>
+            <div className="mt-2 rounded-xl p-3 flex items-center gap-3 bg-violet-500/[0.06]" style={{ borderLeft: "3px solid #af6a84" }}>
               <Layers size={15} className="text-violet-300 flex-shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-slate-100">

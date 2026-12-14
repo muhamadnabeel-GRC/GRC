@@ -29,7 +29,7 @@ export const STATUS_TONE: Record<TreatmentStatus, string> = { Planned: "bg-slate
 export const Progress = ({ value, overdue }: { value: number; overdue?: boolean }) => (
   <div className="flex items-center gap-2 min-w-[6rem]">
     <div className="flex-1 h-1.5 rounded-full bg-inset-2 overflow-hidden">
-      <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: value >= 100 ? "#699d86" : overdue ? "#b67572" : "#6892ae" }} />
+      <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: value >= 100 ? "#44a480" : overdue ? "#cb6765" : "#4095c8" }} />
     </div>
     <span className="text-xs text-slate-300 w-9 text-right">{value}%</span>
   </div>
@@ -116,7 +116,7 @@ const Detail = ({ row }: { row: RegisterRow }) => {
         </div>
       </Card>
 
-      <Box title="1 · Treatment decision" hint="How will this risk be handled?" color="#74555f">
+      <Box title="1 · Treatment decision" hint="How will this risk be handled?" color="#86495f">
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-2">
           {STRATEGIES.map(([k, d]) => (
             <button key={k} onClick={() => st.updateRisk(row.id, { treatment: k })} aria-pressed={row.treatment === k} className={`text-left rounded-xl border px-3 py-2.5 transition-colors ${row.treatment === k ? "border-violet-400/60 bg-violet-500/10" : "border-slate-700 hover:border-slate-500"}`}>
@@ -132,7 +132,7 @@ const Detail = ({ row }: { row: RegisterRow }) => {
         <Box
           title="2 · Additional controls"
           hint="New or improved controls that will bring the risk down. Each has an owner, dates, a cost and a status."
-          color="#8f5f49"
+          color="#a3532b"
           right={!editing && <button onClick={() => setEditing(blank(row.mitOwner === "To be assigned" ? "" : row.mitOwner))} className={primaryBtn}><Plus size={14} /> Add</button>}
         >
           {row.treatments.length === 0 && !editing && (

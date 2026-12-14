@@ -67,10 +67,10 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
   const [af, setAf] = useState({ name: "", type: "Application", owner: "", bizOwner: "", techOwner: "", dept: deptScope || DEPTS[0], process: "", supports: [], C: 3, I: 3, A: 3, classification: "Internal", personalData: "No", regulatory: "No", vendor: "", controls: "", backup: "", rto: "", rpo: "" });
 
   const isPhases = [
-    { phase: "Plan", label: "Asset Inventory", d: "Register assets, owners and CIA ratings — the foundation of ISO 27001.", color: "#486f6a", tab: "Asset Inventory", badge: `${ALL_ASSETS.length} assets recorded`, badgeColor: "#65948d" },
-    { phase: "Do", label: "Risk Assessment", d: "Assess asset × threat × vulnerability × CIA to derive residual risk.", color: "#47607f", tab: "Risk Assessment", badge: `${ALL_IS.length} asset risks`, badgeColor: "#607fa1" },
-    { phase: "Check", label: "Statement of Applicability", d: "Annex A applicability, implementation status and evidence.", color: "#7c6245", tab: "Statement of Applicability", badge: `${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length} controls implemented`, badgeColor: "#c6a877" },
-    { phase: "Act", label: "Roll up to ERM", d: "Each asset risk rolls up to an enterprise risk — never an island.", color: "#8f5f49", tab: "How It Links", badge: `${ALL_IS.filter(r => r.erm).length} of ${ALL_IS.length} asset risks linked`, badgeColor: "#c08a6c" },
+    { phase: "Plan", label: "Asset Inventory", d: "Register assets, owners and CIA ratings — the foundation of ISO 27001.", color: "#2e736c", tab: "Asset Inventory", badge: `${ALL_ASSETS.length} assets recorded`, badgeColor: "#419b90" },
+    { phase: "Do", label: "Risk Assessment", d: "Assess asset × threat × vulnerability × CIA to derive residual risk.", color: "#295f9e", tab: "Risk Assessment", badge: `${ALL_IS.length} asset risks`, badgeColor: "#3b7fc4" },
+    { phase: "Check", label: "Statement of Applicability", d: "Annex A applicability, implementation status and evidence.", color: "#885d29", tab: "Statement of Applicability", badge: `${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length} controls implemented`, badgeColor: "#d5a34a" },
+    { phase: "Act", label: "Roll up to ERM", d: "Each asset risk rolls up to an enterprise risk — never an island.", color: "#a3532b", tab: "How It Links", badge: `${ALL_IS.filter(r => r.erm).length} of ${ALL_IS.length} asset risks linked`, badgeColor: "#d67e4a" },
   ];
 
   if (tab === "Journey") {
@@ -78,7 +78,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
       sub="Information security as a continual cycle (ISO/IEC 27001). Follow the numbered steps; asset risks always roll up to the enterprise risk register."
       wedges={IS_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[
-        { label: "Assets recorded", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical assets`, tone: "#486f6a", onClick: () => setTab("Asset Inventory"), hint: "Open the asset inventory" },
+        { label: "Assets recorded", value: assets.length, sub: `${assets.filter(a => a.crit === "Critical").length} critical assets`, tone: "#2e736c", onClick: () => setTab("Asset Inventory"), hint: "Open the asset inventory" },
         { label: "Information security risks", value: isRisks.length, onClick: () => setTab("Risk Assessment"), hint: "Open the security risk assessment" },
         { label: "Security controls implemented", value: `${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}`, onClick: () => setTab("Statement of Applicability"), hint: "Open the Statement of Applicability" },
         { label: "Assets that must stay available", value: assets.filter(a => a.A >= 5).length, sub: "feed business continuity", onClick: () => setTab("Asset Inventory"), hint: "Open the asset inventory" },
@@ -285,7 +285,7 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
       {tab === "Statement of Applicability" && (
         <Card className="overflow-x-auto">
           <div className="flex gap-4 p-4 border-b border-slate-700 text-sm">
-            {[["Applicable", 5, "#699d86"], ["Partially applicable", 1, "#c6a877"], ["Implemented", 3, "#65948d"], ["Evidence expired", 1, "#b67572"]].map(([l, v, c]) => (
+            {[["Applicable", 5, "#44a480"], ["Partially applicable", 1, "#d5a34a"], ["Implemented", 3, "#419b90"], ["Evidence expired", 1, "#cb6765"]].map(([l, v, c]) => (
               <span key={l} className="flex items-center gap-1.5 text-slate-300"><Dot color={c} />{v} {l}</span>
             ))}
           </div>
@@ -313,9 +313,9 @@ export const InfoSec = ({ tab, setTab, openRisk, risks, deptScope, openAsset, ad
         <div className="space-y-4">
           <div className="grid md:grid-cols-3 gap-3">
             {[
-              ["Tier 1 · Organizational", "Enterprise risk register", "Risks to the whole organization, owned at executive level.", risks.filter(r => r.tier === 1).length + " risks", "#79a9a1"],
+              ["Tier 1 · Organizational", "Enterprise risk register", "Risks to the whole organization, owned at executive level.", risks.filter(r => r.tier === 1).length + " risks", "#4bb2a4"],
               ["Tier 2 · Departmental", "Enterprise risk register", "Risks within a department or section — most IT risks live here.", risks.filter(r => r.tier === 2).length + " risks", "#414b66"],
-              ["Asset level", "This module · ISO 27001", "Threat × weakness × CIA on one asset. Rolls up to Tier 1 or Tier 2.", ALL_IS.length + " asset risks", "#c0a7ae"],
+              ["Asset level", "This module · ISO 27001", "Threat × weakness × CIA on one asset. Rolls up to Tier 1 or Tier 2.", ALL_IS.length + " asset risks", "#d09fae"],
             ].map(([t, where, d, n, c], i) => (
               <Card key={t} className="p-4">
                 <div className="flex items-center gap-2"><span className="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center" style={{ background: c + "22", color: c }}>{i + 1}</span><span className="text-sm font-semibold" style={{ color: c }}>{t}</span><span className="ml-auto text-xs text-slate-400">{n}</span></div>

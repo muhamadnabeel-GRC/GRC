@@ -12,6 +12,7 @@ import { registerRow } from "@/lib/riskRegister";
 import { useLinkageContext } from "@/store/useLinkage";
 import { LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import type { Asset, Risk } from "@/types/domain";
+import { SidePanelSurface } from "@/components/ui/SidePanel";
 
 interface RiskDrawerProps {
   risk: Risk | null;
@@ -61,7 +62,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
   return (
     <div className="fixed inset-0 z-40 flex justify-end" onClick={onClose}>
       <div className="absolute inset-0 bg-inset" />
-      <div className="relative w-full max-w-2xl bg-white h-full overflow-y-auto shadow-2xl p-6 border-l border-line" onClick={(e) => e.stopPropagation()}>
+      <SidePanelSurface width="max-w-2xl" className="bg-white p-6">
         {/* ── Header ── */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -95,7 +96,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         )}
 
         {/* ── 1 · Assessment ── */}
-        <Section n={1} title="How serious is it?" hint="Impact and likelihood give the inherent rating; current controls give the residual level; additional controls give the target." tip="residual" color="#8f5f49" icon={<Gauge size={14} />}>
+        <Section n={1} title="How serious is it?" hint="Impact and likelihood give the inherent rating; current controls give the residual level; additional controls give the target." tip="residual" color="#a3532b" icon={<Gauge size={14} />}>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl border border-line bg-inset p-2.5">
               <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
@@ -119,7 +120,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
                 {row.hasControls ? `Controls: ${row.adequacy}` : "No controls recorded"}
               </div>
             </div>
-            <div className="rounded-xl p-2.5" style={{ background: row.awaiting ? "rgba(40,52,90,0.06)" : RES_COLORS[row.final].bg }}>
+            <div className="rounded-xl p-2.5" style={{ background: row.awaiting ? "rgba(37,51,98,0.06)" : RES_COLORS[row.final].bg }}>
               <div className="text-[11px]" style={{ color: row.awaiting ? "#56607a" : RES_COLORS[row.final].text }}>
                 Target after treatment
               </div>
@@ -168,7 +169,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         </Section>
 
         {/* ── 2 · Ownership ── */}
-        <Section n={2} title="Who is responsible" hint="The people accountable for the risk, its controls and its treatment." color="#486f6a" icon={<Users size={14} />}>
+        <Section n={2} title="Who is responsible" hint="The people accountable for the risk, its controls and its treatment." color="#2e736c" icon={<Users size={14} />}>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {people.map(([k, v]) => (
               <div key={k} className="rounded-lg bg-inset px-3 py-2">
@@ -180,12 +181,12 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
         </Section>
 
         {/* ── 3 · Linkage ── */}
-        <Section n={3} title="What it is linked to" hint="The assets this risk could hit, the processes that would stop, and how we would recover." tip="reaches" color="#74555f" icon={<GitMerge size={14} />}>
+        <Section n={3} title="What it is linked to" hint="The assets this risk could hit, the processes that would stop, and how we would recover." tip="reaches" color="#86495f" icon={<GitMerge size={14} />}>
           <RiskLinkagePanel linkage={linkage} ctx={ctx} onOpenAsset={openAsset} stacked />
         </Section>
 
         <div className="mt-5 text-xs text-slate-500 border-t border-line pt-3">Changes to this record are kept in the Activity Log.</div>
-      </div>
+      </SidePanelSurface>
     </div>
   );
 };

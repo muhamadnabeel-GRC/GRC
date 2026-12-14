@@ -110,10 +110,10 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   const am2 = enriched.filter(r => r.res === "Active Management");
   const noCtrl = enriched.filter(r => !r.hasControls);
   const rmPhases = [
-    { phase: "Plan", label: "Identify", d: "Capture risks in plain cause → event → impact language, tag owner, category and process.", color: "#486f6a", tab: "Identify a Risk", badge: `${enriched.length} risks on the register`, badgeColor: "#65948d" },
-    { phase: "Do", label: "Assess & Control", d: "SMEs vote likelihood × impact; capture controls; reassess to a residual class.", color: "#47607f", tab: "Assessment Workshop", badge: noCtrl.length ? `${noCtrl.length} need controls` : "controls captured", badgeColor: noCtrl.length ? "#c08a6c" : "#699d86" },
-    { phase: "Check", label: "Monitor", d: "Track KRIs and the live register; breaches and trend shifts trigger escalation.", color: "#7c6245", tab: "KRI Monitoring", badge: `${scopedKris.filter(k => k.status === "Red").length} indicators in breach`, badgeColor: "#b67572" },
-    { phase: "Act", label: "Treat", d: "Mandatory treatment for Active Management & Continuous Review; plans become corrective actions.", color: "#8f5f49", tab: "Treatment", badge: `${am2.length} risks must be treated`, badgeColor: am2.length ? "#b67572" : "#699d86" },
+    { phase: "Plan", label: "Identify", d: "Capture risks in plain cause → event → impact language, tag owner, category and process.", color: "#2e736c", tab: "Identify a Risk", badge: `${enriched.length} risks on the register`, badgeColor: "#419b90" },
+    { phase: "Do", label: "Assess & Control", d: "SMEs vote likelihood × impact; capture controls; reassess to a residual class.", color: "#295f9e", tab: "Assessment Workshop", badge: noCtrl.length ? `${noCtrl.length} need controls` : "controls captured", badgeColor: noCtrl.length ? "#d67e4a" : "#44a480" },
+    { phase: "Check", label: "Monitor", d: "Track KRIs and the live register; breaches and trend shifts trigger escalation.", color: "#885d29", tab: "KRI Monitoring", badge: `${scopedKris.filter(k => k.status === "Red").length} indicators in breach`, badgeColor: "#cb6765" },
+    { phase: "Act", label: "Treat", d: "Mandatory treatment for Active Management & Continuous Review; plans become corrective actions.", color: "#a3532b", tab: "Treatment", badge: `${am2.length} risks must be treated`, badgeColor: am2.length ? "#cb6765" : "#44a480" },
   ];
 
   if (tab === "Journey") {
@@ -121,10 +121,10 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       sub="Risk management as a continual cycle (ISO 31000). Follow the numbered steps, or jump straight to the one you need."
       wedges={RM_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[
-        { label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} are Tier 1 (organizational)`, tone: "#486f6a", onClick: () => goRegister({}), hint: "Open the risk register" },
-        { label: "Risks in Active Management", value: am2.length, tone: am2.length ? "#8f524d" : "#8a94ab", onClick: () => goRegister({ level: "Extreme" }), hint: "Open the register showing only these risks" },
-        { label: "Risks with no controls", value: noCtrl.length, tone: noCtrl.length ? "#8f5f49" : "#8a94ab", onClick: () => goRegister({ noControls: true }), hint: "Open the register showing only these risks" },
-        { label: "Risk indicators in breach", value: scopedKris.filter(k => k.status === "Red").length, tone: "#8f524d", onClick: () => setTab("KRI Monitoring"), hint: "Open risk indicator monitoring" },
+        { label: "Risks on register", value: enriched.length, sub: `${enriched.filter(r => r.tier === 1).length} are Tier 1 (organizational)`, tone: "#2e736c", onClick: () => goRegister({}), hint: "Open the risk register" },
+        { label: "Risks in Active Management", value: am2.length, tone: am2.length ? "#a2433e" : "#8a94ab", onClick: () => goRegister({ level: "Extreme" }), hint: "Open the register showing only these risks" },
+        { label: "Risks with no controls", value: noCtrl.length, tone: noCtrl.length ? "#a3532b" : "#8a94ab", onClick: () => goRegister({ noControls: true }), hint: "Open the register showing only these risks" },
+        { label: "Risk indicators in breach", value: scopedKris.filter(k => k.status === "Red").length, tone: "#a2433e", onClick: () => setTab("KRI Monitoring"), hint: "Open risk indicator monitoring" },
       ]} />;
   }
 
@@ -361,7 +361,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
             </Card>
           ) : (
             <div className="grid grid-cols-3 gap-3">
-              {[["Risks to be initiated", "#c08a6c", "bg-amber-900"], ["In progress", "#4a6f7d", "bg-cyan-900"], ["Assessed", "#699d86", "bg-emerald-900"]].map(([label, color, bg]) => (
+              {[["Risks to be initiated", "#d67e4a", "bg-amber-900"], ["In progress", "#2f7289", "bg-cyan-900"], ["Assessed", "#44a480", "bg-emerald-900"]].map(([label, color, bg]) => (
                 <Card key={label} className="p-4">
                   <div className="text-xs text-slate-500">{label}</div>
                   <div className="text-2xl font-semibold mt-0.5" style={{ color }}>{wsScoped.filter(r => wsStatusOf(r) === label).length}</div>
@@ -460,7 +460,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                           {dist.map(d => (
                             <div key={d.v} className="flex items-center gap-2">
                               <span className="text-xs text-slate-400 w-4">{d.v}</span>
-                              <div className="flex-1 h-4 bg-inset-2 rounded-md overflow-hidden"><div className="h-full rounded-md" style={{ width: `${(d.n / VOTES.length) * 100}%`, background: d.v === mode.v && d.n ? "#65948d" : "#414b66" }} /></div>
+                              <div className="flex-1 h-4 bg-inset-2 rounded-md overflow-hidden"><div className="h-full rounded-md" style={{ width: `${(d.n / VOTES.length) * 100}%`, background: d.v === mode.v && d.n ? "#419b90" : "#414b66" }} /></div>
                               <span className="text-xs text-slate-500 w-8">{d.n ? d.n + (d.n === 1 ? " vote" : "") : ""}</span>
                             </div>
                           ))}
@@ -505,7 +505,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                     <ResponsiveContainer width="100%" height={130}>
                       <BarChart data={VOTES.map(v => ({ name: v.who.split(" ")[0], L: v.L, I: v.I }))}>
                         <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide domain={[0, 5]} />
-                        <Tooltip /><Bar dataKey="L" fill="#79a9a1" radius={[3, 3, 0, 0]} /><Bar dataKey="I" fill="#65948d" radius={[3, 3, 0, 0]} />
+                        <Tooltip /><Bar dataKey="L" fill="#4bb2a4" radius={[3, 3, 0, 0]} /><Bar dataKey="I" fill="#419b90" radius={[3, 3, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                     <div className="text-xs text-slate-500 flex gap-4"><span>Range L 3–4 · I 4–5</span><span className="text-amber-300">Outlier: Sara Lin (I=4)</span></div>
@@ -548,7 +548,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               </div>
               <div className="w-32 h-10">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={k.trend.map((v, i) => ({ i, v }))}><Line dataKey="v" stroke={k.status === "Red" ? "#b67572" : k.status === "Amber" ? "#c6a877" : "#699d86"} strokeWidth={2} dot={false} /></LineChart>
+                  <LineChart data={k.trend.map((v, i) => ({ i, v }))}><Line dataKey="v" stroke={k.status === "Red" ? "#cb6765" : k.status === "Amber" ? "#d5a34a" : "#44a480"} strokeWidth={2} dot={false} /></LineChart>
                 </ResponsiveContainer>
               </div>
               <div className="text-right">

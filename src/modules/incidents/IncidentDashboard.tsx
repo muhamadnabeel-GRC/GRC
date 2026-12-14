@@ -7,8 +7,8 @@ import { useGrc } from "@/store/grc";
 import type { IncidentSeverity } from "@/types/incident";
 
 type View = "All incidents" | "Risk incidents" | "HSE incidents";
-const SEVERITY_FILL: Record<IncidentSeverity, string> = { Low: "#5a9079", Medium: "#c9b370", High: "#ae7151", Critical: "#7b3b4e" };
-const BAR = "#4773a1";
+const SEVERITY_FILL: Record<IncidentSeverity, string> = { Low: "#3d9674", Medium: "#d1b24e", High: "#be6736", Critical: "#882c4c" };
+const BAR = "#3073b4";
 
 /** A ranked list of counts with a bar for each: readable as a chart and as a table. */
 const BarList = ({ title, sub, rows, unit }: { title: string; sub?: string; rows: { label: string; value: number; color?: string }[]; unit: string }) => {
@@ -72,9 +72,9 @@ export const IncidentDashboard = () => {
 
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         <Stat label="Accepted incidents" value={st.events} sub="Each event counted once" />
-        <Stat label="Incidents still open" value={st.open} sub={`of the ${st.events} accepted`} tone={st.open ? "#7d4d35" : undefined} />
-        <Stat label="Incidents closed" value={st.closed} sub={`of the ${st.events} accepted`} tone="#35604f" />
-        <Stat label="Actions still open" value={st.openActions} sub={st.overdueActions ? `${st.overdueActions} of them overdue` : "None overdue"} tone={st.overdueActions ? "#7d4d35" : undefined} />
+        <Stat label="Incidents still open" value={st.open} sub={`of the ${st.events} accepted`} tone={st.open ? "#884623" : undefined} />
+        <Stat label="Incidents closed" value={st.closed} sub={`of the ${st.events} accepted`} tone="#26634d" />
+        <Stat label="Actions still open" value={st.openActions} sub={st.overdueActions ? `${st.overdueActions} of them overdue` : "None overdue"} tone={st.overdueActions ? "#884623" : undefined} />
         {showRisk && <Stat label="Reports awaiting verification" value={st.pending} sub="Not counted until accepted" />}
         {showRisk && <Stat label="Money lost so far" value={`AED ${st.knownLoss.toLocaleString("en-US")}`} sub={st.unknownLoss ? `Known and estimated. ${st.unknownLoss} ${st.unknownLoss === 1 ? "incident has" : "incidents have"} a loss not known yet` : "Known and estimated amounts"} />}
       </div>

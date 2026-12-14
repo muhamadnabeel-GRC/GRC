@@ -53,7 +53,7 @@ export const TabBar = <T extends string>({ tabs, active, onChange, icons }: TabB
   }, [active, key]);
 
   return (
-    <div ref={track} data-tabbar role="tablist" className="relative flex gap-1 flex-wrap mb-6 rounded-2xl p-1 w-fit max-w-full bg-inset-2 border border-line shadow-[inset_0_1px_2px_rgba(40,52,90,0.08)]">
+    <div ref={track} data-tabbar role="tablist" className="relative flex gap-1 flex-wrap mb-6 rounded-2xl p-1 w-fit max-w-full bg-inset-2 border border-line shadow-[inset_0_1px_2px_rgba(37,51,98,0.08)]">
       <span ref={pill} aria-hidden className="tab-pill btn-primary absolute left-0 top-0 rounded-xl pointer-events-none" style={{ opacity: 0 }} />
       {tabs.map((t) => {
         const Icon: LucideIcon | undefined = icons?.[t];

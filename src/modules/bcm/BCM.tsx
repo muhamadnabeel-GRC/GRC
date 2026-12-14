@@ -34,10 +34,10 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
   const [exDate, setExDate] = useState("");
 
   const bcmPhases = [
-    { phase: "Plan", label: "Business Impact Analysis", d: "Analyse each process: impact over time, MTPD, RTO, RPO, dependencies.", color: "#486f6a", tab: "Business Impact Analysis", badge: `${BIA_FULL.filter(b => b.status === "Approved").length} of ${BIA_FULL.length} analyses approved`, badgeColor: "#65948d" },
-    { phase: "Plan", label: "Critical Processes", d: "Prioritise by RTO/MTPD into Platinum / Gold / Silver / Bronze tiers.", color: "#47607f", tab: "Critical Processes", badge: `${biaRows.filter(b => b.critical).length} critical processes`, badgeColor: "#b67572" },
-    { phase: "Do", label: "Continuity Plans", d: "Recovery strategies & step-by-step BCPs for people, premise, tech, vendors.", color: "#7c6245", tab: "Business Continuity Plans", badge: `${bcps.filter(b => b.status === "Approved").length} of ${bcps.length} plans approved`, badgeColor: "#c6a877" },
-    { phase: "Check / Act", label: "Testing & Exercises", d: "Exercise the plans; gaps become corrective actions and register risks.", color: "#8f5f49", tab: "Testing & Exercises", badge: "1 exercise overdue", badgeColor: "#b67572" },
+    { phase: "Plan", label: "Business Impact Analysis", d: "Analyse each process: impact over time, MTPD, RTO, RPO, dependencies.", color: "#2e736c", tab: "Business Impact Analysis", badge: `${BIA_FULL.filter(b => b.status === "Approved").length} of ${BIA_FULL.length} analyses approved`, badgeColor: "#419b90" },
+    { phase: "Plan", label: "Critical Processes", d: "Prioritise by RTO/MTPD into Platinum / Gold / Silver / Bronze tiers.", color: "#295f9e", tab: "Critical Processes", badge: `${biaRows.filter(b => b.critical).length} critical processes`, badgeColor: "#cb6765" },
+    { phase: "Do", label: "Continuity Plans", d: "Recovery strategies & step-by-step BCPs for people, premise, tech, vendors.", color: "#885d29", tab: "Business Continuity Plans", badge: `${bcps.filter(b => b.status === "Approved").length} of ${bcps.length} plans approved`, badgeColor: "#d5a34a" },
+    { phase: "Check / Act", label: "Testing & Exercises", d: "Exercise the plans; gaps become corrective actions and register risks.", color: "#a3532b", tab: "Testing & Exercises", badge: "1 exercise overdue", badgeColor: "#cb6765" },
   ];
 
   if (tab === "Journey") {
@@ -45,10 +45,10 @@ export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, ris
       sub="Business continuity as a continual cycle (ISO 22301 · NCEMA 7000). Follow the numbered steps, or jump straight to the one you need."
       wedges={BCM_WEDGES()} onPick={setTab} navigate={navigate}
       stats={[
-        { label: "BCM readiness", value: "71%", tone: "#486f6a", onClick: () => navigate({ module: "Dashboard", tab: "Business Continuity" }), hint: "Open the business continuity dashboard" },
+        { label: "BCM readiness", value: "71%", tone: "#2e736c", onClick: () => navigate({ module: "Dashboard", tab: "Business Continuity" }), hint: "Open the business continuity dashboard" },
         { label: "BIA approved", value: `${BIA_FULL.filter(b => b.status === "Approved").length} of ${BIA_FULL.length}`, onClick: () => setTab("Business Impact Analysis"), hint: "Open the business impact analyses" },
         { label: "Critical processes", value: biaRows.filter(b => b.critical).length, onClick: () => setTab("Critical Processes"), hint: "Open the critical processes" },
-        { label: "Recovery time or data gaps", value: 2, sub: "linked to enterprise risks", tone: "#8f5f49", onClick: () => setTab("Critical Processes"), hint: "Open the critical processes, where each gap is flagged" },
+        { label: "Recovery time or data gaps", value: 2, sub: "linked to enterprise risks", tone: "#a3532b", onClick: () => setTab("Critical Processes"), hint: "Open the critical processes, where each gap is flagged" },
       ]} />;
   }
 

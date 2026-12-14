@@ -143,7 +143,7 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
           </mask>
           <radialGradient id="pdcaCore" cx="50%" cy="40%" r="70%">
             <stop offset="0%" stopColor="#f4f6fb" />
-            <stop offset="100%" stopColor="#efeef2" />
+            <stop offset="100%" stopColor="#eef1f8" />
           </radialGradient>
           {phases.map((p, i) => {
             const c = i * 90;
@@ -159,13 +159,13 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
         <g className="pdca-idle" opacity={idle ? 1 : 0} style={{ transition: "opacity .35s", transformOrigin: ORIGIN }}>
           <circle cx={CX} cy={CY} r={R_OUT + 74} fill="url(#pdcaHalo)" className="pdca-halo" style={{ transformOrigin: ORIGIN }} />
           {[0, 1].map((k) => (
-            <circle key={k} cx={CX} cy={CY} r={R_OUT} fill="none" stroke="#65948d" strokeWidth="1.6" className="pdca-sonar" style={{ transformOrigin: ORIGIN, animationDelay: `${k * 1.9}s` }} />
+            <circle key={k} cx={CX} cy={CY} r={R_OUT} fill="none" stroke="#419b90" strokeWidth="1.6" className="pdca-sonar" style={{ transformOrigin: ORIGIN, animationDelay: `${k * 1.9}s` }} />
           ))}
         </g>
 
         {/* guide rings + a dashed ring that drifts clockwise */}
-        <circle cx={CX} cy={CY} r={R_OUT + 16} fill="none" stroke="rgba(101,148,141,0.1)" strokeWidth="1" />
-        <circle cx={CX} cy={CY} r={R_IN - 14} fill="none" stroke={cur ? cur.color : "rgba(101,148,141,0.28)"} strokeOpacity={cur ? 0.7 : 1} strokeWidth="1.5" strokeDasharray="3 11" className={cur ? "pdca-flow pdca-fast" : "pdca-flow"} style={{ transition: "stroke .25s" }} />
+        <circle cx={CX} cy={CY} r={R_OUT + 16} fill="none" stroke="rgba(65,155,144,0.1)" strokeWidth="1" />
+        <circle cx={CX} cy={CY} r={R_IN - 14} fill="none" stroke={cur ? cur.color : "rgba(65,155,144,0.28)"} strokeOpacity={cur ? 0.7 : 1} strokeWidth="1.5" strokeDasharray="3 11" className={cur ? "pdca-flow pdca-fast" : "pdca-flow"} style={{ transition: "stroke .25s" }} />
 
         {/* In focus: the arc sends echoes outward, the way the graph's centre pulses. */}
         {cur && active != null && (
@@ -226,10 +226,10 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
 
         {/* core */}
         {cur && <circle key={`pulse${active}`} cx={CX} cy={CY} r={R_IN - 26} fill="none" stroke={cur.color} strokeWidth="1.5" className="pdca-core-pulse" style={{ transformOrigin: ORIGIN, pointerEvents: "none" }} />}
-        <circle cx={CX} cy={CY} r={R_IN - 26} fill="url(#pdcaCore)" stroke={cur ? cur.color : "rgba(101,148,141,0.35)"} strokeWidth="1.5" style={{ transition: "stroke .25s" }} />
+        <circle cx={CX} cy={CY} r={R_IN - 26} fill="url(#pdcaCore)" stroke={cur ? cur.color : "rgba(65,155,144,0.35)"} strokeWidth="1.5" style={{ transition: "stroke .25s" }} />
         <foreignObject x={CX - 68} y={CY - 50} width="136" height="100" style={{ pointerEvents: "none" }}>
           <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", fontFamily: FONT }}>
-            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: cur ? 0 : 3, color: cur ? cur.color : "#3a615c" }}>{cur ? cur.phase : "PDCA"}</div>
+            <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: cur ? 0 : 3, color: cur ? cur.color : "#27645d" }}>{cur ? cur.phase : "PDCA"}</div>
             <div style={{ fontSize: 11, lineHeight: 1.3, color: "#56607a", marginTop: 3 }}>{cur ? cur.meaning : "A continual cycle. Pick any step."}</div>
           </div>
         </foreignObject>
@@ -260,7 +260,7 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
                   <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" fontSize="11.5" fontWeight="800" fill="#062126" style={{ fontFamily: FONT }}>
                     {pl.step}
                   </text>
-                  <text x={pl.x + PILL_H + 4} y={by} dominantBaseline="central" fontSize="13" fontWeight="600" fill="#2a3350" style={{ fontFamily: FONT }}>
+                  <text x={pl.x + PILL_H + 4} y={by} dominantBaseline="central" fontSize="13" fontWeight="600" fill="#26315c" style={{ fontFamily: FONT }}>
                     {pl.stage.label}
                   </text>
                   <path d={`M ${pl.x + pl.w - 17} ${by - 4} l 4 4 l -4 4`} fill="none" stroke={p.color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="pdca-chev" />

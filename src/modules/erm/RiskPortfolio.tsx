@@ -18,7 +18,7 @@ const VIEWS = ["Executive summary", "Trend analysis", "Heat map", "Departments"]
 type View = (typeof VIEWS)[number];
 
 const axis = { tick: chart.axisTick, axisLine: false, tickLine: false } as const;
-const tip = { contentStyle: chart.tooltip, cursor: { fill: "rgba(40,52,90,0.04)" }, itemStyle: { color: "#2a3350" }, labelStyle: { color: "#56607a", marginBottom: 2 } } as const;
+const tip = { contentStyle: chart.tooltip, cursor: { fill: "rgba(37,51,98,0.04)" }, itemStyle: { color: "#26315c" }, labelStyle: { color: "#56607a", marginBottom: 2 } } as const;
 /* Keep the legend in series order (not alphabetical) so levels read in order of severity. */
 const legend = { iconType: "circle" as const, iconSize: 8, wrapperStyle: { fontSize: 11, color: "#56607a" }, itemSorter: () => 0 };
 const gap = { stroke: CHART_SURFACE, strokeWidth: 2 };
@@ -93,7 +93,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
             <Kpi label="Inherent priorities" value={s.inherentPriorities} sub="Extreme or Significant" tone={LEVEL_FILL.Significant} tipText="Risks rated Extreme or Significant before any controls." onClick={() => goRegister({})} />
             <Kpi label="Residual priorities" value={s.residualPriorities} sub="after current controls" tone={LEVEL_FILL.Extreme} tipText="Risks needing Active Management or Continuous Review after current controls." onClick={() => goRegister({ priority: true })} />
             <Kpi label="Projected priorities" value={s.projectedPriorities} sub="after planned treatment" tipText="Risks that would still need Active Management or Continuous Review once additional controls are delivered. Risks with no target assessed are counted at their current level." />
-            <Kpi label="Targets assessed" value={`${s.targetsAssessed}/${s.residualPriorities}`} sub="priority risks with a target" tone={s.targetsAssessed === s.residualPriorities ? "#699d86" : "#c6a877"} tipText="How many priority risks have an additional control rated, so a final (target) level can be shown." />
+            <Kpi label="Targets assessed" value={`${s.targetsAssessed}/${s.residualPriorities}`} sub="priority risks with a target" tone={s.targetsAssessed === s.residualPriorities ? "#44a480" : "#d5a34a"} tipText="How many priority risks have an additional control rated, so a final (target) level can be shown." />
           </div>
 
           <div className="grid lg:grid-cols-2 gap-4">
@@ -103,7 +103,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(40,52,90,0.15)" }} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(37,51,98,0.15)" }} />
                   <Legend {...legend} />
                   <Line isAnimationActive={false} dataKey="Total risks" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[0] }} activeDot={{ r: 6 }}><LabelList dataKey="Total risks" position="top" fill="#414b66" fontSize={11} /></Line>
                   <Line isAnimationActive={false} dataKey="Inherent priorities" stroke={SERIES[2]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[2] }} activeDot={{ r: 6 }} />
@@ -149,8 +149,8 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
             <Panel title="Target assessment for priority risks" sub="Does the planned treatment bring each priority risk down?">
               <div className="space-y-2">
                 {([
-                  ["Lower target level", s.targets.lower, "#699d86", "Treatment is expected to reduce the attention level."],
-                  ["Same target level", s.targets.same, "#c6a877", "Treatment is planned but the level is not expected to change."],
+                  ["Lower target level", s.targets.lower, "#44a480", "Treatment is expected to reduce the attention level."],
+                  ["Same target level", s.targets.same, "#d5a34a", "Treatment is planned but the level is not expected to change."],
                   ["Higher target level", s.targets.higher, LEVEL_FILL.Extreme, "The target is worse than today. Check the rating."],
                   ["Awaiting assessment", s.targets.awaiting, "#8a94ab", "No additional control has been rated yet."],
                 ] as const).map(([l, n, c, d]) => (
@@ -212,7 +212,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} domain={[0, 100]} unit="%" />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(40,52,90,0.15)" }} formatter={(v: unknown) => `${v}%`} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(37,51,98,0.15)" }} formatter={(v: unknown) => `${v}%`} />
                   <Legend {...legend} />
                   {["Inherent priority %", "Residual priority %", "Active risks %"].map((k, i) => (
                     <Line isAnimationActive={false} key={k} dataKey={k} stroke={[SERIES[2], SERIES[4], SERIES[3]][i]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: [SERIES[2], SERIES[4], SERIES[3]][i] }} activeDot={{ r: 6 }} />
@@ -260,7 +260,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(40,52,90,0.15)" }} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(37,51,98,0.15)" }} />
                   <Legend {...legend} />
                   <Line isAnimationActive={false} dataKey="Total risks" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[0] }} />
                   <Line isAnimationActive={false} dataKey="Active risks" stroke={SERIES[1]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[1] }} />
@@ -273,7 +273,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(40,52,90,0.15)" }} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(37,51,98,0.15)" }} />
                   <Legend {...legend} />
                   <Area isAnimationActive={false} dataKey="Active Management" stackId="a" stroke={ATTENTION_FILL["Active Management"]} strokeWidth={2} fill={ATTENTION_FILL["Active Management"]} fillOpacity={0.25} />
                   <Area isAnimationActive={false} dataKey="Continuous Review" stackId="a" stroke={ATTENTION_FILL["Continuous Review"]} strokeWidth={2} fill={ATTENTION_FILL["Continuous Review"]} fillOpacity={0.25} />

@@ -8,16 +8,16 @@ import { MatrixGrid } from "./MatrixGrid";
 import { AttentionPill, Box, LevelPill } from "./parts";
 
 const STEPS: [string, string, string][] = [
-  ["1 · Inherent", "Impact (1–5) and likelihood (1–5) are read off the matrix to give the inherent rating. Their sum is kept as the risk score.", "#c08a6c"],
-  ["2 · Controls", "Each current control is rated 1–10, where 1 is strongest. The risk takes the average, rounded.", "#6892ae"],
-  ["3 · Residual", "The inherent rating and the control rating together give the management attention level, which stands for the residual risk level.", "#65948d"],
-  ["4 · Final", "The same table is read again with the rating of the additional (treatment) controls. That is the target.", "#9a7783"],
+  ["1 · Inherent", "Impact (1–5) and likelihood (1–5) are read off the matrix to give the inherent rating. Their sum is kept as the risk score.", "#d67e4a"],
+  ["2 · Controls", "Each current control is rated 1–10, where 1 is strongest. The risk takes the average, rounded.", "#4095c8"],
+  ["3 · Residual", "The inherent rating and the control rating together give the management attention level, which stands for the residual risk level.", "#419b90"],
+  ["4 · Final", "The same table is read again with the rating of the additional (treatment) controls. That is the target.", "#af6a84"],
 ];
-const GROUPS: [ColumnGroup, string][] = [["Risk register", "#65948d"], ["Current controls", "#6892ae"], ["Risk treatment", "#c08a6c"]];
+const GROUPS: [ColumnGroup, string][] = [["Risk register", "#419b90"], ["Current controls", "#4095c8"], ["Risk treatment", "#d67e4a"]];
 const TIERS: [string, string, string, string][] = [
-  ["Tier 1 · Organizational", "Risks to the organization as a whole or across departments. Owned by executives and overseen by the Risk & Resilience Committee.", "e.g. ERM-001 Critical digital services disruption", "#79a9a1"],
+  ["Tier 1 · Organizational", "Risks to the organization as a whole or across departments. Owned by executives and overseen by the Risk & Resilience Committee.", "e.g. ERM-001 Critical digital services disruption", "#4bb2a4"],
   ["Tier 2 · Departmental", "Risks within one department or section, managed locally. Escalated to Tier 1 when other departments are affected.", "e.g. ERM-010 Data centre outage (IT)", "#414b66"],
-  ["Asset level · ISO 27001", "Risks to a single information asset, assessed by the security team. Each one rolls up to a Tier 1 or Tier 2 risk.", "e.g. IS-01 Ransomware on ERP Core → ERM-001", "#c0a7ae"],
+  ["Asset level · ISO 27001", "Risks to a single information asset, assessed by the security team. Each one rolls up to a Tier 1 or Tier 2 risk.", "e.g. IS-01 Ransomware on ERP Core → ERM-001", "#d09fae"],
 ];
 
 /** The scoring method in one place: scales, both matrices, control ratings, categories, and where each register field is captured. */
@@ -37,14 +37,14 @@ export const MethodologyPanel = () => (
     </Card>
 
     <div className="grid lg:grid-cols-2 gap-4">
-      <Box title="Impact scale" hint="How bad it would be if it happened." color="#8f5f49">
+      <Box title="Impact scale" hint="How bad it would be if it happened." color="#a3532b">
         <div className="space-y-1">
           {[...IMPACT_SCALE].reverse().map((s) => (
             <div key={s.v} className="flex items-center gap-3 rounded-lg bg-inset px-3 py-1.5"><span className="w-6 h-6 rounded-full bg-inset-2 text-xs font-bold text-slate-200 flex items-center justify-center">{s.v}</span><span className="text-sm text-slate-100">{s.label}</span></div>
           ))}
         </div>
       </Box>
-      <Box title="Likelihood scale" hint="How likely it is to happen." color="#426278">
+      <Box title="Likelihood scale" hint="How likely it is to happen." color="#286489">
         <div className="space-y-1">
           {[...LIKELIHOOD_SCALE].reverse().map((s) => (
             <div key={s.v} className="flex items-start gap-3 rounded-lg bg-inset px-3 py-1.5"><span className="w-6 h-6 rounded-full bg-inset-2 text-xs font-bold text-slate-200 flex items-center justify-center flex-shrink-0">{s.v}</span><span><span className="text-sm text-slate-100">{s.label}</span><span className="block text-xs text-slate-400">{s.text}</span></span></div>
@@ -58,11 +58,11 @@ export const MethodologyPanel = () => (
     </div>
 
     <div className="grid lg:grid-cols-2 gap-4">
-      <Box title="Inherent rating matrix" hint="Impact counts for more than likelihood: a catastrophic impact is never rated below Significant." color="#486f6a">
+      <Box title="Inherent rating matrix" hint="Impact counts for more than likelihood: a catastrophic impact is never rated below Significant." color="#2e736c">
         <div className="max-w-md"><MatrixGrid labels cell={(L, I) => matrixRating(L, I)[0]} /></div>
         <p className="text-xs text-slate-400 mt-2">L = Low · M = Moderate · S = Significant · E = Extreme</p>
       </Box>
-      <Box title="Control rating" hint="1 is strongest, 10 is weakest. A control that exists but is not followed counts as 5 or above." color="#426278">
+      <Box title="Control rating" hint="1 is strongest, 10 is weakest. A control that exists but is not followed counts as 5 or above." color="#286489">
         <div className="space-y-1.5">
           {CONTROL_BANDS.map((b) => (
             <div key={b.adequacy} className="rounded-lg bg-inset px-3 py-2">
@@ -74,7 +74,7 @@ export const MethodologyPanel = () => (
       </Box>
     </div>
 
-    <Box title="Residual matrix — management attention level" hint="Find the inherent rating on the left and the control rating along the top. The same table gives the final level when read with the additional control rating." color="#486f6a">
+    <Box title="Residual matrix — management attention level" hint="Find the inherent rating on the left and the control rating along the top. The same table gives the final level when read with the additional control rating." color="#2e736c">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -104,7 +104,7 @@ export const MethodologyPanel = () => (
       </div>
     </Box>
 
-    <Box title="Risk categories" hint={`${RISK_CATEGORIES.length} categories in ${CATEGORY_GROUPS.length} groups. Pick the one that best describes where the risk comes from.`} color="#74555f">
+    <Box title="Risk categories" hint={`${RISK_CATEGORIES.length} categories in ${CATEGORY_GROUPS.length} groups. Pick the one that best describes where the risk comes from.`} color="#86495f">
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
         {CATEGORY_GROUPS.map((g) => {
           const subs = RISK_CATEGORIES.filter((c) => c !== g && categoryGroup(c) === g);

@@ -25,14 +25,14 @@ interface RelationshipGraphProps {
 type Kind = "control" | "kri" | "action" | "incident" | "asset" | "process" | "plan" | "gap";
 
 const KIND: Record<Kind, { color: string; name: string }> = {
-  control: { color: "#547f6c", name: "Control" },
-  kri: { color: "#a1825e", name: "Indicator (KRI)" },
-  action: { color: "#b1775e", name: "Action" },
-  incident: { color: "#9f647b", name: "Incident" },
-  asset: { color: "#74555f", name: "Information asset" },
-  process: { color: "#466a76", name: "Critical process" },
-  plan: { color: "#465d8c", name: "Continuity plan" },
-  gap: { color: "#8f524d", name: "Gap" },
+  control: { color: "#368567", name: "Control" },
+  kri: { color: "#b17c39", name: "Indicator (KRI)" },
+  action: { color: "#c66b42", name: "Action" },
+  incident: { color: "#b1557c", name: "Incident" },
+  asset: { color: "#86495f", name: "Information asset" },
+  process: { color: "#2c6d81", name: "Critical process" },
+  plan: { color: "#375aa5", name: "Continuity plan" },
+  gap: { color: "#a2433e", name: "Gap" },
 };
 
 interface GNode {
@@ -360,10 +360,10 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
               <circle cx={CX} cy={CY} r={190} fill="url(#rgHalo)" />
               {lanes.map((ln) => (
                 <g key={ln.key}>
-                  <rect x={ln.x} y={HEAD_Y + HEAD_H + 6} width={ln.w} height={H - HEAD_Y - HEAD_H - 12} rx={16} fill="rgba(40,52,90,0.028)" />
-                  <rect x={ln.x} y={HEAD_Y} width={ln.w} height={HEAD_H} rx={13} fill="rgba(255,255,255,0.85)" stroke="rgba(40,52,90,0.12)" strokeWidth="1" />
+                  <rect x={ln.x} y={HEAD_Y + HEAD_H + 6} width={ln.w} height={H - HEAD_Y - HEAD_H - 12} rx={16} fill="rgba(37,51,98,0.028)" />
+                  <rect x={ln.x} y={HEAD_Y} width={ln.w} height={HEAD_H} rx={13} fill="rgba(255,255,255,0.85)" stroke="rgba(37,51,98,0.12)" strokeWidth="1" />
                   <rect x={ln.x + 10} y={HEAD_Y + 11} width={4} height={HEAD_H - 22} rx={2} fill={ln.color} />
-                  <text x={ln.x + 24} y={HEAD_Y + 20} fontSize="13.5" fontWeight="700" fill="#2a3350" style={{ fontFamily: FONT }}>
+                  <text x={ln.x + 24} y={HEAD_Y + 20} fontSize="13.5" fontWeight="700" fill="#26315c" style={{ fontFamily: FONT }}>
                     {ln.title}
                   </text>
                   <text x={ln.x + 24} y={HEAD_Y + 36} fontSize="11" fill="#68728a" style={{ fontFamily: FONT }}>
@@ -379,7 +379,7 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
               {/* the risk has its own heading, between what holds it back and what it would reach */}
               <rect x={CX - RISK_HEAD_W / 2} y={HEAD_Y} width={RISK_HEAD_W} height={HEAD_H} rx={13} fill="rgba(255,255,255,0.85)" stroke={accent} strokeOpacity="0.45" strokeWidth="1" />
               <rect x={CX - RISK_HEAD_W / 2 + 10} y={HEAD_Y + 11} width={4} height={HEAD_H - 22} rx={2} fill={accent} />
-              <text x={CX - RISK_HEAD_W / 2 + 24} y={HEAD_Y + 20} fontSize="13.5" fontWeight="700" fill="#2a3350" style={{ fontFamily: FONT }}>
+              <text x={CX - RISK_HEAD_W / 2 + 24} y={HEAD_Y + 20} fontSize="13.5" fontWeight="700" fill="#26315c" style={{ fontFamily: FONT }}>
                 The risk
               </text>
               <text x={CX - RISK_HEAD_W / 2 + 24} y={HEAD_Y + 36} fontSize="11" fill="#68728a" style={{ fontFamily: FONT }}>
@@ -397,7 +397,7 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
               ))}
               {[LANE.process[0], LANE.plan[0]].map((x) => (
                 <g key={x}>
-                  <circle cx={x - 3} cy={headMid} r={9} fill="#ffffff" stroke="rgba(40,52,90,0.16)" strokeWidth="1" />
+                  <circle cx={x - 3} cy={headMid} r={9} fill="#ffffff" stroke="rgba(37,51,98,0.16)" strokeWidth="1" />
                   <path d={`M ${x - 5} ${headMid - 4} l 4 4 l -4 4`} stroke="#7c869c" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
               ))}
@@ -452,13 +452,13 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
                   >
                     <rect x={x} y={y} width={n.w} height={NODE_H} rx={11} fill="#ffffff" stroke={c} strokeWidth={hover === n.id ? 2 : 1.1} strokeOpacity={hover === n.id ? 1 : 0.6} strokeDasharray={n.kind === "gap" ? "5 4" : undefined} filter={hover === n.id ? "url(#rgGlow)" : undefined} />
                     <rect x={x} y={y + 9} width={3.5} height={NODE_H - 18} rx={1.75} fill={c} />
-                    <text x={x + 13} y={y + 16} fontSize="12" fontWeight="600" fill={n.kind === "gap" ? "#8f524d" : "#2a3350"} style={{ fontFamily: FONT }}>
+                    <text x={x + 13} y={y + 16} fontSize="12" fontWeight="600" fill={n.kind === "gap" ? "#a2433e" : "#26315c"} style={{ fontFamily: FONT }}>
                       {n.label}
                     </text>
                     <text x={x + 13} y={y + 30} fontSize="9.8" fill="#68728a" style={{ fontFamily: FONT }}>
                       {n.sub}
                     </text>
-                    {n.warn && <circle cx={x + n.w - 9} cy={y + 9} r="3.5" fill="#b67572" className="rg-blink" />}
+                    {n.warn && <circle cx={x + n.w - 9} cy={y + 9} r="3.5" fill="#cb6765" className="rg-blink" />}
                   </g>
                 );
               })}

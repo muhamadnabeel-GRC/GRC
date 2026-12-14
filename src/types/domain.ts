@@ -402,7 +402,7 @@ export interface Standard {
   id: string;
   name: string;
   scope: string;
-  score: number;
+  /** Its requirements. The compliance score is worked out from these (see lib/compliance). */
   clauses: StandardClause[];
 }
 

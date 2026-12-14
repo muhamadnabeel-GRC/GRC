@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Activity, AlertTriangle, ArrowRight, BookOpen, ChevronRight, Lock, Network, Search, Shield, Sparkles, X } from "lucide-react";
 import { GrcEmblem } from "@/components/pdca/GrcEmblem";
 import { HUB_DEST, LEARN } from "@/data/constants";
+import { SidePanelSurface } from "@/components/ui/SidePanel";
 
 export const LandingHub = ({ navigate, role }) => {
   const [q, setQ] = useState("");
@@ -26,7 +27,7 @@ export const LandingHub = ({ navigate, role }) => {
       <div className="relative mb-7 px-6 pt-4 pb-6 overflow-hidden">
         <div className="relative flex flex-col items-center text-center">
           <GrcEmblem />
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-[#232c47] via-[#3d4a68] to-[#557e79] bg-clip-text text-transparent mt-1 pb-1">Keystone</h1>
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-[#1f2a52] via-[#3d4a68] to-[#36837c] bg-clip-text text-transparent mt-1 pb-1">Keystone</h1>
           <p className="mt-4 text-sm md:text-base text-slate-300 max-w-2xl">One integrated platform where enterprise risk, information security and business continuity work as a single connected system.</p>
         </div>
       </div>
@@ -64,7 +65,7 @@ export const LandingHub = ({ navigate, role }) => {
 
       <div className="flex flex-wrap justify-center gap-2 mt-5">
         {quick.map(a => (
-          <button key={a.t} onClick={() => navigate(a.go)} className="flex items-center gap-2 bg-white/75 border border-white shadow-[0_0_0_1px_rgba(40,52,90,0.06),0_6px_16px_-10px_rgba(59,66,92,0.35)] rounded-full px-4 py-2 text-sm text-slate-200 hover:bg-white hover:-translate-y-0.5">
+          <button key={a.t} onClick={() => navigate(a.go)} className="flex items-center gap-2 bg-white/75 border border-white shadow-[0_0_0_1px_rgba(37,51,98,0.06),0_6px_16px_-10px_rgba(59,66,92,0.35)] rounded-full px-4 py-2 text-sm text-slate-200 hover:bg-white hover:-translate-y-0.5">
             <a.icon size={14} /> {a.t}
           </button>
         ))}
@@ -73,7 +74,7 @@ export const LandingHub = ({ navigate, role }) => {
       {learn && (
         <div className="fixed inset-0 z-50 flex justify-end" onClick={() => setLearn(null)}>
           <div className="absolute inset-0 bg-[rgba(27,34,54,0.34)] backdrop-blur-[3px]" />
-          <div className="relative w-full max-w-lg bg-slate-800 h-full overflow-y-auto shadow-2xl p-6" onClick={e => e.stopPropagation()}>
+          <SidePanelSurface width="max-w-lg" className="bg-slate-800 p-6">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2"><BookOpen size={18} className="text-violet-300" /><h3 className="text-lg font-semibold text-slate-100">{LEARN[learn].title}</h3></div>
               <button onClick={() => setLearn(null)} className="text-slate-400 hover:text-slate-200"><X size={18} /></button>
@@ -90,7 +91,7 @@ export const LandingHub = ({ navigate, role }) => {
             <button onClick={() => { navigate(LEARN[learn].go); setLearn(null); }} className="mt-6 w-full btn-primary text-white rounded-xl py-2.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
               <ArrowRight size={15} /> Open the {LEARN[learn].title} module
             </button>
-          </div>
+          </SidePanelSurface>
         </div>
       )}
     </div>

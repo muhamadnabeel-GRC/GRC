@@ -132,9 +132,9 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
           <table className="w-full text-xs">
             <thead><tr className="text-left text-slate-400 uppercase tracking-wide bg-inset-2">
               <th className="px-4 py-2.5 font-medium">Impact Category</th>
-              <th className="px-4 py-2.5 font-medium" style={{ color: "#4a715f" }}>1 · Low</th>
-              <th className="px-4 py-2.5 font-medium" style={{ color: "#8b6c4c" }}>2 · Medium</th>
-              <th className="px-4 py-2.5 font-medium" style={{ color: "#8f524d" }}>3 · High</th>
+              <th className="px-4 py-2.5 font-medium" style={{ color: "#2f775a" }}>1 · Low</th>
+              <th className="px-4 py-2.5 font-medium" style={{ color: "#98672e" }}>2 · Medium</th>
+              <th className="px-4 py-2.5 font-medium" style={{ color: "#a2433e" }}>3 · High</th>
             </tr></thead>
             <tbody>
               {BIA_IMPACT_CATS.map(cat => (
@@ -353,7 +353,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 <div className="grid grid-cols-4 gap-2 mt-4">
                   <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Calculated RTO</div><div className="text-sm font-semibold text-slate-100">{rto ? tfLabel(rto) : "—"}</div></div>
                   <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">MTPD</div><div className="text-sm font-semibold text-slate-100">{mtpd ? tfLabel(mtpd) : "—"}</div></div>
-                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#8f524d" : crit === "High" ? "#8f5f49" : "#8a94ab" }}>{crit}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#a2433e" : crit === "High" ? "#a3532b" : "#8a94ab" }}>{crit}</div></div>
                   <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">RTO prioritization</div><div className="text-sm font-semibold" style={{ color: tier?.c }}>{tier?.t || "—"}</div></div>
                 </div>
                 {(crit === "Critical" || crit === "High") && (
@@ -408,7 +408,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                 <div className="grid grid-cols-4 gap-2 mt-3">
                   <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Calculated RTO</div><div className="text-sm font-semibold text-slate-100">{rto ? tfLabel(rto) : "—"}</div></div>
                   <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">MTPD</div><div className="text-sm font-semibold text-slate-100">{mtpd ? tfLabel(mtpd) : "—"}</div></div>
-                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#8f524d" : crit === "High" ? "#8f5f49" : "#8a94ab" }}>{crit}</div></div>
+                  <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">Criticality</div><div className="text-sm font-semibold" style={{ color: crit === "Critical" ? "#a2433e" : crit === "High" ? "#a3532b" : "#8a94ab" }}>{crit}</div></div>
                   <div className="bg-inset-2 rounded-xl p-2.5 text-center"><div className="text-xs text-slate-400">RTO prioritization</div><div className="text-sm font-semibold" style={{ color: tier?.c }}>{tier?.t || "—"}</div></div>
                 </div>
                 {p.justification && <div className="mt-2 text-xs text-slate-500 bg-inset-2 rounded-lg px-3 py-2"><strong>RTO justification:</strong> {p.justification}</div>}

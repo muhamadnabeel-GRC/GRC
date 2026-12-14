@@ -13,15 +13,15 @@ export const MyWork = ({ role, deptScope, navigate }) => {
   const items = buildMyWork(role, deptScope, drafts);
   const kinds = ["All", ...Array.from(new Set(items.map(i => i.kind)))];
   const shown = items.filter(i => tab === "All" || i.kind === tab);
-  const sevDot = { high: "#b67572", med: "#c08a6c", low: "#c6a877" };
+  const sevDot = { high: "#cb6765", med: "#d67e4a", low: "#d5a34a" };
   const counts = { high: items.filter(i => i.sev === "high").length, total: items.length };
   return (
     <div>
       <SectionTitle icon={ListChecks} title="My Work" sub="Everything assigned to you across risk, continuity, security, compliance and actions — one prioritized queue, highest-severity first. No more hunting across modules." />
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-        <Stat label="Open items" value={counts.total} tone="#486f6a" />
-        <Stat label="High priority" value={counts.high} tone={counts.high ? "#8f524d" : "#8a94ab"} />
-        <Stat label="Overdue" value={items.filter(i => i.status === "Overdue").length} tone={items.filter(i => i.status === "Overdue").length ? "#b67572" : "#8a94ab"} />
+        <Stat label="Open items" value={counts.total} tone="#2e736c" />
+        <Stat label="High priority" value={counts.high} tone={counts.high ? "#a2433e" : "#8a94ab"} />
+        <Stat label="Overdue" value={items.filter(i => i.status === "Overdue").length} tone={items.filter(i => i.status === "Overdue").length ? "#cb6765" : "#8a94ab"} />
         <Stat label="Categories" value={kinds.length - 1} />
       </div>
       <div className="flex flex-wrap gap-2 mb-4">

@@ -95,7 +95,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
       <Reveal className="max-w-3xl">
         <Card className="p-6">
           <div className="flex items-start gap-3">
-            <CheckCircle2 size={26} style={{ color: "#5a9079" }} className="flex-shrink-0 mt-0.5" />
+            <CheckCircle2 size={26} style={{ color: "#3d9674" }} className="flex-shrink-0 mt-0.5" />
             <div className="min-w-0">
               <h3 className="text-base font-semibold text-slate-100">Your report was received</h3>
               <p className="text-sm text-slate-400 mt-0.5">Keep this reference. It stays the same until the case is closed.</p>
@@ -175,7 +175,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
   );
 
   const emergency = (
-    <div className="rounded-2xl border px-4 py-3 flex items-start gap-3 text-sm" style={{ background: "rgba(174,113,81,0.10)", borderColor: "rgba(174,113,81,0.35)", color: "#6b4230" }}>
+    <div className="rounded-2xl border px-4 py-3 flex items-start gap-3 text-sm" style={{ background: "rgba(190,103,54,0.10)", borderColor: "rgba(190,103,54,0.35)", color: "#783a1c" }}>
       <PhoneCall size={16} className="flex-shrink-0 mt-0.5" />
       <span><b>Emergency?</b> {EMERGENCY_GUIDANCE}</span>
     </div>
@@ -465,7 +465,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
               )}
               {f.health && (
                 <Reveal className="mt-4 rounded-2xl border border-line bg-inset p-4">
-                  <div className="flex items-center gap-2 text-xs font-medium" style={{ color: "#7d4d35" }}>
+                  <div className="flex items-center gap-2 text-xs font-medium" style={{ color: "#884623" }}>
                     <Lock size={13} /> Restricted: only the HSE team and the investigator can read these two answers.
                   </div>
                   <div className="grid sm:grid-cols-2 gap-4 mt-3">
@@ -529,7 +529,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
 
         <Card className="p-4">
           {step >= LAST && checked.length === 5 && problems.length > 0 && (
-            <div role="alert" className="mb-3 rounded-xl px-3 py-2 text-sm" style={{ background: "rgba(143,63,78,0.08)", color: "#7a3443" }}>
+            <div role="alert" className="mb-3 rounded-xl px-3 py-2 text-sm" style={{ background: "rgba(150,55,75,0.08)", color: "#852740" }}>
               <b>Still needed before sending:</b>
               <ul className="list-disc ml-5 mt-1 space-y-0.5">{problems.map((p) => <li key={p.field + p.message}>Step {stepOf(p.field)}: {p.message}</li>)}</ul>
             </div>

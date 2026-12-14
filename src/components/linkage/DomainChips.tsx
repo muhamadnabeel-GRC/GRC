@@ -2,9 +2,9 @@ import { Activity, Lock, Shield, type LucideIcon } from "lucide-react";
 import type { Domain } from "@/lib/linkage";
 
 export const DOMAIN_META: Record<Domain, { label: string; full: string; color: string; bg: string; icon: LucideIcon }> = {
-  ERM: { label: "ERM", full: "Enterprise Risk · ISO 31000", color: "#3a615c", bg: "rgba(101,148,141,0.14)", icon: Shield },
-  ISMS: { label: "ISMS", full: "Information Security · ISO 27001", color: "#5f4650", bg: "rgba(154,119,131,0.16)", icon: Lock },
-  BCMS: { label: "BCMS", full: "Business Continuity · ISO 22301", color: "#466a76", bg: "rgba(102,149,163,0.14)", icon: Activity },
+  ERM: { label: "ERM", full: "Enterprise Risk · ISO 31000", color: "#27645d", bg: "rgba(65,155,144,0.14)", icon: Shield },
+  ISMS: { label: "ISMS", full: "Information Security · ISO 27001", color: "#6d3c52", bg: "rgba(175,106,132,0.16)", icon: Lock },
+  BCMS: { label: "BCMS", full: "Business Continuity · ISO 22301", color: "#2c6d81", bg: "rgba(65,154,177,0.14)", icon: Activity },
 };
 
 interface DomainChipsProps {
@@ -30,7 +30,7 @@ export const DomainChips = ({ domains, expected = [], size = "md" }: DomainChips
             key={d}
             title={missing ? `${m.full} — expected from category but not linked` : m.full}
             className={`inline-flex items-center gap-1 rounded-full font-semibold ${size === "sm" ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-0.5 text-xs"} ${missing ? "border border-dashed" : ""}`}
-            style={missing ? { color: "#894d48", borderColor: "rgba(182,117,114,0.5)" } : { background: m.bg, color: m.color }}
+            style={missing ? { color: "#9c3d39", borderColor: "rgba(203,103,101,0.5)" } : { background: m.bg, color: m.color }}
           >
             <Icon size={size === "sm" ? 9 : 11} />
             {m.label}

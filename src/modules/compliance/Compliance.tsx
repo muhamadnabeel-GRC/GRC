@@ -3,24 +3,33 @@ import { useState } from "react";
 import { BookOpen } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { STANDARDS } from "@/data/constants";
+import { STATE_LABEL, requirementState, standardCompliance } from "@/lib/compliance";
+import { REQUIREMENT_COLORS } from "@/styles/theme";
 
 /* ════════════════════════ COMPLIANCE MODULE ════════════════════════ */
 export const Compliance = () => {
   const [std, setStd] = useState(STANDARDS[0].id);
   const cur = STANDARDS.find(s => s.id === std);
-  const stColor = (s) => s === "Compliant" ? "bg-emerald-900 text-emerald-300" : s === "Partial" ? "bg-amber-900 text-amber-300" : "bg-rose-900 text-rose-300";
   return (
     <div>
       <SectionTitle icon={BookOpen} title="Compliance Mapping" sub="Clauses map to live operational records — registers, BIAs, SoA, controls — never to a static checklist." />
+      <p className="text-xs text-slate-400 mb-3 flex items-center gap-1.5">Each percentage is worked out from the requirements listed below it: met counts in full, partly met counts half, not met counts nothing. <InfoTip k="compliancePct" /></p>
       <div className="grid md:grid-cols-4 gap-3 mb-5">
-        {STANDARDS.map(s => (
-          <Card key={s.id} className={`p-4 ${std === s.id ? "border-teal-600 ring-1 ring-teal-600" : ""}`} onClick={() => setStd(s.id)}>
-            <div className="flex justify-between items-start"><div className="font-semibold text-slate-100">{s.name}</div><span className="text-lg font-semibold" style={{ color: s.score >= 75 ? "#4c715d" : "#8b6c4c" }}>{s.score}%</span></div>
-            <div className="text-xs text-slate-400">{s.scope}</div>
-            <div className="h-1.5 bg-inset-2 rounded-full overflow-hidden mt-2"><div className="h-full rounded-full" style={{ width: s.score + "%", background: "#65948d" }} /></div>
-          </Card>
-        ))}
+        {STANDARDS.map(s => {
+          const c = standardCompliance(s);
+          return (
+            <Card key={s.id} className={`p-4 ${std === s.id ? "border-teal-600 ring-1 ring-teal-600" : ""}`} onClick={() => setStd(s.id)}>
+              <div className="flex justify-between items-start"><div className="font-semibold text-slate-100">{s.name}</div><span className="text-lg font-semibold text-slate-50 tabular-nums">{c.pct}%</span></div>
+              <div className="text-xs text-slate-400">{s.scope}</div>
+              <div className="flex h-1.5 gap-[2px] mt-2.5">
+                {["met", "partly", "notMet"].filter(k => c[k] > 0).map(k => <span key={k} className="h-full rounded-full" style={{ flexGrow: c[k], flexBasis: 0, background: REQUIREMENT_COLORS[k].fill }} />)}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1.5">{c.met} met · {c.partly} partly met · {c.notMet} not met</div>
+            </Card>
+          );
+        })}
       </div>
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -32,7 +41,7 @@ export const Compliance = () => {
                 <td className="px-4 py-3 text-slate-100 max-w-xs">{c.req}</td>
                 <td className="px-4 py-3 text-xs text-teal-300">{c.linked}</td>
                 <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{c.role}</td>
-                <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 font-medium ${stColor(c.status)}`}>{c.status}</span></td>
+                <td className="px-4 py-3"><span className="text-xs rounded-full px-2 py-0.5 font-medium whitespace-nowrap" style={{ background: REQUIREMENT_COLORS[requirementState(c.status)].bg, color: REQUIREMENT_COLORS[requirementState(c.status)].text }}>{STATE_LABEL[requirementState(c.status)]}</span></td>
                 <td className="px-4 py-3"><span className={`text-xs rounded-full px-2 py-0.5 ${c.evidence === "Current" ? "bg-emerald-900 text-emerald-300" : c.evidence === "Missing" ? "bg-rose-900 text-rose-300" : "bg-inset-2 text-slate-500"}`}>{c.evidence}</span></td>
                 <td className="px-4 py-3 text-xs text-slate-500">{c.next}</td>
               </tr>

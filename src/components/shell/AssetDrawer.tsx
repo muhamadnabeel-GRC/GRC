@@ -11,6 +11,7 @@ import { useGrc } from "@/store/grc";
 import { useLinkageContext } from "@/store/useLinkage";
 import { RES_COLORS } from "@/styles/theme";
 import type { Asset, AssetRatingField, Risk } from "@/types/domain";
+import { SidePanelSurface } from "@/components/ui/SidePanel";
 
 interface AssetDrawerProps {
   asset: Asset | null;
@@ -88,7 +89,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
   return (
     <div className="fixed inset-0 z-50 flex justify-end" onClick={close}>
       <div className="absolute inset-0 bg-inset" />
-      <div className="relative w-full max-w-xl bg-white h-full overflow-y-auto shadow-2xl p-6 border-l border-line" onClick={(e) => e.stopPropagation()}>
+      <SidePanelSurface width="max-w-xl" className="bg-white p-6">
         {/* ── Header ── */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -144,7 +145,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
           title="How important is it?"
           hint="Rated 1–5 for confidentiality, integrity and availability. Minimums come from the processes and risks linked to it."
           tip="minimum"
-          color="#74555f"
+          color="#86495f"
           icon={<Lock size={14} />}
           action={
             !editing ? (
@@ -223,7 +224,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
         </Section>
 
         {/* ── 2 · Dependencies (BCMS) ── */}
-        <Section n={2} title="What depends on it" hint="Business processes from the BIA that stop if this asset is unavailable." tip="rto" color="#466a76" icon={<Activity size={14} />}>
+        <Section n={2} title="What depends on it" hint="Business processes from the BIA that stop if this asset is unavailable." tip="rto" color="#2c6d81" icon={<Activity size={14} />}>
           {procs.length ? (
             <div className="space-y-1.5">
               {procs.map((p) => {
@@ -251,7 +252,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
         </Section>
 
         {/* ── 3 · Risks (ERM + ISMS) ── */}
-        <Section n={3} title="Risks linked to it" hint="Enterprise risks it is exposed to, and the security risks assessed on this asset." color="#486f6a" icon={<Shield size={14} />}>
+        <Section n={3} title="Risks linked to it" hint="Enterprise risks it is exposed to, and the security risks assessed on this asset." color="#2e736c" icon={<Shield size={14} />}>
           <div className="text-[11px] font-semibold uppercase tracking-wide text-teal-300/90 flex items-center gap-1">
             Enterprise risks · ERM <InfoTip k="tier" size={10} />
           </div>
@@ -307,7 +308,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
 
         {/* ── 4 · Override history ── */}
         {history.length > 0 && (
-          <Section n={4} title="Override history" hint="Ratings kept below the minimum, with the reason given. Recorded in the audit trail." tip="override" color="#7c6245" icon={<History size={14} />}>
+          <Section n={4} title="Override history" hint="Ratings kept below the minimum, with the reason given. Recorded in the audit trail." tip="override" color="#885d29" icon={<History size={14} />}>
             <div className="space-y-1.5">
               {history.map((o) => (
                 <div key={o.id} className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs">
@@ -323,7 +324,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
             </div>
           </Section>
         )}
-      </div>
+      </SidePanelSurface>
       <div onClick={(e) => e.stopPropagation()}>{modal}</div>
     </div>
   );

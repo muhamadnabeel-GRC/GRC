@@ -13,7 +13,8 @@ import { Toaster } from "@/components/shell/Toaster";
 import { Card } from "@/components/ui/Card";
 import { ACTIONS } from "@/data/actions";
 import { BIA_ROWS } from "@/data/bia";
-import { MODULES, NAV_GROUPS, ROLES } from "@/data/constants";
+import { MODULES, NAV_GROUPS, ROLES, STANDARDS } from "@/data/constants";
+import { integratedCompliance, standardCompliance, systemCompliance } from "@/lib/compliance";
 import { DEPTS } from "@/data/org";
 import { KRIS } from "@/data/risks";
 import { riskResidual } from "@/lib/methodology";
@@ -82,7 +83,7 @@ export default function App() {
 
   const aiContext = useMemo(() => {
     const e = risks.map(r => ({ ...r, res: riskResidual(r) }));
-    return `${e.length} risks (${e.filter(r => r.res === "Active Management").length} Active Management, ${e.filter(r => r.res === "Continuous Review").length} Continuous Review); KRI breaches: ${KRIS.filter(k => k.status === "Red").map(k => k.name).join("; ")}; overdue actions: ${ACTIONS.filter(a => a.status === "Overdue").map(a => a.id + " " + a.desc).join("; ")}; BCM readiness 71%, ${BIA_ROWS.filter(b => b.critical).length} critical processes; compliance ISO31000 78%, ISO22301 71%, ISO27001 66%, NCEMA 74%. Current user role: ${role}, viewing module: ${module}.`;
+    return `${e.length} risks (${e.filter(r => r.res === "Active Management").length} Active Management, ${e.filter(r => r.res === "Continuous Review").length} Continuous Review); KRI breaches: ${KRIS.filter(k => k.status === "Red").map(k => k.name).join("; ")}; overdue actions: ${ACTIONS.filter(a => a.status === "Overdue").map(a => a.id + " " + a.desc).join("; ")}; BCM readiness 71%, ${BIA_ROWS.filter(b => b.critical).length} critical processes; compliance (met counts in full, partly met counts half): ${STANDARDS.map(s => `${s.name} ${standardCompliance(s).pct}%`).join(", ")}; integrated compliance ${integratedCompliance(systemCompliance(STANDARDS))}%. Current user role: ${role}, viewing module: ${module}.`;
   }, [risks, role, module]);
 
   return (
@@ -122,7 +123,7 @@ export default function App() {
                 <div key={g.title} data-nav-group={g.title} className="rounded-2xl border border-line bg-inset/70 p-1">
                   <button type="button" onClick={() => setNavClosed(c => ({ ...c, [g.title]: open }))} aria-expanded={open}
                     title={navOpen ? g.hint : `${g.title}: ${g.hint}`}
-                    className={`w-full flex items-center gap-3 rounded-lg pl-3 pr-1.5 h-7 text-[11px] font-semibold uppercase tracking-[0.05em] ${!open && holdsCurrent ? "bg-white text-slate-100 shadow-[0_1px_3px_rgba(40,52,90,0.14)]" : "text-slate-500"} hover:text-slate-100`}>
+                    className={`w-full flex items-center gap-3 rounded-lg pl-3 pr-1.5 h-7 text-[11px] font-semibold uppercase tracking-[0.05em] ${!open && holdsCurrent ? "bg-white text-slate-100 shadow-[0_1px_3px_rgba(37,51,98,0.14)]" : "text-slate-500"} hover:text-slate-100`}>
                     <g.icon size={15} className="flex-shrink-0" />
                     {navOpen && <><span className="truncate">{g.title}</span><ChevronDown size={14} className={`ml-auto flex-shrink-0 transition-transform duration-200 ${open ? "" : "-rotate-90"}`} /></>}
                   </button>
@@ -137,8 +138,8 @@ export default function App() {
 
       {/* Center */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="relative z-30 h-16 flex items-center gap-3 pl-9 pr-6 flex-shrink-0 border-b border-white/80" style={{ background: "rgba(255,255,255,0.62)", backdropFilter: "blur(18px) saturate(1.15)", boxShadow: "0 1px 0 rgba(40,52,90,0.06)" }}>
-          <button type="button" className="flex items-center gap-2 rounded-full px-4 py-2 flex-1 max-w-md cursor-pointer bg-white border border-slate-700 hover:border-slate-600 shadow-[0_1px_2px_rgba(40,52,90,0.05)] text-left" onClick={() => setCmdOpen(true)}>
+        <header className="relative z-30 h-16 flex items-center gap-3 pl-9 pr-6 flex-shrink-0 border-b border-white/80" style={{ background: "rgba(255,255,255,0.62)", backdropFilter: "blur(18px) saturate(1.15)", boxShadow: "0 1px 0 rgba(37,51,98,0.06)" }}>
+          <button type="button" className="flex items-center gap-2 rounded-full px-4 py-2 flex-1 max-w-md cursor-pointer bg-white border border-slate-700 hover:border-slate-600 shadow-[0_1px_2px_rgba(37,51,98,0.05)] text-left" onClick={() => setCmdOpen(true)}>
             <Search size={15} className="text-slate-500" />
             <span className="text-sm text-slate-500">Search or jump to…</span>
             <kbd className="text-xs text-slate-500 rounded-md px-1.5 py-0.5 ml-auto bg-slate-800 border border-slate-700">⌘K</kbd>

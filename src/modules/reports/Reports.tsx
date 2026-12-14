@@ -12,6 +12,7 @@ import { KRIS, seedRisks } from "@/data/risks";
 import { callAI } from "@/lib/ai";
 import { riskInherent, riskResidual } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
+import { integratedCompliance, standardCompliance, systemCompliance } from "@/lib/compliance";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 
 /* ════════════════════════ REPORTS MODULE ════════════════════════ */
@@ -20,7 +21,10 @@ export const Reports = ({ risks, navigate }) => {
   const [narrative, setNarrative] = useState("");
   const [busy, setBusy] = useState(false);
   const enriched = (risks || seedRisks).map(r => ({ ...r, res: riskResidual(r), rating: riskInherent(r), score: r.L + r.I }));
-  const compAvg = Math.round(STANDARDS.reduce((s, x) => s + x.score, 0) / STANDARDS.length);
+  // Compliance figures are worked out from the requirements on record (see lib/compliance).
+  const compSystems = systemCompliance(STANDARDS);
+  const compAvg = integratedCompliance(compSystems);
+  const stdPct = (id) => standardCompliance(STANDARDS.find(s => s.id === id)).pct;
   const am = enriched.filter(r => r.res === "Active Management");
   const cr = enriched.filter(r => r.res === "Continuous Review");
   const top = [...enriched].sort((a, b) => b.score - a.score).slice(0, 8);
@@ -32,7 +36,7 @@ export const Reports = ({ risks, navigate }) => {
 
   const genNarrative = async () => {
     setBusy(true); setNarrative("");
-    const prompt = `You are a Chief Risk Officer writing the executive summary for a board risk & resilience committee pack. Write 3 short paragraphs (max ~140 words total), measured and professional, no markdown headings. Cover: overall posture, the most pressing exposures and what is being done, and assurance/forward look. Use these figures: Risk management score ${rmScore}%, ${am.length} risks under Active Management, ${cr.length} under Continuous Review; compliance average ${compAvg}% (ISO 31000 ${STANDARDS[0].score}%, ISO 22301 ${STANDARDS[1].score}%, ISO 27001 ${STANDARDS[2].score}%); ${critProc.length} time-critical processes, BCM readiness 71%; ${overdue.length} overdue corrective actions; top risk: ${top[0].id} ${top[0].title} (${top[0].rating}). Refer to the organization generically as "the organization".`;
+    const prompt = `You are a Chief Risk Officer writing the executive summary for a board risk & resilience committee pack. Write 3 short paragraphs (max ~140 words total), measured and professional, no markdown headings. Cover: overall posture, the most pressing exposures and what is being done, and assurance/forward look. Use these figures: Risk management score ${rmScore}%, ${am.length} risks under Active Management, ${cr.length} under Continuous Review; integrated compliance ${compAvg}% (${compSystems.map(s => `${s.name} ${s.pct}%`).join(", ")}); ${critProc.length} time-critical processes, BCM readiness 71%; ${overdue.length} overdue corrective actions; top risk: ${top[0].id} ${top[0].title} (${top[0].rating}). Refer to the organization generically as "the organization".`;
     try { setNarrative(await callAI(prompt, 500)); } catch (e) { setNarrative(`Could not generate the narrative — ${e?.code === "not_configured" ? "the AI service is not connected yet" : "the AI service was unreachable"}. The figures in the pack remain accurate; you can write the summary manually.`); }
     setBusy(false);
   };
@@ -96,8 +100,9 @@ export const Reports = ({ risks, navigate }) => {
               <section>
                 <div className="text-xs font-bold uppercase tracking-wider text-teal-300 mb-2">Compliance by standard</div>
                 {STANDARDS.map(s => (
-                  <div key={s.id} className="mb-2"><div className="flex justify-between text-xs mb-1"><span className="text-slate-300">{s.name}</span><span className="font-semibold text-slate-100">{s.score}%</span></div><div className="h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: s.score + "%", background: s.score >= 75 ? "#699d86" : s.score >= 65 ? "#c6a877" : "#c08a6c" }} /></div></div>
+                  <div key={s.id} className="mb-2"><div className="flex justify-between text-xs mb-1"><span className="text-slate-300">{s.name}</span><span className="font-semibold text-slate-100">{stdPct(s.id)}%</span></div><div className="h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: stdPct(s.id) + "%", background: "#4f5fb0" }} /></div></div>
                 ))}
+                <div className="text-[11px] text-slate-500 mt-2">Integrated compliance {compAvg}%: the average of risk management, business continuity and information security. A requirement counts in full when met and half when partly met.</div>
               </section>
               <section>
                 <div className="text-xs font-bold uppercase tracking-wider text-teal-300 mb-2">Attention required</div>

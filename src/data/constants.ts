@@ -3,27 +3,27 @@ import type { LucideIcon } from "lucide-react";
 import { Activity, AlertTriangle, BarChart3, BookOpen, FileText, GitBranch, GraduationCap, Landmark, LifeBuoy, ListChecks, Lock, Network, ScrollText, Settings, Shield, ShieldCheck, Target, Wrench } from "lucide-react";
 
 export const STANDARDS: Standard[] = [
-  { id: "iso31000", name: "ISO 31000:2018", scope: "Enterprise Risk Management", score: 78, clauses: [
+  { id: "iso31000", name: "ISO 31000:2018", scope: "Enterprise Risk Management", clauses: [
     { ref: "5.4.2", req: "Articulating risk management commitment", linked: "ERM Policy · Governance module", role: "GRC Owner", status: "Compliant", evidence: "Current", next: "2026-12-01" },
     { ref: "6.3.4", req: "Defining risk criteria", linked: "ERM Settings · scoring methodology", role: "GRC Owner", status: "Compliant", evidence: "Current", next: "2026-12-01" },
     { ref: "6.4", req: "Risk assessment (identification, analysis, evaluation)", linked: "ERM · Assessment workflow", role: "GRC Owner", status: "Compliant", evidence: "Current", next: "2026-09-01" },
     { ref: "6.5", req: "Risk treatment", linked: "ERM · Treatment plans", role: "Dept Heads", status: "Partial", evidence: "Pending", next: "2026-07-15" },
     { ref: "6.6", req: "Monitoring and review", linked: "KRI Monitoring · review cycles", role: "GRC Owner", status: "Partial", evidence: "Pending", next: "2026-07-01" },
   ]},
-  { id: "iso22301", name: "ISO 22301:2019", scope: "Business Continuity", score: 71, clauses: [
+  { id: "iso22301", name: "ISO 22301:2019", scope: "Business Continuity", clauses: [
     { ref: "8.2.2", req: "Business impact analysis", linked: "BCM · BIA module", role: "BCM Specialist", status: "Compliant", evidence: "Current", next: "2026-10-01" },
     { ref: "8.2.3", req: "Risk assessment (continuity)", linked: "BCM ↔ ERM integration", role: "BCM Specialist", status: "Compliant", evidence: "Current", next: "2026-10-01" },
     { ref: "8.3", req: "Business continuity strategies and solutions", linked: "BCM · Recovery strategies", role: "BCM Specialist", status: "Partial", evidence: "Pending", next: "2026-08-01" },
     { ref: "8.4.4", req: "Business continuity plans", linked: "BCM · BCP module", role: "Dept Heads", status: "Partial", evidence: "Pending", next: "2026-08-01" },
     { ref: "8.5", req: "Exercise programme", linked: "BCM · Testing & exercises", role: "BCM Specialist", status: "Gap", evidence: "Missing", next: "2026-06-20" },
   ]},
-  { id: "iso27001", name: "ISO/IEC 27001:2022", scope: "Information Security", score: 66, clauses: [
+  { id: "iso27001", name: "ISO/IEC 27001:2022", scope: "Information Security", clauses: [
     { ref: "6.1.2", req: "Information security risk assessment", linked: "InfoSec · Risk assessment", role: "CISO", status: "Compliant", evidence: "Current", next: "2026-09-01" },
     { ref: "6.1.3", req: "Risk treatment & Statement of Applicability", linked: "InfoSec · SoA", role: "CISO", status: "Partial", evidence: "Pending", next: "2026-07-01" },
     { ref: "8.1", req: "Operational planning and control", linked: "InfoSec controls library", role: "CISO", status: "Partial", evidence: "Pending", next: "2026-08-15" },
     { ref: "A.8.8", req: "Management of technical vulnerabilities", linked: "IS-01 treatment plan", role: "IT Champion", status: "Gap", evidence: "Expired", next: "2026-06-25" },
   ]},
-  { id: "ncema", name: "NCEMA 7000:2021", scope: "National BCM Standard", score: 74, clauses: [
+  { id: "ncema", name: "NCEMA 7000:2021", scope: "National BCM Standard", clauses: [
     { ref: "6.2", req: "BCM programme management", linked: "BCM annual plan", role: "BCM Specialist", status: "Compliant", evidence: "Current", next: "2026-11-01" },
     { ref: "7.4", req: "Communication during disruption", linked: "BCP · Communication flows", role: "BCM Specialist", status: "Partial", evidence: "Pending", next: "2026-08-01" },
   ]},

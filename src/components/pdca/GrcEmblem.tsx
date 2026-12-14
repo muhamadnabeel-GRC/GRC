@@ -46,12 +46,12 @@ export const GrcEmblem = () => {
         <g className="ks-float">
           <circle className="ks-halo" cx={CX} cy={CY} r="124" fill={`url(#${halo})`} />
 
-          <circle className="ks-dash" cx={CX} cy={CY} r="108" fill="none" stroke="rgba(35,44,71,0.20)" strokeWidth="1.2" strokeDasharray="2 11" strokeLinecap="round" />
+          <circle className="ks-dash" cx={CX} cy={CY} r="108" fill="none" stroke="rgba(31,42,82,0.20)" strokeWidth="1.2" strokeDasharray="2 11" strokeLinecap="round" />
 
           {/* The ripple when the keystone locks, repeated quietly afterwards. */}
           <circle className="ks-ripple" cx={CX} cy={CY} r={MARK.ringR} fill="none" stroke={MARK.teal} strokeWidth="2" />
 
-          <g style={{ filter: "drop-shadow(0 12px 16px rgba(35,44,71,0.24))" }}>
+          <g style={{ filter: "drop-shadow(0 12px 16px rgba(31,42,82,0.24))" }}>
             <circle cx={CX} cy={CY} r={MARK.ringR - MARK.ringW / 2 - 3} fill={`url(#${disc})`} />
             {MARK.arcs.map((a, i) => (
               <path key={a.from} className="ks-arc" pathLength={1} d={arcPath(CX, CY, MARK.ringR, a.from, a.to)} fill="none" stroke={a.color} strokeWidth={MARK.ringW} style={{ animationDelay: `${0.15 + i * 0.28}s` }} />
@@ -80,7 +80,7 @@ export const GrcEmblem = () => {
         @keyframes ksSpin { to { transform: rotate(360deg); } }
         @keyframes ksDraw { to { stroke-dashoffset: 0; } }
         @keyframes ksDrop { 0% { opacity: 0; transform: translateY(-38px) scale(.86); } 55% { opacity: 1; } 100% { opacity: 1; transform: translateY(0) scale(1); } }
-        @keyframes ksGlow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(85,126,121,0)); } 50% { filter: drop-shadow(0 0 9px rgba(85,126,121,.6)); } }
+        @keyframes ksGlow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(54,131,124,0)); } 50% { filter: drop-shadow(0 0 9px rgba(54,131,124,.6)); } }
         @keyframes ksRipple { 0% { transform: scale(.95); opacity: .55; } 45%, 100% { transform: scale(1.75); opacity: 0; } }
         @keyframes ksFade { to { opacity: 1; } }
         @media (prefers-reduced-motion: reduce) {

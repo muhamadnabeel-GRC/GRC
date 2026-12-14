@@ -1,3 +1,5 @@
+import { archEdgeClip } from "@/components/ui/Arch";
+
 /**
  * The curved front edge of the side menu.
  *
@@ -14,12 +16,7 @@ const CURVE = `M${NAV_ARCH},0 Q${-NAV_ARCH},50 ${NAV_ARCH},100`;
  * The same curve as a clip shape, measured from the panel's right edge so it holds at any width.
  * The menu's frosted surface is cut with this, which keeps the panel and its curved lip one piece.
  */
-const STEPS = 40;
-export const NAV_SURFACE_CLIP = `polygon(0 0, ${Array.from({ length: STEPS + 1 }, (_, i) => {
-  const t = i / STEPS;
-  const back = NAV_ARCH * 4 * t * (1 - t); // how far the edge sits back at this height
-  return `calc(100% - ${back.toFixed(2)}px) ${(t * 100).toFixed(2)}%`;
-}).join(", ")}, 0 100%)`;
+export const NAV_SURFACE_CLIP = archEdgeClip(NAV_ARCH, "right");
 
 /** The shadow the curved edge casts on the page, and the thin highlight along its lip. */
 export function NavArch() {
@@ -29,9 +26,9 @@ export function NavArch() {
       <defs>
         {/* The shadow is deepest at the top and bottom, where the panel stands furthest off the page. */}
         <linearGradient id="navArchShade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2d3654" stopOpacity="0.3" />
-          <stop offset="0.5" stopColor="#2d3654" stopOpacity="0.17" />
-          <stop offset="1" stopColor="#2d3654" stopOpacity="0.3" />
+          <stop offset="0" stopColor="#293460" stopOpacity="0.3" />
+          <stop offset="0.5" stopColor="#293460" stopOpacity="0.17" />
+          <stop offset="1" stopColor="#293460" stopOpacity="0.3" />
         </linearGradient>
         <filter id="navArchBlur" filterUnits="userSpaceOnUse" x="-20" y="0" width={W + 40} height="100">
           <feGaussianBlur stdDeviation="7 0" />
@@ -42,7 +39,7 @@ export function NavArch() {
         <path d={`M0,0 H${NAV_ARCH + 6} Q${-NAV_ARCH + 6},50 ${NAV_ARCH + 6},100 H0 Z`} fill="url(#navArchShade)" filter="url(#navArchBlur)" />
       </g>
       <path d={CURVE} fill="none" stroke="#fff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <path d={CURVE} fill="none" stroke="rgba(40,52,90,0.14)" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(1 0)" />
+      <path d={CURVE} fill="none" stroke="rgba(37,51,98,0.14)" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(1 0)" />
     </svg>
   );
 }

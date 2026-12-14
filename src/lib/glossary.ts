@@ -3,6 +3,14 @@
  * Keep each one short: what it is, and why it matters to the user.
  */
 export const GLOSSARY = {
+  integratedCompliance: {
+    term: "Integrated compliance",
+    text: "One figure for the whole organization: the average of the risk management, business continuity and information security compliance scores. It shows at a glance how far the three management systems meet their standards.",
+  },
+  compliancePct: {
+    term: "Compliance %",
+    text: "How much of a standard the organization meets. Each requirement is reviewed as met (counts in full), partly met (counts half) or not met (counts nothing). The percentage is that total divided by the number of requirements reviewed.",
+  },
   tier1: {
     term: "Tier 1 · Organizational",
     text: "A risk that threatens the organization as a whole or crosses departments. Owned at executive level and overseen by the Risk & Resilience Committee.",

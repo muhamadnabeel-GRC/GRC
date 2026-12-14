@@ -7,18 +7,19 @@ import { GOVERNANCE, ORG, allStaff } from "@/data/org";
 import { NotifyModal } from "@/modules/governance/NotifyModal";
 import { useGrc } from "@/store/grc";
 import type { Navigate, OrgNode, StaffMember } from "@/types/domain";
+import { SidePanelSurface } from "@/components/ui/SidePanel";
 
 /* ════════════════════ GOVERNANCE — organization chart ════════════════════
    Board → Director General → divisions (side by side) → departments →
    sections → people. Every level shows who leads it and the open work under it. */
 
-const LINE = "rgba(101,148,141,0.3)";
+const LINE = "rgba(65,155,144,0.3)";
 const TONE = {
-  Oversight: "#9a7783",
-  Executive: "#88b5c0",
-  Division: "#65948d",
-  Department: "#6d89b7",
-  Section: "#c6a877",
+  Oversight: "#af6a84",
+  Executive: "#54bdd3",
+  Division: "#419b90",
+  Department: "#5987d5",
+  Section: "#d5a34a",
 } as const;
 
 const initials = (name: string) => name.split(" ").map((w) => w[0]).slice(0, 2).join("");
@@ -50,7 +51,7 @@ interface FactItem { label: string; value: number; tone?: "warn" | "bad"; onClic
 
 /** A small labelled strip of figures: each number sits above the words that say what it counts. */
 const Facts = ({ items, className = "" }: { items: FactItem[]; className?: string }) => (
-  <dl className={`grid grid-flow-col auto-cols-fr rounded-xl border border-line bg-inset divide-x divide-[rgba(40,52,90,0.11)] overflow-hidden ${className}`}>
+  <dl className={`grid grid-flow-col auto-cols-fr rounded-xl border border-line bg-inset divide-x divide-[rgba(37,51,98,0.11)] overflow-hidden ${className}`}>
     {items.map((f) => {
       const tone = f.value === 0 ? "text-slate-500" : f.tone === "bad" ? "text-rose-300" : f.tone === "warn" ? "text-amber-300" : "text-slate-100";
       const body = (
@@ -130,7 +131,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
         <span className="absolute left-0 top-0 w-px" style={{ background: LINE, height: last ? 28 : "100%" }} />
         <span className="absolute left-0 top-7 w-5 h-px" style={{ background: LINE }} />
         <div data-dept={dep.id} className={`rounded-2xl transition-opacity ${dim ? "opacity-35" : ""}`}
-          style={{ background: "rgba(255,255,255,0.7)", border: `1px solid ${unitHit(dep) ? "rgba(101,148,141,0.6)" : "rgba(109,137,183,0.22)"}` }}>
+          style={{ background: "rgba(255,255,255,0.7)", border: `1px solid ${unitHit(dep) ? "rgba(65,155,144,0.6)" : "rgba(89,135,213,0.22)"}` }}>
           <button onClick={() => setClosed((c) => ({ ...c, [dep.id]: !c[dep.id] }))} aria-expanded={isOpen}
             className="w-full flex items-start gap-2.5 px-3 py-2.5 text-left rounded-2xl hover:bg-inset transition-colors">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: TONE.Department + "1f", color: TONE.Department }}><Building2 size={15} /></div>
@@ -154,7 +155,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
               {(dep.children ?? []).map((sec) => {
                 const secLit = depLit || unitHit(sec);
                 return (
-                  <div key={sec.id} className={`rounded-xl px-1.5 pt-2 pb-1 ${unitHit(sec) ? "ring-1 ring-teal-400/60" : ""}`} style={{ background: "rgba(40,52,90,0.025)", borderLeft: `2px solid ${TONE.Section}88` }}>
+                  <div key={sec.id} className={`rounded-xl px-1.5 pt-2 pb-1 ${unitHit(sec) ? "ring-1 ring-teal-400/60" : ""}`} style={{ background: "rgba(37,51,98,0.025)", borderLeft: `2px solid ${TONE.Section}88` }}>
                     <div className="px-2 pb-1">
                       <Level color={TONE.Section}>Section</Level>
                       <div className="text-[13px] font-medium text-slate-200 leading-snug">{sec.name}</div>
@@ -183,8 +184,8 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
           ["Departments", departments.length, Building2, TONE.Department],
           ["Sections", sections.length, Network, TONE.Section],
           ["People", total.people, Users, "#414b66"],
-          ["Open tasks", total.open, UserRound, "#d5c18e"],
-          ["Overdue tasks", total.overdue, UserRound, "#ce9ca3"],
+          ["Open tasks", total.open, UserRound, "#debf70"],
+          ["Overdue tasks", total.overdue, UserRound, "#ec8a9b"],
         ] as const).map(([label, value, Icon, color]) => (
           <Card key={label} className="px-4 py-3 flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: color + "1a", color }}><Icon size={16} /></div>
@@ -219,7 +220,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
 
         {/* ── Top of the house ── */}
         <div className="flex flex-col items-center">
-          <div className="rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-full" style={{ background: "rgba(154,119,131,0.08)", border: "1px solid rgba(154,119,131,0.35)" }}>
+          <div className="rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-full" style={{ background: "rgba(175,106,132,0.08)", border: "1px solid rgba(175,106,132,0.35)" }}>
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: TONE.Oversight + "22", color: TONE.Oversight }}><Landmark size={16} /></div>
             <div className="min-w-0">
               <Level color={TONE.Oversight}>Oversight</Level>
@@ -228,7 +229,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
             </div>
           </div>
           <span className="w-px h-6" style={{ background: LINE }} />
-          <div className="rounded-2xl px-5 py-3 flex items-center gap-3 max-w-full" style={{ background: "linear-gradient(180deg, rgba(102,149,163,0.14), rgba(255,255,255,0.75))", border: "1px solid rgba(102,149,163,0.45)", boxShadow: "0 0 28px rgba(101,148,141,0.12)" }}>
+          <div className="rounded-2xl px-5 py-3 flex items-center gap-3 max-w-full" style={{ background: "linear-gradient(180deg, rgba(65,154,177,0.14), rgba(255,255,255,0.75))", border: "1px solid rgba(65,154,177,0.45)", boxShadow: "0 0 28px rgba(65,155,144,0.12)" }}>
             <Avatar name={chief.person.name} color={TONE.Executive} size={42} />
             <div className="min-w-0">
               <Level color={TONE.Executive}>Executive</Level>
@@ -252,7 +253,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
                 <span className="hidden xl:block absolute top-0 h-px" style={{ background: LINE, left: i === 0 ? "50%" : -8, right: i === ORG.length - 1 ? "50%" : -8 }} />
                 <span className="hidden xl:block absolute top-0 left-1/2 w-px h-6" style={{ background: LINE }} />
                 <div data-division={div.id} className={`rounded-2xl p-3.5 transition-opacity ${dim ? "opacity-35" : ""}`}
-                  style={{ background: "linear-gradient(180deg, rgba(101,148,141,0.13), rgba(255,255,255,0.7))", border: `1px solid ${divLit ? "rgba(101,148,141,0.75)" : "rgba(101,148,141,0.32)"}`, borderTop: `3px solid ${TONE.Division}` }}>
+                  style={{ background: "linear-gradient(180deg, rgba(65,155,144,0.13), rgba(255,255,255,0.7))", border: `1px solid ${divLit ? "rgba(65,155,144,0.75)" : "rgba(65,155,144,0.32)"}`, borderTop: `3px solid ${TONE.Division}` }}>
                   <Level color={TONE.Division}>Division</Level>
                   <div className="text-[15px] font-semibold text-slate-50 leading-snug min-h-[2.6em]">{div.name}</div>
                   <div className="flex items-center gap-2 mt-2">
@@ -279,7 +280,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
         </div>
 
         {/* ── Guidance ── */}
-        <div className="mt-3 rounded-xl px-4 py-3 flex items-start gap-3 text-sm" style={{ background: "rgba(101,148,141,0.06)", border: "1px solid rgba(101,148,141,0.18)" }}>
+        <div className="mt-3 rounded-xl px-4 py-3 flex items-start gap-3 text-sm" style={{ background: "rgba(65,155,144,0.06)", border: "1px solid rgba(65,155,144,0.18)" }}>
           <Info size={16} className="text-teal-300 flex-shrink-0 mt-0.5" />
           <p className="text-slate-300">
             <span className="font-semibold text-slate-100">Why governance leads.</span> Every risk, control, impact analysis, plan, asset, incident and action traces to a person on this chart. Permissions, approval routes and escalations all follow where someone sits here.
@@ -290,7 +291,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
       {sel && (
         <div className="fixed inset-0 z-50 flex justify-end" onClick={() => setSel(null)}>
           <div className="absolute inset-0 bg-[rgba(27,34,54,0.34)] backdrop-blur-[3px]" />
-          <div className="relative w-full max-w-md bg-white border-l border-line h-full overflow-y-auto shadow-2xl p-6" onClick={(e) => e.stopPropagation()}>
+          <SidePanelSurface width="max-w-md" className="bg-white p-6">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <Avatar name={sel.name} size={48} />
@@ -315,7 +316,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
                 </button>
               ))}
             </div>
-          </div>
+          </SidePanelSurface>
         </div>
       )}
       <NotifyModal person={notify} onClose={() => setNotify(null)} />

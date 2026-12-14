@@ -258,7 +258,7 @@ const Progress = ({ inc }: { inc: IncidentEvent }) => {
             <li key={s} aria-current={current ? "step" : undefined}
               className={`rounded-xl border px-3 py-2 ${current ? "border-teal-400/70 bg-teal-500/10" : done ? "border-line bg-inset" : "border-dashed border-slate-600"}`}>
               <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-semibold ${done ? "text-white" : current ? "bg-teal-900 text-teal-300" : "bg-inset-2 text-slate-500"}`} style={done ? { background: "#5a9079" } : undefined}>
+                <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-semibold ${done ? "text-white" : current ? "bg-teal-900 text-teal-300" : "bg-inset-2 text-slate-500"}`} style={done ? { background: "#3d9674" } : undefined}>
                   {done ? <Check size={10} /> : i + 1}
                 </span>
                 {done ? "Done" : current ? (offPath ? inc.status : "Now") : "To come"}
@@ -396,19 +396,19 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
       </div>
 
       {/* What happens next */}
-      <section className="rounded-2xl border p-5" style={{ background: mine ? "rgba(90,144,121,0.13)" : "rgba(255,255,255,0.45)", borderColor: mine ? "rgba(90,144,121,0.40)" : "rgba(40,52,90,0.10)" }} data-next>
+      <section className="rounded-2xl border p-5" style={{ background: mine ? "rgba(61,150,116,0.13)" : "rgba(255,255,255,0.45)", borderColor: mine ? "rgba(61,150,116,0.40)" : "rgba(37,51,98,0.10)" }} data-next>
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-300"><ClipboardList size={14} /> What happens next</div>
         <p className="text-sm text-slate-100 mt-1.5"><span className="text-slate-400">Waiting for:</span> {waitingFor(inc)}</p>
         {reviewOpen && <p className="text-sm text-slate-100 mt-1"><span className="text-slate-400">Linked risk review ({review!.status.toLowerCase()}):</span> waiting for the Risk Specialist. It does not hold up this case.</p>}
 
         {mine ? (
           <>
-            <p className="text-sm font-medium mt-3" style={{ color: "#35604f" }}>This is waiting for you, {user.name}.</p>
+            <p className="text-sm font-medium mt-3" style={{ color: "#26634d" }}>This is waiting for you, {user.name}.</p>
             {can.has("requestClosure") && (
               <div className="mt-2 rounded-xl bg-white/70 border border-line p-3">
                 <div className="text-xs font-semibold text-slate-300">Before you can {risk ? "request closure" : "send it for HSE review"}</div>
                 {gaps.length === 0 ? (
-                  <p className="text-sm text-slate-200 mt-1 flex items-center gap-1.5"><Check size={14} style={{ color: "#5a9079" }} /> Everything needed is recorded.</p>
+                  <p className="text-sm text-slate-200 mt-1 flex items-center gap-1.5"><Check size={14} style={{ color: "#3d9674" }} /> Everything needed is recorded.</p>
                 ) : (
                   <ul className="mt-1 space-y-1">{gaps.map((g) => <li key={g} className="text-sm text-slate-200 flex gap-2"><span className="text-slate-500">○</span>{g}</li>)}</ul>
                 )}
@@ -558,7 +558,7 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                   <span>Owner: {x.owner}</span>
-                  <span style={late ? { color: "#7d4d35", fontWeight: 600 } : undefined}>Due {when(x.due)}{late ? " (overdue)" : ""}</span>
+                  <span style={late ? { color: "#884623", fontWeight: 600 } : undefined}>Due {when(x.due)}{late ? " (overdue)" : ""}</span>
                   <span>{x.progress}% done</span>
                   {x.blocker && <span>Blocked by: {x.blocker}</span>}
                   {x.evidence && <span>Evidence: {x.evidence}</span>}
@@ -640,7 +640,7 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
         <ol className="space-y-2.5">
           {[...history].reverse().map((h, i) => (
             <li key={i} className="flex gap-3">
-              <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: "#4773a1" }} />
+              <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: "#3073b4" }} />
               <div className="min-w-0">
                 <div className="text-sm text-slate-100">{h.action}</div>
                 <div className="text-xs text-slate-500">{h.by} ({h.role}) · {when(h.at)}{h.before || h.after ? ` · ${[h.before, h.after].filter(Boolean).join(" → ")}` : ""}</div>

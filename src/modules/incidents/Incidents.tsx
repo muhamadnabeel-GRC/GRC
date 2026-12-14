@@ -116,7 +116,7 @@ export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
         <div className="space-y-3">
           <p className="text-sm text-slate-400">
             Reports sent by {user.name}: <b className="text-slate-200">{mine.filter((i) => i.status !== "Draft").length} sent</b>, <b className="text-slate-200">{mine.filter((i) => i.status === "Draft").length} still in draft</b>
-            {mine.some(me) && <>, <b style={{ color: "#35604f" }}>{mine.filter(me).length} waiting for you</b></>}. Drafts are visible only to you.
+            {mine.some(me) && <>, <b style={{ color: "#26634d" }}>{mine.filter(me).length} waiting for you</b></>}. Drafts are visible only to you.
           </p>
           {mine.length === 0 ? (
             <Card className="p-6 text-sm text-slate-400">

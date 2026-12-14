@@ -31,8 +31,9 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    Soft Glass theme.
 
-   A light, matte look: a soft grey canvas with dusty-rose and blue-grey washes with soft colour washes,
-   white frosted-glass cards, navy ink and navy pill buttons, and muted accents.
+   A light, matte look: a cool pale canvas with faint indigo, teal and rose washes,
+   white frosted-glass cards, navy ink and navy pill buttons, and accents that are
+   soft but clearly coloured (never neon, never grey).
 
    Tailwind v4 reads its theme from CSS, so this block plays the role of
    tailwind.config.ts. Values chosen at runtime (charts, SVG) are mirrored in
@@ -46,31 +47,31 @@
      accent-400…700 solid fills (white text works on 600 and 700)
    ──────────────────────────────────────────────────────────────────────────── */
 @theme {
-  --color-canvas: #efeef2;
+  --color-canvas: #eef1f8;
   --color-panel: #ffffff;
   --color-ink: #1b2236;
   --color-ink-2: #55607a;
   --color-ink-3: #68728a;
-  --color-navy: #232c47;
-  --color-navy-soft: #323d60;
-  --color-teal: #557e79;
-  --color-cyan: #58818e;
+  --color-navy: #1f2a52;
+  --color-navy-soft: #2e3b6c;
+  --color-teal: #36837c;
+  --color-cyan: #38859b;
   --color-field: #ffffff;
-  --color-tab-active: #232c47;
+  --color-tab-active: #1f2a52;
   /* Hairlines and soft inset fills, as translucent ink so they sit on any surface. */
-  --color-line: rgb(40 52 90 / 0.11);
-  --color-inset: rgb(40 52 90 / 0.045);
-  --color-inset-2: rgb(40 52 90 / 0.085);
-  --color-domain-erm: #557e79;
-  --color-domain-isms: #8d6b75;
-  --color-domain-bcms: #58818e;
+  --color-line: rgb(37 51 98 / 0.11);
+  --color-inset: rgb(37 51 98 / 0.045);
+  --color-inset-2: rgb(37 51 98 / 0.085);
+  --color-domain-erm: #36837c;
+  --color-domain-isms: #a15e74;
+  --color-domain-bcms: #38859b;
   --font-sans: "Google Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Google Sans Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-display: "Google Sans", ui-sans-serif, system-ui, sans-serif;
 
   --color-slate-50: #131a2c;
   --color-slate-100: #1b2236;
-  --color-slate-200: #2a3350;
+  --color-slate-200: #26315c;
   --color-slate-300: #414b66;
   --color-slate-400: #56607a;
   --color-slate-500: #68728a;
@@ -80,22 +81,22 @@
   --color-slate-900: #f3f5fa;
   --color-slate-950: #e9ecf4;
 
-  --color-teal-50: #082b2a; --color-teal-100: #204744; --color-teal-200: #2c5350; --color-teal-300: #406762; --color-teal-400: #6c9e96; --color-teal-500: #6c9e96; --color-teal-600: #557e79; --color-teal-700: #406762; --color-teal-800: #bce6dd; --color-teal-900: #d1f6ee; --color-teal-950: #f1fcf9;
-  --color-cyan-50: #0e303e; --color-cyan-100: #284957; --color-cyan-200: #345763; --color-cyan-300: #456975; --color-cyan-400: #6c9faa; --color-cyan-500: #6c9faa; --color-cyan-600: #58818e; --color-cyan-700: #456975; --color-cyan-800: #bde8ed; --color-cyan-900: #d4f6f9; --color-cyan-950: #eefcfd;
-  --color-sky-50: #142e3f; --color-sky-100: #2b4658; --color-sky-200: #375365; --color-sky-300: #426278; --color-sky-400: #6a98b3; --color-sky-500: #6a98b3; --color-sky-600: #547b95; --color-sky-700: #426278; --color-sky-800: #c1e4f6; --color-sky-900: #e3f1fb; --color-sky-950: #f2f9fd;
-  --color-blue-50: #222a42; --color-blue-100: #374362; --color-blue-200: #3e4f7a; --color-blue-300: #4b6091; --color-blue-400: #6d89b7; --color-blue-500: #6d89b7; --color-blue-600: #5971a2; --color-blue-700: #4b6091; --color-blue-800: #c5dcf8; --color-blue-900: #deebfb; --color-blue-950: #f1f6fd;
-  --color-indigo-50: #222046; --color-indigo-100: #3c3d5e; --color-indigo-200: #454673; --color-indigo-300: #54578a; --color-indigo-400: #797eb4; --color-indigo-500: #797eb4; --color-indigo-600: #63679b; --color-indigo-700: #54578a; --color-indigo-800: #ccd5f8; --color-indigo-900: #e3e9fc; --color-indigo-950: #f0f3fd;
-  --color-violet-50: #33252b; --color-violet-100: #4a363e; --color-violet-200: #5f4650; --color-violet-300: #74555f; --color-violet-400: #b0929a; --color-violet-500: #a98a93; --color-violet-600: #8d6b75; --color-violet-700: #74555f; --color-violet-800: #e6dadd; --color-violet-900: #f1eaec; --color-violet-950: #f8f5f6;
-  --color-purple-50: #33252b; --color-purple-100: #4a363e; --color-purple-200: #5f4650; --color-purple-300: #74555f; --color-purple-400: #b0929a; --color-purple-500: #a98a93; --color-purple-600: #8d6b75; --color-purple-700: #74555f; --color-purple-800: #e6dadd; --color-purple-900: #f1eaec; --color-purple-950: #f8f5f6;
-  --color-rose-50: #371b20; --color-rose-100: #653841; --color-rose-200: #754049; --color-rose-300: #8a4d54; --color-rose-400: #b7767c; --color-rose-500: #b7767c; --color-rose-600: #a06167; --color-rose-700: #8a4d54; --color-rose-800: #f9d2d7; --color-rose-900: #fce7e8; --color-rose-950: #fef2f3;
-  --color-red-50: #351918; --color-red-100: #5f3937; --color-red-200: #71413e; --color-red-300: #894d48; --color-red-400: #b67572; --color-red-500: #b67572; --color-red-600: #a0615c; --color-red-700: #894d48; --color-red-800: #f9cfcf; --color-red-900: #fbe5e5; --color-red-950: #fdf3f3;
-  --color-amber-50: #391f13; --color-amber-100: #5d4133; --color-amber-200: #704f3e; --color-amber-300: #8a634b; --color-amber-400: #c4a274; --color-amber-500: #c4a274; --color-amber-600: #a98260; --color-amber-700: #8a634b; --color-amber-800: #e8dfbc; --color-amber-900: #f8f0cc; --color-amber-950: #fdfaed;
-  --color-orange-50: #371c15; --color-orange-100: #5e3e34; --color-orange-200: #744c3f; --color-orange-300: #925f4c; --color-orange-400: #c08a6c; --color-orange-500: #c08a6c; --color-orange-600: #b1775e; --color-orange-700: #925f4c; --color-orange-800: #f0d8bd; --color-orange-900: #fbecd9; --color-orange-950: #fdf7ef;
-  --color-yellow-50: #392211; --color-yellow-100: #5d4531; --color-yellow-200: #69533d; --color-yellow-300: #80664a; --color-yellow-400: #c0ab78; --color-yellow-500: #c0ab78; --color-yellow-600: #a28961; --color-yellow-700: #80664a; --color-yellow-800: #ebe6bf; --color-yellow-900: #f7f4d1; --color-yellow-950: #fcfaea;
-  --color-emerald-50: #062820; --color-emerald-100: #224439; --color-emerald-200: #2f5145; --color-emerald-300: #426457; --color-emerald-400: #699d86; --color-emerald-500: #699d86; --color-emerald-600: #547f6c; --color-emerald-700: #426457; --color-emerald-800: #c1e5d4; --color-emerald-900: #d5f6e5; --color-emerald-950: #eefbf5;
-  --color-green-50: #0f2919; --color-green-100: #2e4936; --color-green-200: #3c5643; --color-green-300: #4a6d53; --color-green-400: #73a880; --color-green-500: #73a880; --color-green-600: #5d8a68; --color-green-700: #4a6d53; --color-green-800: #ccedd7; --color-green-900: #dff9e8; --color-green-950: #f1fcf4;
+  --color-teal-50: #082b2a; --color-teal-100: #1a4845; --color-teal-200: #205551; --color-teal-300: #2a6b64; --color-teal-400: #45a598; --color-teal-500: #45a598; --color-teal-600: #36837c; --color-teal-700: #2a6b64; --color-teal-800: #a2edde; --color-teal-900: #c3faef; --color-teal-950: #f1fcf9;
+  --color-cyan-50: #0e303e; --color-cyan-100: #1b4a5d; --color-cyan-200: #22596a; --color-cyan-300: #2c6c7f; --color-cyan-400: #46a4b7; --color-cyan-500: #46a4b7; --color-cyan-600: #38859b; --color-cyan-700: #2c6c7f; --color-cyan-800: #acecf3; --color-cyan-900: #cef8fb; --color-cyan-950: #eefcfd;
+  --color-sky-50: #0e2e42; --color-sky-100: #1a4762; --color-sky-200: #215573; --color-sky-300: #286489; --color-sky-400: #439bca; --color-sky-500: #439bca; --color-sky-600: #347da9; --color-sky-700: #286489; --color-sky-800: #c1e4f6; --color-sky-900: #e3f1fb; --color-sky-950: #f2f9fd;
+  --color-blue-50: #1e294c; --color-blue-100: #374362; --color-blue-200: #3e4f7a; --color-blue-300: #3e5daa; --color-blue-400: #5987d5; --color-blue-500: #5987d5; --color-blue-600: #4a6ebc; --color-blue-700: #3e5daa; --color-blue-800: #c5dcf8; --color-blue-900: #deebfb; --color-blue-950: #f1f6fd;
+  --color-indigo-50: #221d4d; --color-indigo-100: #3c3d5e; --color-indigo-200: #454673; --color-indigo-300: #5151a2; --color-indigo-400: #7479ce; --color-indigo-500: #7479ce; --color-indigo-600: #5f61b4; --color-indigo-700: #5151a2; --color-indigo-800: #ccd5f8; --color-indigo-900: #e3e9fc; --color-indigo-950: #f0f3fd;
+  --color-violet-50: #39212c; --color-violet-100: #53303f; --color-violet-200: #6d3c52; --color-violet-300: #86495f; --color-violet-400: #c38899; --color-violet-500: #bc7f93; --color-violet-600: #a15e74; --color-violet-700: #86495f; --color-violet-800: #e6dadd; --color-violet-900: #f1eaec; --color-violet-950: #f8f5f6;
+  --color-purple-50: #39212c; --color-purple-100: #53303f; --color-purple-200: #6d3c52; --color-purple-300: #86495f; --color-purple-400: #c38899; --color-purple-500: #bc7f93; --color-purple-600: #a15e74; --color-purple-700: #86495f; --color-purple-800: #e6dadd; --color-purple-900: #f1eaec; --color-purple-950: #f8f5f6;
+  --color-rose-50: #42101c; --color-rose-100: #76283d; --color-rose-200: #8a2c42; --color-rose-300: #9c3d4c; --color-rose-400: #cc6774; --color-rose-500: #cc6774; --color-rose-600: #b4525f; --color-rose-700: #9c3d4c; --color-rose-800: #f9d2d7; --color-rose-900: #fce7e8; --color-rose-950: #fef2f3;
+  --color-red-50: #400d0f; --color-red-100: #6f2c2c; --color-red-200: #892b2b; --color-red-300: #9c3d39; --color-red-400: #cb6765; --color-red-500: #cb6765; --color-red-600: #b4524d; --color-red-700: #9c3d39; --color-red-800: #f9cfcf; --color-red-900: #fbe5e5; --color-red-950: #fdf3f3;
+  --color-amber-50: #3f1b09; --color-amber-100: #6b3a1f; --color-amber-200: #834521; --color-amber-300: #9c592b; --color-amber-400: #d59c48; --color-amber-500: #d59c48; --color-amber-600: #bc7a3a; --color-amber-700: #9c592b; --color-amber-800: #ecdfab; --color-amber-900: #fbf0be; --color-amber-950: #fdfaed;
+  --color-orange-50: #411408; --color-orange-100: #6d3523; --color-orange-200: #8b3c21; --color-orange-300: #a9502c; --color-orange-400: #d67e4a; --color-orange-500: #d67e4a; --color-orange-600: #c66b42; --color-orange-700: #a9502c; --color-orange-800: #f8d6b0; --color-orange-900: #fbecd9; --color-orange-950: #fdf7ef;
+  --color-yellow-50: #3c200a; --color-yellow-100: #68401b; --color-yellow-200: #764e21; --color-yellow-300: #8e612b; --color-yellow-400: #cca84b; --color-yellow-500: #cca84b; --color-yellow-600: #af853b; --color-yellow-700: #8e612b; --color-yellow-800: #eee6b1; --color-yellow-900: #f9f5c1; --color-yellow-950: #fdfae3;
+  --color-emerald-50: #062820; --color-emerald-100: #184638; --color-emerald-200: #1f5443; --color-emerald-300: #296954; --color-emerald-400: #44a480; --color-emerald-500: #44a480; --color-emerald-600: #368567; --color-emerald-700: #296954; --color-emerald-800: #aceccf; --color-emerald-900: #c9fae2; --color-emerald-950: #eefbf5;
+  --color-green-50: #0a2a17; --color-green-100: #1b4d2e; --color-green-200: #225c37; --color-green-300: #2d7445; --color-green-400: #55af70; --color-green-500: #55af70; --color-green-600: #3a9257; --color-green-700: #2d7445; --color-green-800: #c1f1d1; --color-green-900: #d7fce4; --color-green-950: #f1fcf4;
   --color-fuchsia-200: #4d5670; --color-fuchsia-500: #7d86a0;
-  --color-pink-300: #885068; --color-pink-500: #b87c96;
+  --color-pink-300: #99406a; --color-pink-500: #cb6e99;
 }
 
 /* White frosted-glass card */
@@ -104,15 +105,15 @@
   backdrop-filter: blur(16px) saturate(1.15);
   border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 0 0 1px rgba(40, 52, 90, 0.05),
-    0 1px 2px rgba(40, 52, 90, 0.05),
+    0 0 0 1px rgba(37, 51, 98, 0.05),
+    0 1px 2px rgba(37, 51, 98, 0.05),
     0 14px 34px -16px rgba(59, 66, 92, 0.22);
 }
 
 /* A quieter, flatter panel for boxes that sit inside a card */
 @utility glass-inset {
-  background: rgba(40, 52, 90, 0.04);
-  border: 1px solid rgba(40, 52, 90, 0.08);
+  background: rgba(37, 51, 98, 0.04);
+  border: 1px solid rgba(37, 51, 98, 0.08);
 }
 
 /* Form field shell: solid white with a clear edge, so a field never reads as a tab or a label */
@@ -120,30 +121,30 @@
   background: #ffffff;
   border: 1px solid #cdd3e2;
   color: #1b2236;
-  box-shadow: 0 1px 1.5px rgba(40, 52, 90, 0.05);
+  box-shadow: 0 1px 1.5px rgba(37, 51, 98, 0.05);
 }
 
 /* Primary action: navy pill */
 @utility btn-primary {
-  background: linear-gradient(180deg, #2c3657, #1f2843);
+  background: linear-gradient(180deg, #273464, #1b264e);
   color: #ffffff;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 6px 14px -6px rgba(31, 40, 67, 0.55);
+    0 6px 14px -6px rgba(27, 38, 78, 0.55);
   &:hover:not(:disabled) {
-    background: linear-gradient(180deg, #37426a, #273152);
+    background: linear-gradient(180deg, #37426a, #232f5e);
   }
 }
 
 /* Soft accent halo (kept under its old name) */
 @utility glow-teal {
-  filter: drop-shadow(0 4px 10px rgba(85, 126, 121, 0.28));
+  filter: drop-shadow(0 4px 10px rgba(54, 131, 124, 0.28));
 }
 
 @layer base {
   html,
   body {
-    background: #efeef2;
+    background: #eef1f8;
     color: #1b2236;
     -webkit-font-smoothing: antialiased;
   }
@@ -175,25 +176,25 @@
   input[type="checkbox"],
   input[type="radio"],
   input[type="range"] {
-    accent-color: #232c47;
+    accent-color: #1f2a52;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(40, 52, 90, 0.22) transparent;
+    scrollbar-color: rgba(37, 51, 98, 0.22) transparent;
   }
   *::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   *::-webkit-scrollbar-thumb {
-    background: rgba(40, 52, 90, 0.18);
+    background: rgba(37, 51, 98, 0.18);
     border-radius: 999px;
     border: 2px solid transparent;
     background-clip: padding-box;
   }
   *::-webkit-scrollbar-thumb:hover {
-    background: rgba(40, 52, 90, 0.32);
+    background: rgba(37, 51, 98, 0.32);
     background-clip: padding-box;
     border: 2px solid transparent;
   }
@@ -262,13 +263,14 @@ select option {
   color: #1b2236;
 }
 
-/* The page backdrop: pale canvas with three soft colour washes. */
+/* The page backdrop: a cool, pale canvas with three soft washes of the system colours
+   (indigo, teal and rose), kept faint so the white cards stay in front. */
 .app-canvas {
   background:
-    radial-gradient(900px 560px at 88% -10%, rgba(218, 205, 208, 0.85), transparent 62%),
-    radial-gradient(820px 560px at -8% 18%, rgba(176, 184, 202, 0.42), transparent 60%),
-    radial-gradient(900px 620px at 62% 112%, rgba(232, 221, 214, 0.7), transparent 60%),
-    #efeef2;
+    radial-gradient(980px 600px at 90% -12%, rgba(176, 182, 250, 0.42), transparent 62%),
+    radial-gradient(860px 600px at -10% 14%, rgba(150, 214, 204, 0.30), transparent 60%),
+    radial-gradient(940px 640px at 64% 114%, rgba(240, 186, 208, 0.34), transparent 60%),
+    #eef1f8;
 }
 
 /* ── Buttons ──────────────────────────────────────────────────────────────────
@@ -278,21 +280,21 @@ button.btn-primary:not(:disabled):hover {
   transform: translateY(-1px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 12px 24px -10px rgba(31, 40, 67, 0.65),
-    0 0 0 4px rgba(35, 44, 71, 0.1);
+    0 12px 24px -10px rgba(27, 38, 78, 0.65),
+    0 0 0 4px rgba(31, 42, 82, 0.1);
 }
 button[class*="text-white"]:not(.btn-primary):not(:disabled):hover {
   transform: translateY(-1px);
   filter: brightness(1.06);
   box-shadow:
-    0 12px 22px -12px rgba(35, 44, 71, 0.55),
-    0 0 0 4px rgba(35, 44, 71, 0.07);
+    0 12px 22px -12px rgba(31, 42, 82, 0.55),
+    0 0 0 4px rgba(31, 42, 82, 0.07);
 }
 button[class~="border"]:not(.btn-primary):not([role="tab"]):not(:disabled):hover {
   transform: translateY(-1px);
   box-shadow:
-    0 10px 20px -12px rgba(35, 44, 71, 0.4),
-    0 0 0 3px rgba(35, 44, 71, 0.05);
+    0 10px 20px -12px rgba(31, 42, 82, 0.4),
+    0 0 0 3px rgba(31, 42, 82, 0.05);
 }
 button:not(:disabled):active {
   transform: translateY(0) scale(0.985);
@@ -317,8 +319,8 @@ button:not(:disabled):active {
   color: #1b2236;
   transform: translateY(-1px);
   box-shadow:
-    0 0 0 1px rgba(40, 52, 90, 0.06),
-    0 8px 18px -10px rgba(35, 44, 71, 0.4);
+    0 0 0 1px rgba(37, 51, 98, 0.06),
+    0 8px 18px -10px rgba(31, 42, 82, 0.4);
 }
 [data-tabbar]:hover [role="tab"][aria-selected="false"]:not(:hover) {
   opacity: 0.62;
@@ -344,8 +346,8 @@ button:not(:disabled):active {
    A summary figure that leads somewhere lifts slightly when pointed at and its
    arrow slides forward, so it reads as a link rather than a label. */
 .tile-link { cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-.tile-link:hover, .tile-link:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(40, 52, 90, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important; border-color: rgba(40, 52, 90, 0.22) !important; }
-.tile-link:focus-visible { outline: 2px solid #232c47; outline-offset: 2px; }
+.tile-link:hover, .tile-link:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(37, 51, 98, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important; border-color: rgba(37, 51, 98, 0.22) !important; }
+.tile-link:focus-visible { outline: 2px solid #1f2a52; outline-offset: 2px; }
 .tile-link-arrow { opacity: .55; transition: transform .18s ease, opacity .18s ease; }
 .tile-link:hover .tile-link-arrow, .tile-link:focus-visible .tile-link-arrow { transform: translateX(3px); opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
@@ -353,3 +355,16 @@ button:not(:disabled):active {
   .tile-link:hover, .tile-link:focus-visible { transform: none; }
   .tile-link:hover .tile-link-arrow { transform: none; }
 }
+
+/* ── Arc gauges ───────────────────────────────────────────────────────────────
+   The filled part of a gauge sweeps round to its reading, and the marker travels with it. */
+.arc-gauge-bar { transition: stroke-dasharray 1.1s cubic-bezier(0.3, 1, 0.4, 1); }
+.arc-gauge-mark { transition: transform 1.1s cubic-bezier(0.3, 1, 0.4, 1); }
+.arc-gauge line { transition: stroke 0.5s ease 0.5s; }
+@media (prefers-reduced-motion: reduce) {
+  .arc-gauge-bar, .arc-gauge-mark, .arc-gauge line { transition: none; }
+}
+
+/* ── Chart legends ────────────────────────────────────────────────────────────
+   The dot carries the colour; the words stay in ink so they are always readable. */
+.recharts-legend-item-text { color: #414b66 !important; }

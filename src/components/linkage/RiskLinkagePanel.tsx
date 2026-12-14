@@ -21,9 +21,9 @@ interface RiskLinkagePanelProps {
 }
 
 const SEV = {
-  high: { color: "#8f524d", bg: "rgba(182,117,114,0.1)", label: "High" },
-  med: { color: "#8f5f49", bg: "rgba(192,138,108,0.08)", label: "Medium" },
-  low: { color: "#56607a", bg: "rgba(40,52,90,0.036)", label: "Info" },
+  high: { color: "#a2433e", bg: "rgba(203,103,101,0.1)", label: "High" },
+  med: { color: "#a3532b", bg: "rgba(214,126,74,0.08)", label: "Medium" },
+  low: { color: "#56607a", bg: "rgba(37,51,98,0.036)", label: "Info" },
 } as const;
 
 const Column = ({ title, hint, tip, icon: Icon, color, count, children }: { title: string; hint: string; tip?: GlossaryKey; icon: typeof Lock; color: string; count?: number; children: ReactNode }) => (
@@ -201,7 +201,7 @@ export const RiskLinkagePanel = ({ linkage: l, ctx, onOpenAsset, onOpenRisk, sta
       )}
     </Column>,
 
-    <Column key="bcp" title="Continuity plans" hint="How we would recover" icon={FileWarning} color="#465d8c" count={l.bcps.length}>
+    <Column key="bcp" title="Continuity plans" hint="How we would recover" icon={FileWarning} color="#375aa5" count={l.bcps.length}>
       {l.bcps.map((b) => (
         <div key={b.id} className="rounded-lg p-2.5 bg-inset">
           <div className="flex items-center justify-between gap-2">
