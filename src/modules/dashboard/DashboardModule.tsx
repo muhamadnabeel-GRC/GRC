@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Activity, AlertTriangle, BarChart3, BookOpen, Eye, LayoutDashboard, Link2, Lock, Plus, Shield, Zap } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { grad } from "@/components/charts/gradients";
 import { TierStrip } from "@/components/charts/TierStrip";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
@@ -118,7 +119,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               <ResponsiveContainer width="100%" height={150}>
                 <PieChart>
                   <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={40} outerRadius={64} paddingAngle={2} stroke="#ffffff" strokeWidth={2}>
-                    {data.map((d, i) => <Cell key={i} fill={d.color || CATC[i % CATC.length]} />)}
+                    {data.map((d, i) => <Cell key={i} fill={grad(d.color || CATC[i % CATC.length], "d")} />)}
                   </Pie>
                   <Tooltip formatter={(v, n) => [`${v} (${Math.round((v / total) * 100)}%)`, n]} contentStyle={{ fontSize: 12, borderRadius: 10, border: "1px solid #26315c" }} />
                 </PieChart>
@@ -158,7 +159,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   <ResponsiveContainer width="100%" height={216}>
                     <PieChart>
                       <Pie data={finalPie} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={64} outerRadius={94} paddingAngle={2} stroke="none">
-                        {finalPie.map((f, i) => <Cell key={i} fill={f.color} />)}
+                        {finalPie.map((f, i) => <Cell key={i} fill={grad(f.color, "d")} />)}
                       </Pie>
                       <Tooltip formatter={(v, n) => [`${v} risks`, n]} contentStyle={{ fontSize: 12, borderRadius: 10, background: "#ffffff", border: "1px solid rgba(37,51,98,0.14)", color: "#26315c" }} />
                     </PieChart>
@@ -279,14 +280,14 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                     <BarChart data={ratingDist} margin={{ top: 20 }}>
                       <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
                       <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} />
-                      <Bar dataKey="count" name="Risks" radius={[6, 6, 0, 0]} barSize={42} cursor="pointer" onClick={(d) => toRegister({ inherent: d.name })}>{ratingDist.map(d => <Cell key={d.name} fill={LEVEL_FILL[d.name]} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar>
+                      <Bar dataKey="count" name="Risks" radius={[6, 6, 0, 0]} barSize={42} cursor="pointer" onClick={(d) => toRegister({ inherent: d.name })}>{ratingDist.map(d => <Cell key={d.name} fill={grad(LEVEL_FILL[d.name])} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Risk by category</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={catPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{catPie.map((c, i) => <Cell key={i} fill={CC[i % CC.length]} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 10 }} /></PieChart>
+                    <PieChart><Pie data={catPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{catPie.map((c, i) => <Cell key={i} fill={grad(CC[i % CC.length], "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 10 }} /></PieChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
@@ -294,7 +295,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   <ResponsiveContainer width="100%" height={190}>
                     <BarChart data={deptBar} layout="vertical" margin={{ left: 8, right: 16 }}>
                       <XAxis type="number" hide allowDecimals={false} /><YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
-                      <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[0, 6, 6, 0]} fill="#419b90" barSize={13}><LabelList dataKey="count" position="right" style={{ fontSize: 10, fill: "#8a94ab" }} /></Bar>
+                      <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[0, 6, 6, 0]} fill={grad("#419b90", "h")} barSize={13}><LabelList dataKey="count" position="right" style={{ fontSize: 10, fill: "#8a94ab" }} /></Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </Card>
@@ -325,7 +326,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 <BarChart data={resDist}>
                   <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
                   <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} />
-                  <Bar dataKey="count" radius={[6, 6, 0, 0]}>{resDist.map(d => <Cell key={d.full} fill={RES_COLORS[d.full].dot} />)}</Bar>
+                  <Bar dataKey="count" radius={[6, 6, 0, 0]}>{resDist.map(d => <Cell key={d.full} fill={grad(RES_COLORS[d.full].dot)} />)}</Bar>
                 </BarChart>
               </ResponsiveContainer>
             </Card>
@@ -379,19 +380,19 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Processes by recovery priority</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <BarChart data={tierBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={40}>{tierBar.map(d => <Cell key={d.name} fill={tierColor[d.name]} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
+                    <BarChart data={tierBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={40}>{tierBar.map(d => <Cell key={d.name} fill={grad(tierColor[d.name])} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Process criticality</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={critPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{critPie.map((c, i) => <Cell key={i} fill={c.color} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
+                    <PieChart><Pie data={critPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{critPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">BIA status</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={statusPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{statusPie.map((c, i) => <Cell key={i} fill={c.color} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
+                    <PieChart><Pie data={statusPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{statusPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
                   </ResponsiveContainer>
                 </Card>
               </div>
@@ -448,19 +449,19 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Residual risk class</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <BarChart data={resBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#8a94ab" }} axisLine={false} tickLine={false} interval={0} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={34}>{resBar.map(d => <Cell key={d.full} fill={RES_COLORS[d.full].dot} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
+                    <BarChart data={resBar} margin={{ top: 10 }}><XAxis dataKey="name" tick={{ fontSize: 9, fill: "#8a94ab" }} axisLine={false} tickLine={false} interval={0} /><YAxis hide allowDecimals={false} /><Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="count" radius={[6, 6, 0, 0]} barSize={34}>{resBar.map(d => <Cell key={d.full} fill={grad(RES_COLORS[d.full].dot)} />)}<LabelList dataKey="count" position="top" style={{ fontSize: 11, fill: "#414b66", fontWeight: 600 }} /></Bar></BarChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Assets by criticality</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={critPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{critPie.map((c, i) => <Cell key={i} fill={c.color} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
+                    <PieChart><Pie data={critPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{critPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
                   </ResponsiveContainer>
                 </Card>
                 <Card className="p-5">
                   <div className="font-semibold text-slate-100 text-sm mb-1">Annex A (SoA) status</div>
                   <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={soaPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{soaPie.map((c, i) => <Cell key={i} fill={c.color} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
+                    <PieChart><Pie data={soaPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{soaPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
                   </ResponsiveContainer>
                 </Card>
               </div>
@@ -475,7 +476,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                   { d: "Availability", v: isRisks.filter(r => r.A >= 4).length },
                 ]}>
                   <XAxis dataKey="d" tick={{ fontSize: 11, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide allowDecimals={false} />
-                  <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="v" radius={[6, 6, 0, 0]} fill="#419b90" barSize={48} />
+                  <Tooltip cursor={{ fill: "rgba(37,51,98,0.06)" }} /><Bar dataKey="v" radius={[6, 6, 0, 0]} fill={grad("#419b90")} barSize={48} />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-xs text-slate-400">Counting risks with high (≥4) impact on each dimension.</p>

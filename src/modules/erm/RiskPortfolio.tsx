@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
+import { grad } from "@/components/charts/gradients";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Info, TrendingDown, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/Card";
@@ -120,7 +121,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <Tooltip {...tip} />
                   <Legend {...legend} />
                   {LEVELS.map((l) => (
-                    <Bar isAnimationActive={false} key={l} dataKey={l} stackId="s" fill={LEVEL_FILL[l]} {...gap}>
+                    <Bar isAnimationActive={false} key={l} dataKey={l} stackId="s" fill={grad(LEVEL_FILL[l], "v", "soft")} {...gap}>
                       <LabelList dataKey={l} position="center" fill="#ffffff" fontSize={11} fontWeight={700} formatter={(v: unknown) => (Number(v) > 0 ? String(v) : "")} />
                     </Bar>
                   ))}
@@ -140,7 +141,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                     <Tooltip {...tip} />
                     <Legend {...legend} />
                     {(["Active Management", "Continuous Review"] as const).map((k) => (
-                      <Bar isAnimationActive={false} key={k} dataKey={k} stackId="s" fill={ATTENTION_FILL[k]} {...gap} className="cursor-pointer" onClick={(d: unknown) => goRegister({ section: (d as { section?: string; payload?: { section: string } }).payload?.section ?? (d as { section: string }).section, priority: true })} />
+                      <Bar isAnimationActive={false} key={k} dataKey={k} stackId="s" fill={grad(ATTENTION_FILL[k], "v", "soft")} {...gap} className="cursor-pointer" onClick={(d: unknown) => goRegister({ section: (d as { section?: string; payload?: { section: string } }).payload?.section ?? (d as { section: string }).section, priority: true })} />
                     ))}
                   </BarChart>
                 </ResponsiveContainer>
@@ -238,7 +239,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <YAxis {...axis} allowDecimals={false} />
                   <Tooltip {...tip} />
                   <Legend {...legend} />
-                  {[...LEVELS].reverse().map((l) => <Bar isAnimationActive={false} key={l} dataKey={l} stackId="s" fill={LEVEL_FILL[l]} {...gap} />)}
+                  {[...LEVELS].reverse().map((l) => <Bar isAnimationActive={false} key={l} dataKey={l} stackId="s" fill={grad(LEVEL_FILL[l], "h", "soft")} {...gap} />)}
                 </BarChart>
               </ResponsiveContainer>
             </Panel>
@@ -250,7 +251,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <YAxis {...axis} allowDecimals={false} />
                   <Tooltip {...tip} />
                   <Legend {...legend} />
-                  {[...ATTENTION].reverse().map((l) => <Bar isAnimationActive={false} key={l} dataKey={l} stackId="s" fill={ATTENTION_FILL[l]} {...gap} />)}
+                  {[...ATTENTION].reverse().map((l) => <Bar isAnimationActive={false} key={l} dataKey={l} stackId="s" fill={grad(ATTENTION_FILL[l], "h", "soft")} {...gap} />)}
                 </BarChart>
               </ResponsiveContainer>
             </Panel>
@@ -372,7 +373,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie isAnimationActive={false} data={byDeptNow} dataKey="value" nameKey="name" innerRadius={58} outerRadius={92} paddingAngle={2} stroke={CHART_SURFACE} strokeWidth={2} onClick={(d: unknown) => goRegister({ dept: (d as { name: string }).name })} className="cursor-pointer">
-                          {byDeptNow.map((d) => <Cell key={d.name} fill={d.fill} />)}
+                          {byDeptNow.map((d) => <Cell key={d.name} fill={grad(d.fill, "d")} />)}
                         </Pie>
                         <Tooltip {...tip} />
                       </PieChart>
@@ -398,7 +399,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                     <YAxis type="category" dataKey="name" {...axis} width={140} />
                     <Tooltip {...tip} />
                     <Bar isAnimationActive={false} dataKey="count" name="Risks" radius={[0, 4, 4, 0]} className="cursor-pointer" onClick={(d: unknown) => goRegister({ category: (d as { name: string }).name })}>
-                      {byCat.map((c) => <Cell key={c.name} fill={CATEGORY_GROUP_COLOR[c.name] ?? SERIES[0]} />)}
+                      {byCat.map((c) => <Cell key={c.name} fill={grad(CATEGORY_GROUP_COLOR[c.name] ?? SERIES[0], "h")} />)}
                       <LabelList dataKey="count" position="right" fill="#414b66" fontSize={11} />
                     </Bar>
                   </BarChart>

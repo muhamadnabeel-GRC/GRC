@@ -26,6 +26,17 @@ export const PHASE_COLOR: Record<PdcaPhaseName, string> = {
   Act: "#d5a34a",
 };
 
+/**
+ * Each arc of the wheel starts light and deepens in the direction the cycle turns,
+ * the same treatment as the compliance gauges: Plan teal, Do blue, Check plum, Act gold.
+ */
+export const PHASE_GRADIENT: Record<PdcaPhaseName, [from: string, to: string]> = {
+  Plan: ["#6fd0bf", "#1b9486"],
+  Do: ["#74c0f0", "#2f7fbf"],
+  Check: ["#e79cc0", "#a85480"],
+  Act: ["#f3d08a", "#cf9a38"],
+};
+
 const cycle = (groups: Record<PdcaPhaseName, { meaning: string; stages: PdcaStage[] }>): PdcaPhase[] =>
   (["Plan", "Do", "Check", "Act"] as const).map((phase) => ({ phase, color: PHASE_COLOR[phase], ...groups[phase] }));
 

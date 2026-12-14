@@ -1,7 +1,7 @@
 "use client";
 import { useState, type KeyboardEvent } from "react";
 import { ChevronRight } from "lucide-react";
-import type { PdcaPhase, PdcaStage } from "@/components/pdca/wedges";
+import { PHASE_GRADIENT, type PdcaPhase, type PdcaStage } from "@/components/pdca/wedges";
 
 interface PdcaCycleProps {
   phases: PdcaPhase[];
@@ -141,6 +141,23 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
               <path key={p.phase} d={band(i * 90 - 40, i * 90 + 31)} fill="#fff" />
             ))}
           </mask>
+          {/* Each arc deepens the way the cycle turns: Plan left to right, Do downward, Check right to left, Act upward. */}
+          {phases.map((p, i) => {
+            const [from, to] = PHASE_GRADIENT[p.phase];
+            const v = [{ x1: 0, y1: 0, x2: 1, y2: 0 }, { x1: 0, y1: 0, x2: 0, y2: 1 }, { x1: 1, y1: 0, x2: 0, y2: 0 }, { x1: 0, y1: 1, x2: 0, y2: 0 }][i % 4];
+            return (
+              <linearGradient key={`w${p.phase}`} id={`pdcaWedge${i}`} {...v}>
+                <stop offset="0" stopColor={from} />
+                <stop offset="1" stopColor={to} />
+              </linearGradient>
+            );
+          })}
+          {phases.map((p, i) => (
+            <linearGradient key={`b${p.phase}`} id={`pdcaBadge${i}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor={PHASE_GRADIENT[p.phase][0]} />
+              <stop offset="1" stopColor={PHASE_GRADIENT[p.phase][1]} />
+            </linearGradient>
+          ))}
           <radialGradient id="pdcaCore" cx="50%" cy="40%" r="70%">
             <stop offset="0%" stopColor="#f4f6fb" />
             <stop offset="100%" stopColor="#eef1f8" />
@@ -206,7 +223,7 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
           return (
             <g key={p.phase} className="pdca-arc-in" style={{ transformOrigin: ORIGIN, animationDelay: `${i * 0.14}s` }}>
               <g onMouseEnter={() => setActive(i)} onClick={() => single && onPick(p.stages[0])} style={{ cursor: single ? "pointer" : "default", transformOrigin: ORIGIN, transform: on ? "scale(1.04)" : "scale(1)", transition: "transform .35s cubic-bezier(.34,1.56,.64,1)" }}>
-                <path d={band(c - 40, c + 31)} fill={p.color} opacity={idle ? 0.92 : on ? 1 : 0.22} filter={on ? "url(#pdcaGlow)" : undefined} style={{ transition: "opacity .25s" }} />
+                <path d={band(c - 40, c + 31)} fill={`url(#pdcaWedge${i})`} opacity={idle ? 1 : on ? 1 : 0.22} filter={on ? "url(#pdcaGlow)" : undefined} style={{ transition: "opacity .25s" }} />
                 <text fontSize="15" fontWeight="800" fill="#062126" opacity={idle || on ? 1 : 0.5} style={{ fontFamily: FONT, letterSpacing: "3.5px", pointerEvents: "none" }} dominantBaseline="central">
                   <textPath href={`#pdcaLabel${i}`} startOffset="50%" textAnchor="middle">
                     {p.phase.toUpperCase()}
@@ -256,7 +273,7 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
                   style={{ cursor: "pointer", outline: "none", filter: on ? `drop-shadow(0 3px 9px ${p.color}66)` : undefined }}
                 >
                   <rect x={pl.x} y={pl.y} width={pl.w} height={PILL_H} rx={PILL_H / 2} fill="#ffffff" stroke={p.color} strokeWidth={on ? 1.8 : 1.1} strokeOpacity={on ? 1 : 0.55} />
-                  <circle cx={bx} cy={by} r={11} fill={p.color} />
+                  <circle cx={bx} cy={by} r={11} fill={`url(#pdcaBadge${i})`} />
                   <text x={bx} y={by} textAnchor="middle" dominantBaseline="central" fontSize="11.5" fontWeight="800" fill="#062126" style={{ fontFamily: FONT }}>
                     {pl.step}
                   </text>
@@ -316,7 +333,7 @@ export const PdcaCycle = ({ phases, onPick }: PdcaCycleProps) => {
             <div className="mt-2 space-y-1.5">
               {layout[i].map((pl) => (
                 <button key={pl.step} onClick={() => onPick(pl.stage)} className="w-full flex items-center gap-2.5 rounded-xl bg-inset px-3 py-2.5 text-left active:bg-inset-2">
-                  <span className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0" style={{ background: p.color, color: "#062126" }}>
+                  <span className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0" style={{ background: `linear-gradient(135deg, ${PHASE_GRADIENT[p.phase][0]}, ${PHASE_GRADIENT[p.phase][1]})`, color: "#062126" }}>
                     {pl.step}
                   </span>
                   <span className="text-sm text-slate-100 font-medium flex-1">{pl.stage.label}</span>

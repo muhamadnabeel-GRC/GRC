@@ -5,6 +5,7 @@ import { Stat } from "@/components/ui/Stat";
 import { SEVERITIES, canSee, incidentStats, isCounted, isHseTeam, isSpecialist } from "@/lib/incidents";
 import { useGrc } from "@/store/grc";
 import type { IncidentSeverity } from "@/types/incident";
+import { gradCss } from "@/components/charts/gradients";
 
 type View = "All incidents" | "Risk incidents" | "HSE incidents";
 const SEVERITY_FILL: Record<IncidentSeverity, string> = { Low: "#3d9674", Medium: "#d1b24e", High: "#be6736", Critical: "#882c4c" };
@@ -25,7 +26,7 @@ const BarList = ({ title, sub, rows, unit }: { title: string; sub?: string; rows
             <div key={r.label} className="grid grid-cols-[minmax(0,11rem)_1fr_2rem] items-center gap-3" title={`${r.label}: ${r.value} ${r.value === 1 ? unit : `${unit}s`}`}>
               <dt className="text-xs text-slate-300 truncate">{r.label}</dt>
               <div className="h-2.5 rounded-full bg-inset-2 overflow-hidden" aria-hidden>
-                <div className="h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: r.color ?? BAR, minWidth: r.value ? 6 : 0 }} />
+                <div className="h-full rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: gradCss(r.color ?? BAR), minWidth: r.value ? 6 : 0 }} />
               </div>
               <dd className="text-sm font-semibold text-slate-100 text-right tabular-nums">{r.value}</dd>
             </div>

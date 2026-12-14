@@ -12,6 +12,7 @@ import type { RiskTreatment, TreatmentApproval, TreatmentEffectiveness, Treatmen
 import { RatingPicker, ratingTone } from "./ControlsPanel";
 import { Disclosure, NextHint, Reveal } from "@/components/ui/Reveal";
 import { AttentionPill, Box, Field, PickLayout, RiskList, StageFlow, StepHeader, ghostBtn, inputCls, primaryBtn, selectCls, useSelectedRisk } from "./parts";
+import { gradCss } from "@/components/charts/gradients";
 
 const STRATEGIES: [string, string][] = [
   ["Reduce", "Add or strengthen controls so the risk is less likely or less damaging."],
@@ -29,7 +30,7 @@ export const STATUS_TONE: Record<TreatmentStatus, string> = { Planned: "bg-slate
 export const Progress = ({ value, overdue }: { value: number; overdue?: boolean }) => (
   <div className="flex items-center gap-2 min-w-[6rem]">
     <div className="flex-1 h-1.5 rounded-full bg-inset-2 overflow-hidden">
-      <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: value >= 100 ? "#44a480" : overdue ? "#cb6765" : "#4095c8" }} />
+      <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, value))}%`, background: gradCss(value >= 100 ? "#44a480" : overdue ? "#cb6765" : "#4095c8") }} />
     </div>
     <span className="text-xs text-slate-300 w-9 text-right">{value}%</span>
   </div>

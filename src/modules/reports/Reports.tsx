@@ -14,6 +14,7 @@ import { riskInherent, riskResidual } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
 import { integratedCompliance, standardCompliance, systemCompliance } from "@/lib/compliance";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
+import { gradCss } from "@/components/charts/gradients";
 
 /* ════════════════════════ REPORTS MODULE ════════════════════════ */
 export const Reports = ({ risks, navigate }) => {
@@ -100,7 +101,7 @@ export const Reports = ({ risks, navigate }) => {
               <section>
                 <div className="text-xs font-bold uppercase tracking-wider text-teal-300 mb-2">Compliance by standard</div>
                 {STANDARDS.map(s => (
-                  <div key={s.id} className="mb-2"><div className="flex justify-between text-xs mb-1"><span className="text-slate-300">{s.name}</span><span className="font-semibold text-slate-100">{stdPct(s.id)}%</span></div><div className="h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: stdPct(s.id) + "%", background: "#4f5fb0" }} /></div></div>
+                  <div key={s.id} className="mb-2"><div className="flex justify-between text-xs mb-1"><span className="text-slate-300">{s.name}</span><span className="font-semibold text-slate-100">{stdPct(s.id)}%</span></div><div className="h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: stdPct(s.id) + "%", background: gradCss("#4a57a8") }} /></div></div>
                 ))}
                 <div className="text-[11px] text-slate-500 mt-2">Integrated compliance {compAvg}%: the average of risk management, business continuity and information security. A requirement counts in full when met and half when partly met.</div>
               </section>

@@ -34,6 +34,7 @@ import { MyWork } from "@/modules/mywork/MyWork";
 import { NCCA } from "@/modules/ncca/NCCA";
 import { Policies } from "@/modules/policies/Policies";
 import { Reports } from "@/modules/reports/Reports";
+import { ChartGradients } from "@/components/charts/gradients";
 
 export default function App() {
   const [module, setModule] = useState("Home");
@@ -185,6 +186,7 @@ export default function App() {
       <Assistant open={aiOpen} setOpen={setAiOpen} navigate={navigate} context={aiContext} />
       <RiskDrawer risk={selRisk && { ...selRisk }} risks={risks} onClose={() => setSelRisk(null)} openAsset={a => { setSelRisk(null); setSelAsset(a); }} />
       <AssetDrawer asset={selAsset && { ...selAsset }} onClose={() => setSelAsset(null)} openRisk={r => setSelRisk(r)} risks={risks} />
+      <ChartGradients />
       <CommandPalette open={cmdOpen} setOpen={setCmdOpen} navigate={navigate} risks={risks} openRisk={setSelRisk} />
       <Toaster />
     </div>

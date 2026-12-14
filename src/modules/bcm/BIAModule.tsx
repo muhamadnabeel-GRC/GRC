@@ -13,6 +13,7 @@ import { callAI, parseJSON } from "@/lib/ai";
 import { BIA_IMPACT_CATS, BIA_MATRIX_DEFS, BIA_TF, EMPTY_IMPACTS, RTO_PRIORITIZATION, calcMTPD, calcRTO, catMTPD, catRTO, critFromRTO, matrixRating, rtoPriority, tfLabel } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
 import { RATE_COLORS } from "@/styles/theme";
+import { gradCss } from "@/components/charts/gradients";
 
 export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => {
   const [docs, setDocs] = useState(BIA_FULL);
@@ -201,7 +202,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
                   {minRto != null && <span className="text-xs bg-inset-2 rounded-full px-2 py-0.5 text-slate-300">Fastest recovery target: {tfLabel(minRto)}</span>}
                 </div>
                 <div className="mt-3 flex items-center gap-2">
-                  <div className="flex-1 h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full bg-teal-600 rounded-full" style={{ width: `${(wfDone / b.workflow.length) * 100}%` }} /></div>
+                  <div className="flex-1 h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ background: gradCss("#419b90"), width: `${(wfDone / b.workflow.length) * 100}%` }} /></div>
                   <span className="text-xs text-slate-400">{wfDone} of {b.workflow.length} approval steps done</span>
                 </div>
               </Card>
@@ -222,7 +223,7 @@ export const BIAModule = ({ deptScope, navigate, openRisk, risks, addRisk }) => 
         <div><div className="text-xs font-mono text-slate-400">{sel.id} · v{sel.version}</div><h2 className="text-lg font-semibold text-slate-100">{sel.control.department} — Business Impact Analysis</h2></div>
         <div className="flex items-center gap-2">
           <span className={`text-xs rounded-full px-2.5 py-1 font-medium ${statusTone(sel.status)}`}>{sel.status}</span>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500"><div className="w-20 h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full bg-teal-600 rounded-full" style={{ width: `${(wfDone / sel.workflow.length) * 100}%` }} /></div>{wfDone} of {sel.workflow.length} approval steps done</div>
+          <div className="flex items-center gap-1.5 text-xs text-slate-500"><div className="w-20 h-1.5 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ background: gradCss("#419b90"), width: `${(wfDone / sel.workflow.length) * 100}%` }} /></div>{wfDone} of {sel.workflow.length} approval steps done</div>
         </div>
       </div>
 

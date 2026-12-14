@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Activity, ArrowRight, ChevronDown, ChevronRight, GitMerge, Layers, ListTree, Network, ShieldAlert, Wrench } from "lucide-react";
+import { Activity, ArrowRight, Check, ChevronDown, ChevronRight, GitMerge, Layers, ListTree, Network, ShieldAlert, Wrench } from "lucide-react";
 import { DomainChips } from "@/components/linkage/DomainChips";
 import { FindingList, RiskLinkagePanel } from "@/components/linkage/RiskLinkagePanel";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -12,7 +12,7 @@ import { allFindings, assetFindings, floorViolations, riskLinkage, type LinkageC
 import { rtoPriority, tfLabel } from "@/lib/methodology";
 import { RelationshipGraph } from "@/modules/graph/RelationshipGraph";
 import { useGrc } from "@/store/grc";
-import { RES_COLORS } from "@/styles/theme";
+import { RES_COLORS, SYSTEM_COLORS } from "@/styles/theme";
 import type { Asset, Risk } from "@/types/domain";
 
 interface IntegratedRiskTabProps {
@@ -29,9 +29,43 @@ export type IntegratedView = "register" | "graph";
 
 /** The two ways to read the same linkage: every risk in a table, or one risk drawn out. */
 const VIEWS: { id: IntegratedView; label: string; hint: string; icon: typeof ListTree }[] = [
-  { id: "register", label: "Linkage register", hint: "Every risk and the systems it reaches, in one table", icon: ListTree },
-  { id: "graph", label: "Relationship graph", hint: "One risk drawn out: what keeps it in check and how far it reaches", icon: Network },
+  { id: "register", label: "Linkage register", hint: "A table of every risk and the systems it reaches", icon: ListTree },
+  { id: "graph", label: "Relationship graph", hint: "A picture of one risk: what keeps it in check and how far it reaches", icon: Network },
 ];
+
+/** A thumbnail of each view, so the two choices can be told apart at a glance: rows of a table, or a web of links. */
+const ViewSketch = ({ kind, on }: { kind: IntegratedView; on: boolean }) => {
+  const c = on ? SYSTEM_COLORS.all.to : "#a9b1c6";
+  const soft = on ? SYSTEM_COLORS.all.from : "#d3d8e6";
+  return (
+    <svg width="76" height="44" viewBox="0 0 76 44" aria-hidden="true" className="flex-shrink-0 hidden lg:block">
+      <rect x="0.5" y="0.5" width="75" height="43" rx="8" fill="#ffffff" stroke="rgba(37,51,98,0.12)" />
+      {kind === "register" ? (
+        <>
+          <rect x="7" y="7" width="62" height="6" rx="3" fill={c} />
+          {[18, 26, 34].map((y) => (
+            <g key={y}>
+              <rect x="7" y={y} width="22" height="4" rx="2" fill={soft} />
+              <circle cx="38" cy={y + 2} r="2.4" fill={SYSTEM_COLORS.erm.to} opacity={on ? 1 : 0.45} />
+              <circle cx="47" cy={y + 2} r="2.4" fill={SYSTEM_COLORS.isms.to} opacity={on ? 1 : 0.45} />
+              <circle cx="56" cy={y + 2} r="2.4" fill={SYSTEM_COLORS.bcms.to} opacity={on ? (y === 26 ? 0.25 : 1) : 0.3} />
+            </g>
+          ))}
+        </>
+      ) : (
+        <>
+          {[[14, 10], [14, 34], [62, 8], [62, 22], [62, 36]].map(([x, y]) => <path key={`${x}-${y}`} d={`M38,22 C${(38 + x) / 2},22 ${(38 + x) / 2},${y} ${x},${y}`} fill="none" stroke={soft} strokeWidth="1.4" />)}
+          <circle cx="14" cy="10" r="4" fill={SYSTEM_COLORS.erm.to} opacity={on ? 1 : 0.45} />
+          <circle cx="14" cy="34" r="4" fill={SYSTEM_COLORS.erm.to} opacity={on ? 1 : 0.45} />
+          <circle cx="62" cy="8" r="4" fill={SYSTEM_COLORS.isms.to} opacity={on ? 1 : 0.45} />
+          <circle cx="62" cy="22" r="4" fill={SYSTEM_COLORS.bcms.to} opacity={on ? 1 : 0.45} />
+          <circle cx="62" cy="36" r="4" fill={SYSTEM_COLORS.bcms.to} opacity={on ? 1 : 0.45} />
+          <circle cx="38" cy="22" r="6.5" fill={c} />
+        </>
+      )}
+    </svg>
+  );
+};
 
 const RES_ORDER = ["Active Management", "Continuous Review", "Periodic Monitoring", "No Major Concern"];
 
@@ -114,16 +148,35 @@ export const IntegratedRiskTab = ({ risks, ctx, openRisk, openAsset, navigate, s
       </div>
 
       {/* The same linkage, two ways: a table of every risk, or one risk drawn out. */}
-      <div ref={switchRef} className="flex flex-wrap items-center gap-3 scroll-mt-4">
-        <div className="inline-flex rounded-2xl bg-inset-2 border border-line p-1" role="tablist" aria-label="How to view the linkage" data-integrated-views>
-          {VIEWS.map((v) => (
-            <button key={v.id} role="tab" aria-selected={view === v.id} title={v.hint} onClick={() => setView(v.id)} data-integrated-view={v.id}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium ${view === v.id ? "btn-primary" : "text-slate-400 hover:text-slate-100"}`}>
-              <v.icon size={15} /> {v.label}
-            </button>
-          ))}
+      <div ref={switchRef} className="scroll-mt-4" data-integrated-views>
+        <div className="flex items-center gap-3 mb-2.5">
+          <span className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Choose how to look at the links</span>
+          <span className="h-px flex-1 bg-inset-2" />
+          <span className="text-xs text-slate-500">Two views of the same information</span>
         </div>
-        <span className="text-xs text-slate-500">{VIEWS.find((v) => v.id === view)?.hint}.</span>
+        <div className="grid sm:grid-cols-2 gap-3" role="tablist" aria-label="How to view the linkage">
+          {VIEWS.map((v) => {
+            const on = view === v.id;
+            return (
+              <button key={v.id} type="button" role="tab" aria-selected={on} onClick={() => setView(v.id)} data-integrated-view={v.id}
+                className={`view-choice ${on ? "view-choice-on" : "tile-link"} relative rounded-2xl p-4 text-left flex items-center gap-4`}>
+                <span className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+                  style={on ? { background: `linear-gradient(135deg, ${SYSTEM_COLORS.all.from}, ${SYSTEM_COLORS.all.to})`, color: "#fff", boxShadow: "0 8px 16px -8px rgba(52,65,130,0.7)" } : { background: SYSTEM_COLORS.all.tint, color: SYSTEM_COLORS.all.ink }}>
+                  <v.icon size={20} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold text-slate-50 leading-tight">{v.label}</span>
+                  <span className="block text-xs text-slate-400 mt-1 leading-snug">{v.hint}.</span>
+                </span>
+                <ViewSketch kind={v.id} on={on} />
+                <span className={`flex-shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap ${on ? "text-white" : "bg-white border border-line text-slate-200"}`}
+                  style={on ? { background: SYSTEM_COLORS.all.to } : undefined}>
+                  {on ? <><Check size={12} /> Showing now</> : <>Open this view <ArrowRight size={12} className="tile-link-arrow" /></>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {view === "graph" && !risks.length && <Card className="p-6 text-sm text-slate-500">There are no risks in this scope to draw yet.</Card>}

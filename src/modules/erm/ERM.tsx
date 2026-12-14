@@ -29,7 +29,8 @@ import { RiskRegister } from "./RiskRegister";
 import { TreatmentPanel } from "./TreatmentPanel";
 import { StepHeader } from "./parts";
 import { toast } from "@/lib/toast";
-import { LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
+import { LEVEL_FILL, LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
+import { grad, gradCss } from "@/components/charts/gradients";
 
 export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope, navigate, startFilter }) => {
   const linkCtx = useLinkageContext(risks);
@@ -146,7 +147,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               <Card key={b.k} className="p-4" onClick={() => goRegister({ inherent: b.k })}>
                 <div className="text-xs font-medium uppercase tracking-wide" style={{ color: RATE_COLORS[b.k].text }}>{b.k}</div>
                 <div className="mt-1 text-3xl font-semibold" style={{ color: RATE_COLORS[b.k].text }}>{b.n}</div>
-                <div className="h-1 rounded-full mt-2" style={{ background: RATE_COLORS[b.k].bg }}><div className="h-full rounded-full" style={{ width: `${enriched.length ? (b.n / enriched.length) * 100 : 0}%`, background: RATE_COLORS[b.k].text }} /></div>
+                <div className="h-1 rounded-full mt-2" style={{ background: RATE_COLORS[b.k].bg }}><div className="h-full rounded-full" style={{ width: `${enriched.length ? (b.n / enriched.length) * 100 : 0}%`, background: gradCss(LEVEL_FILL[b.k]) }} /></div>
               </Card>
             ))}
           </div>
@@ -157,7 +158,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 <button key={b.k} onClick={() => goRegister({ level: { "Active Management": "Extreme", "Continuous Review": "Significant", "Periodic Monitoring": "Moderate", "No Major Concern": "Low" }[b.k] })} className="w-full flex items-center gap-3 mb-2.5 group">
                   <Dot color={RES_COLORS[b.k].dot} />
                   <span className="text-sm text-slate-300 flex-1 text-left group-hover:text-teal-300">{b.k}</span>
-                  <div className="w-28 h-2 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${enriched.length ? (b.n / enriched.length) * 100 : 0}%`, background: RES_COLORS[b.k].dot }} /></div>
+                  <div className="w-28 h-2 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${enriched.length ? (b.n / enriched.length) * 100 : 0}%`, background: gradCss(RES_COLORS[b.k].dot) }} /></div>
                   <span className="text-sm font-semibold text-slate-100 w-5 text-right">{b.n}</span>
                 </button>
               ))}
@@ -168,7 +169,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
               {byLife.map(b => (
                 <div key={b.k} className="flex items-center gap-3 mb-2.5">
                   <span className="text-xs text-slate-500 w-36 truncate flex items-center"><Dot color={LIFE_COLORS[b.k] || "#56607a"} />{b.k}</span>
-                  <div className="flex-1 h-2 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(b.n / maxLife) * 100}%`, background: LIFE_COLORS[b.k] || "#8a94ab" }} /></div>
+                  <div className="flex-1 h-2 bg-inset-2 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${(b.n / maxLife) * 100}%`, background: gradCss(LIFE_COLORS[b.k] || "#8a94ab") }} /></div>
                   <span className="text-sm font-semibold text-slate-100 w-5 text-right">{b.n}</span>
                 </div>
               ))}
@@ -460,7 +461,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                           {dist.map(d => (
                             <div key={d.v} className="flex items-center gap-2">
                               <span className="text-xs text-slate-400 w-4">{d.v}</span>
-                              <div className="flex-1 h-4 bg-inset-2 rounded-md overflow-hidden"><div className="h-full rounded-md" style={{ width: `${(d.n / VOTES.length) * 100}%`, background: d.v === mode.v && d.n ? "#419b90" : "#414b66" }} /></div>
+                              <div className="flex-1 h-4 bg-inset-2 rounded-md overflow-hidden"><div className="h-full rounded-md" style={{ width: `${(d.n / VOTES.length) * 100}%`, background: gradCss(d.v === mode.v && d.n ? "#419b90" : "#8a94ab") }} /></div>
                               <span className="text-xs text-slate-500 w-8">{d.n ? d.n + (d.n === 1 ? " vote" : "") : ""}</span>
                             </div>
                           ))}
@@ -505,7 +506,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                     <ResponsiveContainer width="100%" height={130}>
                       <BarChart data={VOTES.map(v => ({ name: v.who.split(" ")[0], L: v.L, I: v.I }))}>
                         <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} /><YAxis hide domain={[0, 5]} />
-                        <Tooltip /><Bar dataKey="L" fill="#4bb2a4" radius={[3, 3, 0, 0]} /><Bar dataKey="I" fill="#419b90" radius={[3, 3, 0, 0]} />
+                        <Tooltip /><Bar dataKey="L" name="Likelihood" fill={grad("#3073b4")} radius={[4, 4, 0, 0]} /><Bar dataKey="I" name="Impact" fill={grad("#419b90")} radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                     <div className="text-xs text-slate-500 flex gap-4"><span>Range L 3–4 · I 4–5</span><span className="text-amber-300">Outlier: Sara Lin (I=4)</span></div>

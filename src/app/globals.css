@@ -368,3 +368,19 @@ button:not(:disabled):active {
 /* ── Chart legends ────────────────────────────────────────────────────────────
    The dot carries the colour; the words stay in ink so they are always readable. */
 .recharts-legend-item-text { color: #414b66 !important; }
+
+/* ── Choosing between two views of the same page ──────────────────────────────
+   Each choice is a full card. The one on screen is outlined and lit; the other invites a click. */
+.view-choice { background: rgba(255, 255, 255, 0.62); border: 1.5px solid rgba(37, 51, 98, 0.12); cursor: pointer; }
+.view-choice-on {
+  background: linear-gradient(135deg, #ffffff, #f1f2ff);
+  border-color: #5a64b8;
+  box-shadow: 0 0 0 4px rgba(96, 104, 188, 0.14), 0 14px 28px -18px rgba(52, 65, 130, 0.55);
+  cursor: default;
+}
+
+/* ── Chart marks ──────────────────────────────────────────────────────────────
+   Bars and donuts are filled with the shared light-to-deep gradients (see
+   components/charts/gradients) and sit just off the card on a soft shadow, like the gauges. */
+.recharts-pie { filter: drop-shadow(0 6px 9px rgba(37, 51, 98, 0.16)); }
+.recharts-bar-rectangles { filter: drop-shadow(0 3px 4px rgba(37, 51, 98, 0.13)); }
