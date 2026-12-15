@@ -8,7 +8,7 @@ import { TierBadge } from "@/components/ui/TierBadge";
 import { floorViolations, riskLinkage } from "@/lib/linkage";
 import { controlQuality, rtoPriority, tfLabel } from "@/lib/methodology";
 import { useLinkageContext } from "@/store/useLinkage";
-import { RES_COLORS } from "@/styles/theme";
+import { RES_COLORS, SYSTEM_COLORS } from "@/styles/theme";
 import type { Asset, Risk } from "@/types/domain";
 
 interface RelationshipGraphProps {
@@ -58,18 +58,21 @@ interface GEdge {
   dashed?: boolean;
 }
 
-const W = 1400;
-const H = 664;
+const W = 1412;
+const H = 710;
 const CX = 510;
 /** Height the columns of items may spread over. */
 const SPAN = 530;
-/** The column headings sit in a strip along the top; everything else is centred in the space below it. */
-const HEAD_Y = 6;
+/** Each management system's area is named along the very top. */
+const ZONE_HEAD = 46;
+/** The column headings sit in a strip under that; everything else is centred in the space below it. */
+const HEAD_Y = 4 + ZONE_HEAD;
 const HEAD_H = 48;
 const CY = HEAD_Y + HEAD_H + 18 + (SPAN + 40) / 2;
 const ORB = 62;
 const NODE_H = 40;
-const RING = { left: 262, asset: 192, process: 452, plan: 702 };
+const RING = { left: 262, asset: 192, process: 464, plan: 714 };
+const RISK_HEAD_W = 224;
 const FONT = "'Google Sans', system-ui, sans-serif";
 const RISK = "risk";
 /**
@@ -82,6 +85,16 @@ const LANE = {
   process: [CX + RING.process - 46, 246],
   plan: [CX + RING.plan - 44, 226],
 } as const;
+/**
+ * The management system each column belongs to, drawn as an outlined area around it.
+ * This is the integration in one picture: a risk is owned in risk management, lands on
+ * assets kept by information security, and stops processes that business continuity recovers.
+ */
+const ZONES = [
+  { id: "erm", short: "ERM", name: "Enterprise risk management", standard: "ISO 31000", x0: 3, x1: CX + RISK_HEAD_W / 2 + 8 },
+  { id: "isms", short: "ISMS", name: "Information security", standard: "ISO/IEC 27001", x0: LANE.asset[0] - 5, x1: LANE.asset[0] + LANE.asset[1] + 5 },
+  { id: "bcms", short: "BCMS", name: "Business continuity", standard: "ISO 22301 · NCEMA 7000", x0: LANE.process[0] - 5, x1: LANE.plan[0] + LANE.plan[1] + 3 },
+] as const;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
@@ -281,7 +294,6 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
     { key: "process", title: "Processes that stop", sub: count("process") ? `${shownOf(count("process"), l.processes.length, "process", "processes", "")} · ${criticalShown} critical` : "None linked", x: LANE.process[0], w: LANE.process[1], color: KIND.process.color, empty: count("process") ? null : "No processes depend on these assets" },
     { key: "plan", title: "How we recover", sub: count("plan") || count("gap") ? [count("plan") && plural(count("plan"), "continuity plan"), count("gap") && `${count("gap")} without a plan`].filter(Boolean).join(" · ") : "None linked", x: LANE.plan[0], w: LANE.plan[1], color: KIND.plan.color, empty: count("plan") || count("gap") ? null : "No continuity plans are involved" },
   ];
-  const RISK_HEAD_W = 224;
   const headMid = HEAD_Y + HEAD_H / 2;
   const kindsShown = (Object.keys(KIND) as Kind[]).filter((k) => nodes.some((n) => n.kind === k));
 
@@ -336,7 +348,7 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
           </div>
 
           <div className="overflow-x-auto">
-            <svg viewBox={`0 0 ${W} ${H}`} className="w-full select-none" style={{ minWidth: 980 }} onMouseLeave={() => setHover(null)} role="img" aria-label={`Relationship graph for ${risk.id}`}>
+            <svg viewBox={`0 0 ${W} ${H}`} className="w-full select-none" style={{ minWidth: 980 }} onMouseLeave={() => setHover(null)} role="img" aria-label={`Relationship graph for ${risk.id}, across enterprise risk management, information security and business continuity`}>
               <defs>
                 <radialGradient id="rgOrb" cx="42%" cy="36%" r="72%">
                   <stop offset="0%" stopColor={accent} stopOpacity="0.72" />
@@ -347,6 +359,12 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
                   <stop offset="0%" stopColor={accent} stopOpacity="0.16" />
                   <stop offset="100%" stopColor={accent} stopOpacity="0" />
                 </radialGradient>
+                {ZONES.map((z) => (
+                  <linearGradient key={z.id} id={`rgZone-${z.id}`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor={SYSTEM_COLORS[z.id].from} />
+                    <stop offset="1" stopColor={SYSTEM_COLORS[z.id].to} />
+                  </linearGradient>
+                ))}
                 <filter id="rgGlow" x="-80%" y="-80%" width="260%" height="260%">
                   <feGaussianBlur stdDeviation="4" result="b" />
                   <feMerge>
@@ -356,11 +374,32 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
                 </filter>
               </defs>
 
+              {/* the three management systems: each column sits inside the area of the system that owns it */}
+              {ZONES.map((z) => {
+                const c = SYSTEM_COLORS[z.id];
+                const chipW = z.short.length * 8 + 20;
+                return (
+                  <g key={z.id} data-rg-zone={z.id}>
+                    <title>{`${z.name} (${z.short}) · ${z.standard}`}</title>
+                    <rect x={z.x0} y={2} width={z.x1 - z.x0} height={H - 4} rx={20} fill={c.to} fillOpacity="0.055" stroke={c.to} strokeOpacity="0.42" strokeWidth="1.3" />
+                    <rect x={z.x0 + 10} y={12} width={chipW} height={24} rx={12} fill={`url(#rgZone-${z.id})`} />
+                    <text x={z.x0 + 10 + chipW / 2} y={28.5} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#ffffff" letterSpacing="0.4" style={{ fontFamily: FONT }}>
+                      {z.short}
+                    </text>
+                    <text x={z.x0 + chipW + 20} y={22} fontSize="13" fontWeight="700" fill={c.ink} style={{ fontFamily: FONT }}>
+                      {z.name}
+                    </text>
+                    <text x={z.x0 + chipW + 20} y={37} fontSize="10.5" fill="#68728a" style={{ fontFamily: FONT }}>
+                      {z.standard}
+                    </text>
+                  </g>
+                );
+              })}
               {/* lanes: one soft column per heading, so every item sits under the heading it belongs to */}
               <circle cx={CX} cy={CY} r={190} fill="url(#rgHalo)" />
               {lanes.map((ln) => (
                 <g key={ln.key}>
-                  <rect x={ln.x} y={HEAD_Y + HEAD_H + 6} width={ln.w} height={H - HEAD_Y - HEAD_H - 12} rx={16} fill="rgba(44, 46, 58,0.028)" />
+                  <rect x={ln.x} y={HEAD_Y + HEAD_H + 6} width={ln.w} height={H - HEAD_Y - HEAD_H - 13} rx={16} fill="rgba(255,255,255,0.5)" />
                   <rect x={ln.x} y={HEAD_Y} width={ln.w} height={HEAD_H} rx={13} fill="rgba(255,255,255,0.85)" stroke="rgba(44, 46, 58,0.12)" strokeWidth="1" />
                   <rect x={ln.x + 10} y={HEAD_Y + 11} width={4} height={HEAD_H - 22} rx={2} fill={ln.color} />
                   <text x={ln.x + 24} y={HEAD_Y + 20} fontSize="13.5" fontWeight="700" fill="#26315c" style={{ fontFamily: FONT }}>

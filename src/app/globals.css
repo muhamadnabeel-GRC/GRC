@@ -385,6 +385,15 @@ button:not(:disabled):active {
    components/charts/gradients) and sit just off the card on a soft shadow, like the gauges. */
 .recharts-pie { filter: drop-shadow(0 6px 9px rgba(44, 46, 58, 0.16)); }
 .recharts-bar-rectangles { filter: drop-shadow(0 3px 4px rgba(44, 46, 58, 0.13)); }
+/* Clicking a mark must not leave a box drawn round it. Keyboard focus on the chart keeps its ring. */
+.recharts-wrapper :focus:not(:focus-visible) { outline: none; }
+.recharts-sector, .recharts-rectangle { outline: none; }
+
+/* ── Detail on request ────────────────────────────────────────────────────────
+   A bulb with a short label; the full note opens on hover, focus or tap (see MoreInfo). */
+.more-info { transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+.more-info:hover, .more-info:focus-visible, .more-info[aria-expanded="true"] { background: #ffffff; border-color: rgba(44, 46, 58, 0.24); box-shadow: 0 8px 18px -12px rgba(44, 46, 58, 0.5); }
+.more-info:focus-visible { outline: 2px solid #1f2a52; outline-offset: 2px; }
 
 /* ── Rows inside a card ───────────────────────────────────────────────────────
    An item in a list: a quiet tinted row rather than another outlined box, so the

@@ -1,7 +1,8 @@
 // @ts-nocheck
 import { useState } from "react";
 import { Activity, AlertTriangle, BarChart3, BookOpen, Eye, LayoutDashboard, Link2, Lock, Plus, Shield, Zap } from "lucide-react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Pie, PieChart, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Donut } from "@/components/charts/Donut";
 import { grad } from "@/components/charts/gradients";
 import { TierStrip } from "@/components/charts/TierStrip";
 import { Card } from "@/components/ui/Card";
@@ -17,8 +18,8 @@ import { BCPS, BIA_ROWS } from "@/data/bia";
 import { STANDARDS } from "@/data/constants";
 import { KRIS } from "@/data/risks";
 import { residualClass, riskInherent, riskResidual, riskVisible, rtoPriority } from "@/lib/methodology";
-import { categoryShort } from "@/lib/riskTaxonomy";
-import { CC as CHART_CATS, LEVEL_FILL, RATE_COLORS, RES_COLORS } from "@/styles/theme";
+import { CATEGORY_GROUPS, CATEGORY_GROUP_COLOR, categoryGroup } from "@/lib/riskTaxonomy";
+import { LEVEL_FILL, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import { useLinkageContext } from "@/store/useLinkage";
 import { CriticalServices } from "@/modules/dashboard/CriticalServices";
 import { ComplianceOverview, OpenRequirementsCard } from "@/modules/dashboard/ComplianceOverview";
@@ -53,7 +54,10 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
   const overdue = actions.filter(a => a.status === "Overdue");
   const kris = KRIS.filter(k => scoped.some(r => r.id === k.risk));
 
-  const byCat = Object.entries(scoped.reduce((m, r) => ((m[r.category] = (m[r.category] || 0) + 1), m), {})).map(([name, count]) => ({ name: categoryShort(name), count })).sort((a, b) => b.count - a.count).slice(0, 8);
+  /* Every risk falls in one of the six main categories, so the slices always add up to the register. */
+  const byCat = CATEGORY_GROUPS.map(g => ({ name: g, count: scoped.filter(r => categoryGroup(r.category) === g).length, color: CATEGORY_GROUP_COLOR[g] }));
+  const uncategorised = scoped.length - byCat.reduce((n, c) => n + c.count, 0);
+  if (uncategorised > 0) byCat.push({ name: "Other", count: uncategorised, color: "#9aa0ad" });
   const resDist = Object.keys(RES_COLORS).map(k => ({ name: k.replace("No Major Concern", "No Concern").replace("Periodic Monitoring", "Periodic").replace("Continuous Review", "Cont. Review").replace("Active Management", "Active Mgmt"), full: k, count: scoped.filter(r => r.res === k).length }));
   const spider = [
     { dim: "Preventive", v: 7.2 }, { dim: "Detective", v: 5.8 }, { dim: "Corrective", v: 6.1 },
@@ -108,35 +112,10 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
         const openMapping = () => navigate({ module: "Compliance Mapping" });
         const finalBands = Object.keys(RES_COLORS).reverse().map(k => [k, k, RES_COLORS[k].dot]);
         const finalDist = finalBands.map(([name, cls, color]) => ({ name, color, count: scoped.filter(r => r.res === cls).length }));
-        const catPie = byCat.map(c => ({ name: c.name, value: c.count }));
-        const CATC = CHART_CATS;
+        const catPie = byCat.map(c => ({ name: c.name, value: c.count, color: c.color }));
         const critRisks = [...scoped].filter(r => r.res === "Active Management" || r.res === "Continuous Review").sort((a, b) => b.score - a.score).slice(0, 4);
         const critProc = biaRows.filter(b => b.critical).slice(0, 4);
         const critAssets = assets.filter(a => a.crit === "Critical").slice(0, 4);
-        const Donut = ({ data }) => {
-          const total = data.reduce((s, d) => s + d.value, 0) || 1;
-          return (
-            <div>
-              <ResponsiveContainer width="100%" height={150}>
-                <PieChart>
-                  <Pie data={data} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={40} outerRadius={64} paddingAngle={2} stroke="#ffffff" strokeWidth={2}>
-                    {data.map((d, i) => <Cell key={i} fill={grad(d.color || CATC[i % CATC.length], "d")} />)}
-                  </Pie>
-                  <Tooltip formatter={(v, n) => [`${v} (${Math.round((v / total) * 100)}%)`, n]} contentStyle={{ fontSize: 12, borderRadius: 10, border: "1px solid #26315c" }} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="flex flex-wrap gap-x-3 gap-y-1.5 justify-center mt-2 px-1">
-                {data.filter(d => d.value > 0).map((d, i) => (
-                  <span key={d.name} className="flex items-center gap-1.5 text-[11px] text-slate-300 max-w-[46%]" title={`${d.name}: ${d.value}`}>
-                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: d.color || CATC[data.indexOf(d) % CATC.length] }} />
-                    <span className="truncate">{d.name}</span>
-                    <span className="font-semibold text-slate-100 flex-shrink-0">{d.value}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          );
-        };
         const exp0 = Math.max(8, 100 - rmScore);
         const trend = [exp0 + 11, exp0 + 14, exp0 + 9, exp0 + 12, exp0 + 6, exp0 + 4, exp0 + 2, exp0].map((v, i) => ({ m: ["−7", "−6", "−5", "−4", "−3", "−2", "−1", "now"][i], v: Math.max(2, Math.round(v)) }));
         const finalPie = finalDist.map(f => ({ name: f.name, value: f.count, color: f.color }));
@@ -155,32 +134,12 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             <div className="grid lg:grid-cols-12 gap-4">
               <Card className="p-5 lg:col-span-4">
                 <CardBand title="Risk posture" hint="Residual risk across the register (after controls)" />
-                <div className="relative" style={{ filter: "drop-shadow(0 0 10px rgba(65,155,144,0.2))" }}>
-                  <ResponsiveContainer width="100%" height={216}>
-                    <PieChart>
-                      <Pie data={finalPie} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={64} outerRadius={94} paddingAngle={2} stroke="none">
-                        {finalPie.map((f, i) => <Cell key={i} fill={grad(f.color, "d")} />)}
-                      </Pie>
-                      <Tooltip formatter={(v, n) => [`${v} risks`, n]} contentStyle={{ fontSize: 12, borderRadius: 10, background: "#ffffff", border: "1px solid rgba(44, 46, 58,0.14)", color: "#26315c" }} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <div className="text-4xl font-bold text-slate-50 leading-none">{scoped.length}</div>
-                    <div className="text-xs text-slate-400 mt-1">total risks</div>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1.5 justify-center mt-2">
-                  {finalDist.map(f => (
-                    <span key={f.name} className="flex items-center gap-1.5 text-xs text-slate-300">
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ background: f.color }} />{f.name}<span className="font-semibold text-slate-100">{f.count}</span>
-                    </span>
-                  ))}
-                </div>
+                <Donut data={finalPie} unit="total risks" />
               </Card>
 
               <Card className="p-5 lg:col-span-4">
-                <CardBand title="Risk by category" hint="Where the risks on the register sit" />
-                <Donut data={catPie} />
+                <CardBand title="Risk by category" hint="The same risks, by main category" />
+                <Donut data={catPie} unit="total risks" />
               </Card>
 
               <div className="lg:col-span-4">
@@ -264,9 +223,8 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
           </div>
           {(() => {
             const ratingDist = ["Extreme", "Significant", "Moderate", "Low"].map(k => ({ name: k, count: scoped.filter(r => riskInherent(r) === k).length }));
-            const catPie = byCat.map(c => ({ name: c.name, value: c.count }));
+            const catPie = byCat.map(c => ({ name: c.name, value: c.count, color: c.color }));
             const deptBar = Object.entries(scoped.reduce((m, r) => ((m[r.dept] = (m[r.dept] || 0) + 1), m), {})).map(([name, count]) => ({ name: name.length > 12 ? name.slice(0, 11) + "…" : name, count }));
-            const CC = CHART_CATS;
             return (
               <div className="grid lg:grid-cols-3 gap-4 mb-4">
                 <Card className="p-5">
@@ -281,9 +239,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 </Card>
                 <Card className="p-5">
                   <CardBand title="Risk by category" />
-                  <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={catPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{catPie.map((c, i) => <Cell key={i} fill={grad(CC[i % CC.length], "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 10 }} /></PieChart>
-                  </ResponsiveContainer>
+                  <Donut data={catPie} unit="total risks" size={176} legend="side" />
                 </Card>
                 <Card className="p-5">
                   <CardBand title="Risk by department" />
@@ -379,15 +335,11 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 </Card>
                 <Card className="p-5">
                   <CardBand title="Process criticality" />
-                  <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={critPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{critPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
-                  </ResponsiveContainer>
+                  <Donut data={critPie} unit="processes" size={176} legend="side" />
                 </Card>
                 <Card className="p-5">
                   <CardBand title="BIA status" />
-                  <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={statusPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{statusPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
-                  </ResponsiveContainer>
+                  <Donut data={statusPie} unit="impact analyses" size={176} legend="side" />
                 </Card>
               </div>
           ); })()}
@@ -448,15 +400,11 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 </Card>
                 <Card className="p-5">
                   <CardBand title="Assets by criticality" />
-                  <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={critPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{critPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
-                  </ResponsiveContainer>
+                  <Donut data={critPie} unit="assets" size={176} legend="side" />
                 </Card>
                 <Card className="p-5">
                   <CardBand title="Annex A (SoA) status" />
-                  <ResponsiveContainer width="100%" height={190}>
-                    <PieChart><Pie data={soaPie} dataKey="value" nameKey="name" cx="42%" cy="50%" outerRadius={64} innerRadius={36} paddingAngle={2} stroke="#fff" strokeWidth={2}>{soaPie.map((c, i) => <Cell key={i} fill={grad(c.color, "d")} />)}</Pie><Tooltip /><Legend layout="vertical" align="right" verticalAlign="middle" iconType="circle" wrapperStyle={{ fontSize: 11 }} /></PieChart>
-                  </ResponsiveContainer>
+                  <Donut data={soaPie} unit="controls" size={176} legend="side" />
                 </Card>
               </div>
           ); })()}

@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { HelpCircle } from "lucide-react";
+import { HelpCircle, Lightbulb } from "lucide-react";
 import { GLOSSARY, type GlossaryKey } from "@/lib/glossary";
 
 interface InfoTipProps {
@@ -74,5 +74,79 @@ export const GuideNote = ({ icon, title, children, tone = "teal" }: { icon?: Rea
         <div className="text-xs text-slate-400 mt-0.5 leading-relaxed">{children}</div>
       </div>
     </div>
+  );
+};
+
+interface MoreInfoProps {
+  /** The few words that stay on the page beside the bulb: what the note explains. */
+  label: string;
+  /** The explanation itself, shown only while the bulb is pointed at, focused or tapped. */
+  children: ReactNode;
+  /** The colour of the bulb. */
+  color?: string;
+}
+
+/**
+ * Extra detail that is there when wanted and out of the way when not: a bulb and a short label
+ * stay on the page, and the full explanation opens when the reader points at it, tabs to it or taps it.
+ * Use it for "how this is worked out" notes and other background that is useful but not needed to act.
+ */
+export const MoreInfo = ({ label, children, color = "#36837c" }: MoreInfoProps) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; below: boolean } | null>(null);
+  const [pinned, setPinned] = useState(false);
+
+  const show = () => {
+    const r = ref.current?.getBoundingClientRect();
+    if (!r) return;
+    const half = Math.min(190, window.innerWidth / 2 - 12);
+    const x = Math.min(Math.max(r.left + r.width / 2, half + 12), window.innerWidth - half - 12);
+    /* Open under the label when there is room, so the note never covers the text it explains. */
+    const below = window.innerHeight - r.bottom > 190 || r.top < 220;
+    setPos({ x, y: below ? r.bottom + 10 : r.top - 10, below });
+  };
+  const hide = () => { setPos(null); setPinned(false); };
+
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        data-more-info
+        aria-expanded={!!pos}
+        onMouseEnter={show}
+        onMouseLeave={() => { if (!pinned) setPos(null); }}
+        onFocus={show}
+        onBlur={hide}
+        onKeyDown={(e) => { if (e.key === "Escape") hide(); }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (pinned) hide();
+          else { show(); setPinned(true); }
+        }}
+        className="more-info inline-flex items-center gap-2 rounded-full border border-line bg-white/70 pl-1.5 pr-3.5 py-1 text-xs font-medium text-slate-200 cursor-help"
+      >
+        <span className="more-info-bulb w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: `color-mix(in oklab, ${color} 14%, white)`, color }}>
+          <Lightbulb size={13} />
+        </span>
+        {label}
+      </button>
+      {pos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="tooltip"
+            data-more-info-panel
+            className="fixed z-[100] w-[380px] max-w-[calc(100vw-24px)] rounded-2xl border border-line bg-white px-4 py-3.5 shadow-2xl pointer-events-none"
+            style={{ left: pos.x, top: pos.y, transform: `translate(-50%, ${pos.below ? "0" : "-100%"})` }}
+          >
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-50 mb-1.5">
+              <Lightbulb size={14} style={{ color }} /> {label}
+            </div>
+            <div className="text-xs text-slate-300 leading-relaxed">{children}</div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 };

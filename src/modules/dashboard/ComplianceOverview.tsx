@@ -1,9 +1,9 @@
 "use client";
-import { Activity, ArrowRight, ChevronRight, Lightbulb, ListChecks, Lock, Shield, type LucideIcon } from "lucide-react";
+import { Activity, ArrowRight, ChevronRight, ListChecks, Lock, Shield, type LucideIcon } from "lucide-react";
 import { ArcGauge } from "@/components/ui/ArcGauge";
 import { archEdgeClip, ArchEdgeLine } from "@/components/ui/Arch";
 import { Card } from "@/components/ui/Card";
-import { InfoTip } from "@/components/ui/InfoTip";
+import { InfoTip, MoreInfo } from "@/components/ui/InfoTip";
 import { STATE_LABEL, integratedCompliance, openRequirements, systemCompliance, type RequirementState, type SystemCompliance, type SystemId } from "@/lib/compliance";
 import { REQUIREMENT_COLORS, SYSTEM_COLORS } from "@/styles/theme";
 import type { Standard } from "@/types/domain";
@@ -50,16 +50,10 @@ const SystemCard = ({ sys, delay, onOpen }: { sys: SystemCompliance; delay: numb
   return (
     <button type="button" onClick={onOpen} title={hint} aria-label={`${sys.name}: ${sys.pct}% overall compliance. ${hint}`} data-system-card={sys.id}
       className="tile-link glass-card rounded-2xl p-5 text-left w-full flex flex-col">
-      <div className="flex items-center gap-2.5">
-        <span className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: c.tint, color: c.ink }}><Icon size={16} /></span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-slate-100 leading-tight">{sys.name}</span>
-          <span className="block text-[11px] uppercase tracking-wide text-slate-500">{sys.short} · overall compliance</span>
-        </span>
-        <ChevronRight size={16} className="tile-link-arrow text-slate-500 flex-shrink-0" aria-hidden="true" />
-      </div>
+      <CardBand inline icon={Icon} colors={c} title={sys.name} hint={`${sys.short} · overall compliance`}
+        right={<ChevronRight size={16} className="tile-link-arrow text-slate-500" aria-hidden="true" />} />
 
-      <div className="flex items-center gap-4 mt-3">
+      <div className="flex items-center gap-4">
         <ArcGauge pct={sys.pct} size={150} from={c.from} to={c.to} delay={delay} label={`${sys.name}: ${sys.pct}%`} />
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="text-[11px] uppercase tracking-wide text-slate-500">Measured against</div>
@@ -130,13 +124,11 @@ export const ComplianceOverview = ({ standards, department, canOpenMapping, onOp
                 The organization currently meets <span className="font-semibold text-slate-50">{overall}%</span> of what its risk management, business continuity and
                 information security standards require. <span className="text-slate-400">100% would mean every requirement is fully met.</span>
               </p>
-              <div className="mt-4 rounded-xl border border-line bg-inset px-4 py-3 flex gap-3">
-                <Lightbulb size={16} className="flex-shrink-0 mt-0.5" style={{ color: SYSTEM_COLORS.all.ink }} />
-                <div className="text-xs text-slate-400 leading-relaxed">
-                  <span className="font-semibold text-slate-100">How the percentage is worked out. </span>
+              <div className="mt-3.5">
+                <MoreInfo label="How the percentage is worked out" color={SYSTEM_COLORS.all.ink}>
                   Each requirement of a standard is reviewed as met, partly met or not met. A met requirement counts in full, a partly met one counts half and a
                   requirement that is not met counts nothing. The figure here is the average of the three scores below: ({sum}) ÷ {systems.length} = {overall}%.
-                </div>
+                </MoreInfo>
               </div>
               {department && <p className="text-xs text-slate-400 mt-3">These are organization-wide figures, so they stay the same when the page is narrowed to {department}.</p>}
             </div>

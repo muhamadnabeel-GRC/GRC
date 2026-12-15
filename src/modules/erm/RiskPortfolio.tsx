@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
+import { Donut } from "@/components/charts/Donut";
 import { grad } from "@/components/charts/gradients";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, Info, ListChecks, TrendingDown, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -357,28 +358,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
             </Panel>
             <div className="grid lg:grid-cols-2 gap-4">
               <Panel title="Share of the register by department" sub="Click a department to open its risks.">
-                <div className="flex flex-wrap items-center gap-4">
-                  <div className="w-52 h-52 flex-shrink-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie isAnimationActive={false} data={byDeptNow} dataKey="value" nameKey="name" innerRadius={58} outerRadius={92} paddingAngle={2} stroke={CHART_SURFACE} strokeWidth={2} onClick={(d: unknown) => goRegister({ dept: (d as { name: string }).name })} className="cursor-pointer">
-                          {byDeptNow.map((d) => <Cell key={d.name} fill={grad(d.fill, "d")} />)}
-                        </Pie>
-                        <Tooltip {...tip} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <div className="flex-1 min-w-[12rem] space-y-1">
-                    {byDeptNow.map((d) => (
-                      <button key={d.name} onClick={() => goRegister({ dept: d.name })} className="w-full flex items-center gap-2 text-left rounded-lg px-2 py-1 hover:bg-inset">
-                        <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: d.fill }} />
-                        <span className="text-sm text-slate-200 flex-1 truncate">{d.name}</span>
-                        <span className="text-sm font-semibold text-slate-100 tabular-nums">{d.value}</span>
-                        <span className="text-xs text-slate-500 w-9 text-right">{Math.round((d.value / (rows.length || 1)) * 100)}%</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                <Donut data={byDeptNow.map((d) => ({ name: d.name, value: d.value, color: d.fill }))} unit="risks" size={208} legend="side" share animate={false} onSelect={(name) => goRegister({ dept: name })} />
               </Panel>
               <Panel title="Risks by category" sub="Grouped by the first level of the category list. Click a bar to open them.">
                 <ResponsiveContainer width="100%" height={Math.max(200, byCat.length * 38 + 20)}>
