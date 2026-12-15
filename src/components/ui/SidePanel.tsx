@@ -44,7 +44,7 @@ export const SidePanelSurface = ({ children, width = "max-w-xl", className = "bg
         <g clipPath={`url(#c${id})`}>
           <path d={`M${W},0 H${W - D - 7} Q${W + D - 7},50 ${W - D - 7},100 H${W} Z`} fill={`url(#s${id})`} filter={`url(#f${id})`} />
         </g>
-        <path d={CURVE} fill="none" stroke="rgba(37,51,98,0.16)" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(-1 0)" />
+        <path d={CURVE} fill="none" stroke="rgba(44, 46, 58,0.16)" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(-1 0)" />
         <path d={CURVE} fill="none" stroke="#ffffff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </svg>
       <div className={`h-full overflow-y-auto ${className}`} style={{ ...style, clipPath: archEdgeClip(D, "left"), paddingLeft: 24 + D }}>

@@ -20,7 +20,7 @@ const VIEWS = ["Executive summary", "Trend analysis", "Heat map", "Departments"]
 type View = (typeof VIEWS)[number];
 
 const axis = { tick: chart.axisTick, axisLine: false, tickLine: false } as const;
-const tip = { contentStyle: chart.tooltip, cursor: { fill: "rgba(37,51,98,0.04)" }, itemStyle: { color: "#26315c" }, labelStyle: { color: "#56607a", marginBottom: 2 } } as const;
+const tip = { contentStyle: chart.tooltip, cursor: { fill: "rgba(44, 46, 58,0.04)" }, itemStyle: { color: "#26315c" }, labelStyle: { color: "#56607a", marginBottom: 2 } } as const;
 /* Keep the legend in series order (not alphabetical) so levels read in order of severity. */
 const legend = { iconType: "circle" as const, iconSize: 8, wrapperStyle: { fontSize: 11, color: "#56607a" }, itemSorter: () => 0 };
 const gap = { stroke: CHART_SURFACE, strokeWidth: 2 };
@@ -99,7 +99,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(37,51,98,0.15)" }} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(44, 46, 58,0.15)" }} />
                   <Legend {...legend} />
                   <Line isAnimationActive={false} dataKey="Total risks" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[0] }} activeDot={{ r: 6 }}><LabelList dataKey="Total risks" position="top" fill="#414b66" fontSize={11} /></Line>
                   <Line isAnimationActive={false} dataKey="Inherent priorities" stroke={SERIES[2]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[2] }} activeDot={{ r: 6 }} />
@@ -202,7 +202,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} domain={[0, 100]} unit="%" />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(37,51,98,0.15)" }} formatter={(v: unknown) => `${v}%`} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(44, 46, 58,0.15)" }} formatter={(v: unknown) => `${v}%`} />
                   <Legend {...legend} />
                   {["Inherent priority %", "Residual priority %", "Active risks %"].map((k, i) => (
                     <Line isAnimationActive={false} key={k} dataKey={k} stroke={[SERIES[2], SERIES[4], SERIES[3]][i]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: [SERIES[2], SERIES[4], SERIES[3]][i] }} activeDot={{ r: 6 }} />
@@ -250,7 +250,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(37,51,98,0.15)" }} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(44, 46, 58,0.15)" }} />
                   <Legend {...legend} />
                   <Line isAnimationActive={false} dataKey="Total risks" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[0] }} />
                   <Line isAnimationActive={false} dataKey="Active risks" stroke={SERIES[1]} strokeWidth={2} dot={{ r: 4, stroke: CHART_SURFACE, strokeWidth: 2, fill: SERIES[1] }} />
@@ -263,7 +263,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
                   <CartesianGrid stroke={chart.grid} vertical={false} />
                   <XAxis dataKey="cycle" {...axis} padding={{ left: 28, right: 28 }} />
                   <YAxis {...axis} allowDecimals={false} />
-                  <Tooltip {...tip} cursor={{ stroke: "rgba(37,51,98,0.15)" }} />
+                  <Tooltip {...tip} cursor={{ stroke: "rgba(44, 46, 58,0.15)" }} />
                   <Legend {...legend} />
                   <Area isAnimationActive={false} dataKey="Active Management" stackId="a" stroke={ATTENTION_FILL["Active Management"]} strokeWidth={2} fill={ATTENTION_FILL["Active Management"]} fillOpacity={0.25} />
                   <Area isAnimationActive={false} dataKey="Continuous Review" stackId="a" stroke={ATTENTION_FILL["Continuous Review"]} strokeWidth={2} fill={ATTENTION_FILL["Continuous Review"]} fillOpacity={0.25} />

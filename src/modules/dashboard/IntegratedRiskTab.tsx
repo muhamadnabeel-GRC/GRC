@@ -37,10 +37,10 @@ const VIEWS: { id: IntegratedView; label: string; hint: string; icon: typeof Lis
 /** A thumbnail of each view, so the two choices can be told apart at a glance: rows of a table, or a web of links. */
 const ViewSketch = ({ kind, on }: { kind: IntegratedView; on: boolean }) => {
   const c = on ? SYSTEM_COLORS.all.to : "#a9b1c6";
-  const soft = on ? SYSTEM_COLORS.all.from : "#d3d8e6";
+  const soft = on ? SYSTEM_COLORS.all.from : "#d9d9d4";
   return (
     <svg width="76" height="44" viewBox="0 0 76 44" aria-hidden="true" className="flex-shrink-0 hidden lg:block">
-      <rect x="0.5" y="0.5" width="75" height="43" rx="8" fill="#ffffff" stroke="rgba(37,51,98,0.12)" />
+      <rect x="0.5" y="0.5" width="75" height="43" rx="8" fill="#ffffff" stroke="rgba(44, 46, 58,0.12)" />
       {kind === "register" ? (
         <>
           <rect x="7" y="7" width="62" height="6" rx="3" fill={c} />

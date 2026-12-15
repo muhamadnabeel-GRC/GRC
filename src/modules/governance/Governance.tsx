@@ -52,7 +52,7 @@ interface FactItem { label: string; value: number; tone?: "warn" | "bad"; onClic
 
 /** A small labelled strip of figures: each number sits above the words that say what it counts. */
 const Facts = ({ items, className = "" }: { items: FactItem[]; className?: string }) => (
-  <dl className={`grid grid-flow-col auto-cols-fr rounded-xl border border-line bg-inset divide-x divide-[rgba(37,51,98,0.11)] overflow-hidden ${className}`}>
+  <dl className={`grid grid-flow-col auto-cols-fr rounded-xl border border-line bg-inset divide-x divide-[rgba(44, 46, 58,0.11)] overflow-hidden ${className}`}>
     {items.map((f) => {
       const tone = f.value === 0 ? "text-slate-500" : f.tone === "bad" ? "text-rose-300" : f.tone === "warn" ? "text-amber-300" : "text-slate-100";
       const body = (
@@ -156,7 +156,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
               {(dep.children ?? []).map((sec) => {
                 const secLit = depLit || unitHit(sec);
                 return (
-                  <div key={sec.id} className={`rounded-xl px-1.5 pt-2 pb-1 ${unitHit(sec) ? "ring-1 ring-teal-400/60" : ""}`} style={{ background: "rgba(37,51,98,0.025)", borderLeft: `2px solid ${TONE.Section}88` }}>
+                  <div key={sec.id} className={`rounded-xl px-1.5 pt-2 pb-1 ${unitHit(sec) ? "ring-1 ring-teal-400/60" : ""}`} style={{ background: "rgba(44, 46, 58,0.025)", borderLeft: `2px solid ${TONE.Section}88` }}>
                     <div className="px-2 pb-1">
                       <Level color={TONE.Section}>Section</Level>
                       <div className="text-[13px] font-medium text-slate-200 leading-snug">{sec.name}</div>

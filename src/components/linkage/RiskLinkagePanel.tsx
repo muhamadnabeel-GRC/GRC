@@ -23,7 +23,7 @@ interface RiskLinkagePanelProps {
 const SEV = {
   high: { color: "#a2433e", bg: "rgba(203,103,101,0.1)", label: "High" },
   med: { color: "#a3532b", bg: "rgba(214,126,74,0.08)", label: "Medium" },
-  low: { color: "#56607a", bg: "rgba(37,51,98,0.036)", label: "Info" },
+  low: { color: "#56607a", bg: "rgba(44, 46, 58,0.036)", label: "Info" },
 } as const;
 
 const Column = ({ title, hint, tip, icon: Icon, color, count, children }: { title: string; hint: string; tip?: GlossaryKey; icon: typeof Lock; color: string; count?: number; children: ReactNode }) => (

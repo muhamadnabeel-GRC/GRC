@@ -47,7 +47,7 @@ export const OrangeLanding = ({ title, sub, icon: Icon, system = "erm", standard
 
 
   return (
-    <div className="rounded-3xl p-6 md:p-8" style={{ background: "linear-gradient(160deg,#f4f6fb 0%,#eef1f8 62%,#f4f6fb 100%)", border: "1px solid rgba(37,51,98,0.07)", boxShadow: "0 20px 60px rgba(27,34,54,0.3)" }}>
+    <div className="rounded-3xl p-6 md:p-8" style={{ background: "linear-gradient(160deg,#fbfaf8 0%,#f5f4f0 62%,#fbfaf8 100%)", border: "1px solid rgba(44, 46, 58,0.07)", boxShadow: "0 20px 60px rgba(27,34,54,0.3)" }}>
       {/* ── Title ── */}
       <header data-module-hero className="relative flex flex-col items-center text-center pt-1 pb-2">
         <div aria-hidden className="absolute left-1/2 -translate-x-1/2 -top-10 w-[34rem] max-w-full h-48 pointer-events-none" style={{ background: `radial-gradient(closest-side, ${c.tint}, transparent)` }} />

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { MARK, arcPath, keystonePath } from "@/components/brand/KeystoneMark";
+import { MARK, MarkGradients, arcPath, keystonePath } from "@/components/brand/KeystoneMark";
 
 const W = 320;
 const H = 250;
@@ -19,6 +19,8 @@ export const GrcEmblem = () => {
   const mask = `ksMask${id}`;
   const halo = `ksHalo${id}`;
   const disc = `ksDisc${id}`;
+  const ring = `ksRing${id}`;
+  const stone = `ksKey${id}`;
   const key = keystonePath(CX, CY);
 
   return (
@@ -26,10 +28,11 @@ export const GrcEmblem = () => {
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Keystone" style={{ overflow: "visible" }}>
         <defs>
           <radialGradient id={halo} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#969cc3" stopOpacity="0.34" />
-            <stop offset="55%" stopColor="#abb9d7" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#abb9d7" stopOpacity="0" />
+            <stop offset="0%" stopColor="#8fcfc3" stopOpacity="0.30" />
+            <stop offset="55%" stopColor="#e9dcc2" stopOpacity="0.20" />
+            <stop offset="100%" stopColor="#e9dcc2" stopOpacity="0" />
           </radialGradient>
+          <MarkGradients ringId={ring} keyId={stone} cx={CX} cy={CY} />
           <radialGradient id={disc} cx="40%" cy="32%" r="75%">
             <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
             <stop offset="100%" stopColor="#ffffff" stopOpacity="0.28" />
@@ -54,9 +57,9 @@ export const GrcEmblem = () => {
           <g style={{ filter: "drop-shadow(0 12px 16px rgba(31,42,82,0.24))" }}>
             <circle cx={CX} cy={CY} r={MARK.ringR - MARK.ringW / 2 - 3} fill={`url(#${disc})`} />
             {MARK.arcs.map((a, i) => (
-              <path key={a.from} className="ks-arc" pathLength={1} d={arcPath(CX, CY, MARK.ringR, a.from, a.to)} fill="none" stroke={a.color} strokeWidth={MARK.ringW} style={{ animationDelay: `${0.15 + i * 0.28}s` }} />
+              <path key={a.from} className="ks-arc" pathLength={1} d={arcPath(CX, CY, MARK.ringR, a.from, a.to)} fill="none" stroke={`url(#${ring})`} strokeWidth={MARK.ringW} style={{ animationDelay: `${0.15 + i * 0.28}s` }} />
             ))}
-            <path className="ks-key" d={key} fill={MARK.teal} stroke={MARK.teal} strokeWidth="3" strokeLinejoin="round" />
+            <path className="ks-key" d={key} fill={`url(#${stone})`} stroke={`url(#${stone})`} strokeWidth="3" strokeLinejoin="round" />
           </g>
 
           {/* A band of light running round the cycle. */}

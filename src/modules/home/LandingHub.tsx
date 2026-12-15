@@ -65,7 +65,7 @@ export const LandingHub = ({ navigate, role }) => {
 
       <div className="flex flex-wrap justify-center gap-2 mt-5">
         {quick.map(a => (
-          <button key={a.t} onClick={() => navigate(a.go)} className="flex items-center gap-2 bg-white/75 border border-white shadow-[0_0_0_1px_rgba(37,51,98,0.06),0_6px_16px_-10px_rgba(59,66,92,0.35)] rounded-full px-4 py-2 text-sm text-slate-200 hover:bg-white hover:-translate-y-0.5">
+          <button key={a.t} onClick={() => navigate(a.go)} className="flex items-center gap-2 bg-white/75 border border-white shadow-[0_0_0_1px_rgba(44, 46, 58,0.06),0_6px_16px_-10px_rgba(59,66,92,0.35)] rounded-full px-4 py-2 text-sm text-slate-200 hover:bg-white hover:-translate-y-0.5">
             <a.icon size={14} /> {a.t}
           </button>
         ))}

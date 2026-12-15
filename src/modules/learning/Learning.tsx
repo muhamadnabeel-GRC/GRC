@@ -24,7 +24,7 @@ export const Learning = ({ navigate }) => {
       {learn && (
         <div className="fixed inset-0 z-50 flex justify-end" onClick={() => setLearn(null)}>
           <div className="absolute inset-0 bg-[rgba(27,34,54,0.34)] backdrop-blur-[3px]" />
-          <SidePanelSurface width="max-w-lg" className="p-6" style={{ background: "linear-gradient(180deg,#f4f6fb,#eef1f8)" }}>
+          <SidePanelSurface width="max-w-lg" className="p-6" style={{ background: "linear-gradient(180deg,#fbfaf8,#f5f4f0)" }}>
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2"><BookOpen size={18} className="text-violet-300" /><h3 className="text-lg font-semibold text-slate-100">{LEARN[learn].title}</h3></div>
               <button onClick={() => setLearn(null)} className="text-slate-400 hover:text-slate-200"><X size={18} /></button>

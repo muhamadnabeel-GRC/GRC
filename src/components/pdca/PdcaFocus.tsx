@@ -70,10 +70,10 @@ const Ring = ({ phases, active, onActive, onChoose, uid, size, children }: { pha
       })}
       <radialGradient id={`${uid}core`} cx="50%" cy="38%" r="70%">
         <stop offset="0%" stopColor="#ffffff" />
-        <stop offset="100%" stopColor="#eef1f8" />
+        <stop offset="100%" stopColor="#f5f4f0" />
       </radialGradient>
     </defs>
-    <circle cx={C} cy={C} r={RO + 10} fill="none" stroke="rgba(37,51,98,0.08)" strokeWidth="1" />
+    <circle cx={C} cy={C} r={RO + 10} fill="none" stroke="rgba(44, 46, 58,0.08)" strokeWidth="1" />
     <circle cx={C} cy={C} r={RI - 12} fill="none" stroke={active != null ? phases[active].color : "rgba(65,155,144,0.3)"} strokeWidth="1.5" strokeDasharray="3 10" style={{ transition: "stroke .25s" }} />
     {phases.map((p, i) => {
       const on = active === i;
@@ -124,7 +124,7 @@ export const PdcaFocus = ({ phases, onPick }: PdcaFocusProps) => {
           {phases.map((q, i) => (
             <button key={q.phase} type="button" role="tab" aria-selected={i === sel} data-pdca-phase={q.phase} onClick={() => setSel(i)}
               className="rounded-full px-3 py-1.5 text-xs font-semibold transition-all"
-              style={i === sel ? { background: grad(q, 90), color: INK, boxShadow: `0 8px 16px -10px ${q.color}` } : { background: "rgba(37,51,98,0.05)", color: "#56607a" }}>
+              style={i === sel ? { background: grad(q, 90), color: INK, boxShadow: `0 8px 16px -10px ${q.color}` } : { background: "rgba(44, 46, 58,0.05)", color: "#56607a" }}>
               {q.phase}
             </button>
           ))}

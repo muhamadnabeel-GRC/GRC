@@ -200,7 +200,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
         </div>
       </div>
 
-      <div data-tabbar role="tablist" className="flex gap-1 flex-wrap rounded-2xl p-1 w-fit max-w-full bg-inset-2 border border-line shadow-[inset_0_1px_2px_rgba(37,51,98,0.08)]">
+      <div data-tabbar role="tablist" className="flex gap-1 flex-wrap rounded-2xl p-1 w-fit max-w-full bg-inset-2 border border-line shadow-[inset_0_1px_2px_rgba(44, 46, 58,0.08)]">
         {POLICY_TABS.map((t) => {
           const count = t === "Document library" ? policies.filter((d) => inScope(d.dept)).length : inProgress;
           const on = tab === t;

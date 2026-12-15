@@ -360,8 +360,8 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
               <circle cx={CX} cy={CY} r={190} fill="url(#rgHalo)" />
               {lanes.map((ln) => (
                 <g key={ln.key}>
-                  <rect x={ln.x} y={HEAD_Y + HEAD_H + 6} width={ln.w} height={H - HEAD_Y - HEAD_H - 12} rx={16} fill="rgba(37,51,98,0.028)" />
-                  <rect x={ln.x} y={HEAD_Y} width={ln.w} height={HEAD_H} rx={13} fill="rgba(255,255,255,0.85)" stroke="rgba(37,51,98,0.12)" strokeWidth="1" />
+                  <rect x={ln.x} y={HEAD_Y + HEAD_H + 6} width={ln.w} height={H - HEAD_Y - HEAD_H - 12} rx={16} fill="rgba(44, 46, 58,0.028)" />
+                  <rect x={ln.x} y={HEAD_Y} width={ln.w} height={HEAD_H} rx={13} fill="rgba(255,255,255,0.85)" stroke="rgba(44, 46, 58,0.12)" strokeWidth="1" />
                   <rect x={ln.x + 10} y={HEAD_Y + 11} width={4} height={HEAD_H - 22} rx={2} fill={ln.color} />
                   <text x={ln.x + 24} y={HEAD_Y + 20} fontSize="13.5" fontWeight="700" fill="#26315c" style={{ fontFamily: FONT }}>
                     {ln.title}
@@ -397,7 +397,7 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
               ))}
               {[LANE.process[0], LANE.plan[0]].map((x) => (
                 <g key={x}>
-                  <circle cx={x - 3} cy={headMid} r={9} fill="#ffffff" stroke="rgba(37,51,98,0.16)" strokeWidth="1" />
+                  <circle cx={x - 3} cy={headMid} r={9} fill="#ffffff" stroke="rgba(44, 46, 58,0.16)" strokeWidth="1" />
                   <path d={`M ${x - 5} ${headMid - 4} l 4 4 l -4 4`} stroke="#7c869c" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
               ))}
@@ -468,7 +468,7 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
                 .rg-pulse { animation: rgPulse 2.8s ease-out infinite; }
                 .rg-spin { animation: rgSpin 22s linear infinite; }
                 .rg-blink { animation: rgBlink 1.6s ease-in-out infinite; }
-                .rg-node:hover rect:first-child, .rg-node:focus-visible rect:first-child { fill: #f4f6fb; }
+                .rg-node:hover rect:first-child, .rg-node:focus-visible rect:first-child { fill: #fbfaf8; }
                 @keyframes rgFlow { to { stroke-dashoffset: -32; } }
                 @keyframes rgPulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.55); opacity: 0; } }
                 @keyframes rgSpin { to { transform: rotate(360deg); } }

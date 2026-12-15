@@ -47,7 +47,7 @@
      accent-400…700 solid fills (white text works on 600 and 700)
    ──────────────────────────────────────────────────────────────────────────── */
 @theme {
-  --color-canvas: #eef1f8;
+  --color-canvas: #f5f4f0;
   --color-panel: #ffffff;
   --color-ink: #1b2236;
   --color-ink-2: #55607a;
@@ -59,9 +59,9 @@
   --color-field: #ffffff;
   --color-tab-active: #1f2a52;
   /* Hairlines and soft inset fills, as translucent ink so they sit on any surface. */
-  --color-line: rgb(37 51 98 / 0.11);
-  --color-inset: rgb(37 51 98 / 0.045);
-  --color-inset-2: rgb(37 51 98 / 0.085);
+  --color-line: rgb(44 46 58 / 0.11);
+  --color-inset: rgb(44 46 58 / 0.045);
+  --color-inset-2: rgb(44 46 58 / 0.085);
   --color-domain-erm: #36837c;
   --color-domain-isms: #a15e74;
   --color-domain-bcms: #38859b;
@@ -75,11 +75,11 @@
   --color-slate-300: #414b66;
   --color-slate-400: #56607a;
   --color-slate-500: #68728a;
-  --color-slate-600: #a9b1c6;
-  --color-slate-700: #dde2ee;
+  --color-slate-600: #aeb0b9;
+  --color-slate-700: #e1e0db;
   --color-slate-800: #ffffff;
-  --color-slate-900: #f3f5fa;
-  --color-slate-950: #e9ecf4;
+  --color-slate-900: #f7f6f3;
+  --color-slate-950: #edece7;
 
   --color-teal-50: #082b2a; --color-teal-100: #1a4845; --color-teal-200: #205551; --color-teal-300: #2a6b64; --color-teal-400: #45a598; --color-teal-500: #45a598; --color-teal-600: #36837c; --color-teal-700: #2a6b64; --color-teal-800: #a2edde; --color-teal-900: #c3faef; --color-teal-950: #f1fcf9;
   --color-cyan-50: #0e303e; --color-cyan-100: #1b4a5d; --color-cyan-200: #22596a; --color-cyan-300: #2c6c7f; --color-cyan-400: #46a4b7; --color-cyan-500: #46a4b7; --color-cyan-600: #38859b; --color-cyan-700: #2c6c7f; --color-cyan-800: #acecf3; --color-cyan-900: #cef8fb; --color-cyan-950: #eefcfd;
@@ -105,23 +105,23 @@
   backdrop-filter: blur(16px) saturate(1.15);
   border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 0 0 1px rgba(37, 51, 98, 0.05),
-    0 1px 2px rgba(37, 51, 98, 0.05),
+    0 0 0 1px rgba(44, 46, 58, 0.05),
+    0 1px 2px rgba(44, 46, 58, 0.05),
     0 14px 34px -16px rgba(59, 66, 92, 0.22);
 }
 
 /* A quieter, flatter panel for boxes that sit inside a card */
 @utility glass-inset {
-  background: rgba(37, 51, 98, 0.04);
-  border: 1px solid rgba(37, 51, 98, 0.08);
+  background: rgba(44, 46, 58, 0.04);
+  border: 1px solid rgba(44, 46, 58, 0.08);
 }
 
 /* Form field shell: solid white with a clear edge, so a field never reads as a tab or a label */
 @utility glass-field {
   background: #ffffff;
-  border: 1px solid #cdd3e2;
+  border: 1px solid #d5d5d1;
   color: #1b2236;
-  box-shadow: 0 1px 1.5px rgba(37, 51, 98, 0.05);
+  box-shadow: 0 1px 1.5px rgba(44, 46, 58, 0.05);
 }
 
 /* Primary action: navy pill */
@@ -144,7 +144,7 @@
 @layer base {
   html,
   body {
-    background: #eef1f8;
+    background: #f5f4f0;
     color: #1b2236;
     -webkit-font-smoothing: antialiased;
   }
@@ -181,20 +181,20 @@
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(37, 51, 98, 0.22) transparent;
+    scrollbar-color: rgba(44, 46, 58, 0.22) transparent;
   }
   *::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   *::-webkit-scrollbar-thumb {
-    background: rgba(37, 51, 98, 0.18);
+    background: rgba(44, 46, 58, 0.18);
     border-radius: 999px;
     border: 2px solid transparent;
     background-clip: padding-box;
   }
   *::-webkit-scrollbar-thumb:hover {
-    background: rgba(37, 51, 98, 0.32);
+    background: rgba(44, 46, 58, 0.32);
     background-clip: padding-box;
     border: 2px solid transparent;
   }
@@ -218,7 +218,7 @@ textarea,
 select {
   background-color: #ffffff;
   color: #1b2236;
-  border-color: #cdd3e2;
+  border-color: #d5d5d1;
 }
 input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
 textarea:hover,
@@ -235,7 +235,7 @@ select:focus {
 input:disabled,
 textarea:disabled,
 select:disabled {
-  background-color: #f1f3f8;
+  background-color: #f3f2ee;
   color: #68728a;
 }
 /* A borderless input that lives inside its own shell (search boxes) stays see-through. */
@@ -263,14 +263,15 @@ select option {
   color: #1b2236;
 }
 
-/* The page backdrop: a cool, pale canvas with three soft washes of the system colours
-   (indigo, teal and rose), kept faint so the white cards stay in front. */
+/* The page backdrop: a warm white canvas, lit from the top, with three faint washes
+   (teal, champagne and blush) so it never reads as flat grey or as blue. */
 .app-canvas {
   background:
-    radial-gradient(980px 600px at 90% -12%, rgba(176, 182, 250, 0.42), transparent 62%),
-    radial-gradient(860px 600px at -10% 14%, rgba(150, 214, 204, 0.30), transparent 60%),
-    radial-gradient(940px 640px at 64% 114%, rgba(240, 186, 208, 0.34), transparent 60%),
-    #eef1f8;
+    radial-gradient(1200px 640px at 50% -20%, rgba(255, 255, 255, 0.96), transparent 66%),
+    radial-gradient(900px 600px at 98% 2%, rgba(240, 220, 184, 0.36), transparent 62%),
+    radial-gradient(860px 600px at -8% 18%, rgba(168, 220, 208, 0.28), transparent 60%),
+    radial-gradient(940px 640px at 62% 116%, rgba(240, 198, 206, 0.28), transparent 60%),
+    #f5f4f0;
 }
 
 /* ── Buttons ──────────────────────────────────────────────────────────────────
@@ -319,7 +320,7 @@ button:not(:disabled):active {
   color: #1b2236;
   transform: translateY(-1px);
   box-shadow:
-    0 0 0 1px rgba(37, 51, 98, 0.06),
+    0 0 0 1px rgba(44, 46, 58, 0.06),
     0 8px 18px -10px rgba(31, 42, 82, 0.4);
 }
 [data-tabbar]:hover [role="tab"][aria-selected="false"]:not(:hover) {
@@ -346,7 +347,7 @@ button:not(:disabled):active {
    A summary figure that leads somewhere lifts slightly when pointed at and its
    arrow slides forward, so it reads as a link rather than a label. */
 .tile-link { cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
-.tile-link:hover, .tile-link:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(37, 51, 98, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important; border-color: rgba(37, 51, 98, 0.22) !important; }
+.tile-link:hover, .tile-link:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(44, 46, 58, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important; border-color: rgba(44, 46, 58, 0.22) !important; }
 .tile-link:focus-visible { outline: 2px solid #1f2a52; outline-offset: 2px; }
 .tile-link-arrow { opacity: .55; transition: transform .18s ease, opacity .18s ease; }
 .tile-link:hover .tile-link-arrow, .tile-link:focus-visible .tile-link-arrow { transform: translateX(3px); opacity: 1; }
@@ -371,7 +372,7 @@ button:not(:disabled):active {
 
 /* ── Choosing between two views of the same page ──────────────────────────────
    Each choice is a full card. The one on screen is outlined and lit; the other invites a click. */
-.view-choice { background: rgba(255, 255, 255, 0.62); border: 1.5px solid rgba(37, 51, 98, 0.12); cursor: pointer; }
+.view-choice { background: rgba(255, 255, 255, 0.62); border: 1.5px solid rgba(44, 46, 58, 0.12); cursor: pointer; }
 .view-choice-on {
   background: linear-gradient(135deg, #ffffff, #f1f2ff);
   border-color: #5a64b8;
@@ -382,14 +383,14 @@ button:not(:disabled):active {
 /* ── Chart marks ──────────────────────────────────────────────────────────────
    Bars and donuts are filled with the shared light-to-deep gradients (see
    components/charts/gradients) and sit just off the card on a soft shadow, like the gauges. */
-.recharts-pie { filter: drop-shadow(0 6px 9px rgba(37, 51, 98, 0.16)); }
-.recharts-bar-rectangles { filter: drop-shadow(0 3px 4px rgba(37, 51, 98, 0.13)); }
+.recharts-pie { filter: drop-shadow(0 6px 9px rgba(44, 46, 58, 0.16)); }
+.recharts-bar-rectangles { filter: drop-shadow(0 3px 4px rgba(44, 46, 58, 0.13)); }
 
 /* ── Rows inside a card ───────────────────────────────────────────────────────
    An item in a list: a quiet tinted row rather than another outlined box, so the
    card's heading stays the strongest thing in it. It lifts and lights up when pointed at. */
 .list-row {
-  background: rgba(37, 51, 98, 0.035);
+  background: rgba(44, 46, 58, 0.035);
   border: 1px solid transparent;
   transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }

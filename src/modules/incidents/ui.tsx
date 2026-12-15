@@ -17,7 +17,7 @@ const TINT = {
   clay: { bg: "rgba(190,103,54,0.20)", text: "#884623" },
   rose: { bg: "rgba(136,44,76,0.16)", text: "#782b45" },
   blue: { bg: "rgba(48,115,180,0.16)", text: "#1e4f80" },
-  grey: { bg: "rgba(37,51,98,0.08)", text: "#414b66" },
+  grey: { bg: "rgba(44, 46, 58,0.08)", text: "#414b66" },
 };
 type Tint = (typeof TINT)[keyof typeof TINT];
 

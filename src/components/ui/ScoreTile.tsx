@@ -25,7 +25,7 @@ interface ScoreTileProps {
  * The arc fills to `pct`; the figure in the middle is whatever the tile counts.
  */
 export const ScoreTile = ({ label, value, sub, tone = "#2e736c", pct = 100, icon: Icon, delay = 0, onClick, hint, large = false }: ScoreTileProps) => {
-  const surface = { background: "linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0.7))", border: "1px solid rgba(37,51,98,0.096)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)" };
+  const surface = { background: "linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0.7))", border: "1px solid rgba(44, 46, 58,0.096)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)" };
   if (large) {
     const body = (
       <>

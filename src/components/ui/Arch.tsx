@@ -30,7 +30,7 @@ export const archPath = (depth: number, side: "left" | "right" = "right"): strin
 export const ArchEdgeLine = ({ depth, side = "right", className = "" }: { depth: number; side?: "left" | "right"; className?: string }) => (
   <svg aria-hidden="true" className={`pointer-events-none absolute top-0 h-full ${side === "right" ? "right-0" : "left-0"} ${className}`} width={depth}
     viewBox={`0 0 ${depth} 100`} preserveAspectRatio="none" style={{ overflow: "visible" }}>
-    <path d={archPath(depth, side)} fill="none" stroke="rgba(37,51,98,0.13)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+    <path d={archPath(depth, side)} fill="none" stroke="rgba(44, 46, 58,0.13)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
     <path d={archPath(depth, side)} fill="none" stroke="#ffffff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" transform={`translate(${side === "right" ? 1.2 : -1.2} 0)`} />
   </svg>
 );

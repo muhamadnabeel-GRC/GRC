@@ -47,7 +47,7 @@ export const CardBand = ({ title, hint, icon: Icon, num, tip, tone = "neutral", 
           {tip}
           {count !== undefined && (
             <span className="text-[11px] font-semibold rounded-full px-2 py-0.5 tabular-nums" data-band-count
-              style={count > 0 ? { background: c.to, color: "#ffffff" } : { background: "rgba(37,51,98,0.07)", color: "#56607a" }}>
+              style={count > 0 ? { background: c.to, color: "#ffffff" } : { background: "rgba(44, 46, 58,0.07)", color: "#56607a" }}>
               {count}
             </span>
           )}

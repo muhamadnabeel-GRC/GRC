@@ -120,7 +120,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
                 {row.hasControls ? `Controls: ${row.adequacy}` : "No controls recorded"}
               </div>
             </div>
-            <div className="rounded-xl p-2.5" style={{ background: row.awaiting ? "rgba(37,51,98,0.06)" : RES_COLORS[row.final].bg }}>
+            <div className="rounded-xl p-2.5" style={{ background: row.awaiting ? "rgba(44, 46, 58,0.06)" : RES_COLORS[row.final].bg }}>
               <div className="text-[11px]" style={{ color: row.awaiting ? "#56607a" : RES_COLORS[row.final].text }}>
                 Target after treatment
               </div>

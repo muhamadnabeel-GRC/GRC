@@ -39,7 +39,7 @@ export function NavArch() {
         <path d={`M0,0 H${NAV_ARCH + 6} Q${-NAV_ARCH + 6},50 ${NAV_ARCH + 6},100 H0 Z`} fill="url(#navArchShade)" filter="url(#navArchBlur)" />
       </g>
       <path d={CURVE} fill="none" stroke="#fff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <path d={CURVE} fill="none" stroke="rgba(37,51,98,0.14)" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(1 0)" />
+      <path d={CURVE} fill="none" stroke="rgba(44, 46, 58,0.14)" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(1 0)" />
     </svg>
   );
 }

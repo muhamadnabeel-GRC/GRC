@@ -12,7 +12,7 @@ import { Activity, AlertTriangle, CheckCircle2, ListChecks, PenLine, Plus, Send,
 import type { InherentRating, ResidualClass } from "@/types/domain";
 
 export const colors = {
-  canvas: "#eef1f8",
+  canvas: "#f5f4f0",
   panel: "#ffffff",
   navy: "#1f2a52",
   teal: "#36837c",
@@ -21,7 +21,7 @@ export const colors = {
   textPrimary: "#1b2236",
   textSecondary: "#56607a",
   textDim: "#68728a",
-  line: "rgba(37,51,98,0.11)",
+  line: "rgba(44, 46, 58,0.11)",
   cardBorder: "rgba(255,255,255,0.95)",
   field: "#ffffff",
   tabActive: "#1f2a52",
@@ -34,7 +34,7 @@ export const gradients = {
 } as const;
 
 export const shadows = {
-  card: "0 0 0 1px rgba(37,51,98,0.05), 0 1px 2px rgba(37,51,98,0.05), 0 14px 34px -16px rgba(59,66,92,0.22)",
+  card: "0 0 0 1px rgba(44, 46, 58,0.05), 0 1px 2px rgba(44, 46, 58,0.05), 0 14px 34px -16px rgba(59,66,92,0.22)",
   navActive: "0 6px 14px -6px rgba(27,38,78,0.55)",
   glow: "drop-shadow(0 4px 10px rgba(54,131,124,0.28))",
 } as const;
@@ -145,9 +145,9 @@ export type Tone = keyof typeof TONES;
 export const CC = ["#3073b4", "#e48d55", "#18774e", "#c5a94a", "#a34668", "#74c076", "#1d8ead", "#a9b1c4", "#88623e", "#dda0af", "#5d6478"] as const;
 
 export const chart = {
-  grid: "rgba(37,51,98,0.09)",
+  grid: "rgba(44, 46, 58,0.09)",
   axisTick: { fill: "#56607a", fontSize: 11 },
-  tooltip: { fontSize: 12, borderRadius: 12, background: "#ffffff", border: "1px solid rgba(37,51,98,0.12)", color: "#1b2236", boxShadow: "0 10px 28px -12px rgba(59,66,92,0.35)" },
+  tooltip: { fontSize: 12, borderRadius: 12, background: "#ffffff", border: "1px solid rgba(44, 46, 58,0.12)", color: "#1b2236", boxShadow: "0 10px 28px -12px rgba(59,66,92,0.35)" },
   font: fonts.display,
 } as const;
 
@@ -159,7 +159,7 @@ export const PDCA_COLORS = { Plan: "#419b8e", Do: "#44a0b6", Check: "#3680ae", A
  * number is always readable. Used for CIA ratings, BIA impact levels and the heatmap.
  */
 export const SCORE_CHIP = {
-  none: { bg: "rgba(37,51,98,0.07)", fg: "#68728a" },
+  none: { bg: "rgba(44, 46, 58,0.07)", fg: "#68728a" },
   low: { bg: "#c4e7d8", fg: "#184638" },
   mid: { bg: "#f1de9b", fg: "#563e18" },
   high: { bg: "#f1c098", fg: "#653016" },

@@ -66,11 +66,11 @@ export const ArcGauge = ({ pct, size = 150, from, to, value, caption, ends = fal
         const major = t % 25 === 0;
         const [xa, ya] = at(deg, R - 7.5);
         const [xb, yb] = at(deg, R - (major ? 11 : 9.3));
-        return <line key={t} x1={xa} y1={ya} x2={xb} y2={yb} stroke={t <= shown && shown > 0 ? to : "rgba(37,51,98,0.22)"} strokeOpacity={t <= shown && shown > 0 ? 0.55 : 1} strokeWidth={major ? 0.9 : 0.55} strokeLinecap="round" />;
+        return <line key={t} x1={xa} y1={ya} x2={xb} y2={yb} stroke={t <= shown && shown > 0 ? to : "rgba(44, 46, 58,0.22)"} strokeOpacity={t <= shown && shown > 0 ? 0.55 : 1} strokeWidth={major ? 0.9 : 0.55} strokeLinecap="round" />;
       })}
 
       {/* track */}
-      <path d={ARC} fill="none" stroke="rgba(37,51,98,0.085)" strokeWidth="7" strokeLinecap="round" />
+      <path d={ARC} fill="none" stroke="rgba(44, 46, 58,0.085)" strokeWidth="7" strokeLinecap="round" />
 
       {/* glow, then the filled part */}
       {p > 0 && (
