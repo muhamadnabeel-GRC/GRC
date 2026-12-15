@@ -122,6 +122,28 @@ export const effectiveRto = (p: Pick<ContinuityProcess, "impacts" | "override">)
 export const effectiveCriticality = (p: Pick<ContinuityProcess, "impacts" | "override">): Criticality => p.override?.criticality ?? critFromRTO(effectiveRto(p));
 export const isPriority = (c: Criticality) => c === "Critical" || c === "High";
 const hasImpacts = (p: Pick<ContinuityProcess, "impacts">) => BIA_IMPACT_CATS.some((cat) => Object.values(p.impacts[cat] ?? {}).some((v) => !!v));
+/** True once the impact of the process stopping has been rated (step 2 of the analysis). */
+export const isAssessed = hasImpacts;
+
+/** Business as usual: where a process is carried out and how often, as offered in the capture form. */
+export const BAU_LOCATIONS = ["Head office", "Branch or site", "Offshore", "Online", "Not applicable"] as const;
+export const BAU_FREQUENCIES = ["Continuous", "Daily", "Weekly", "Monthly", "Quarterly", "Annually", "As needed"] as const;
+/** The business-as-usual details still missing for a process, in words. */
+export const bauGaps = (p: Pick<ContinuityProcess, "location" | "frequency" | "hours" | "personnel">): string[] => [
+  ...(p.location?.trim() ? [] : ["location"]),
+  ...(p.frequency?.trim() ? [] : ["frequency"]),
+  ...(p.hours?.trim() ? [] : ["normal working hours"]),
+  ...(p.personnel > 0 ? [] : ["total personnel"]),
+];
+/** Where a process was captured from, as a short line. */
+export const sourceText = (p: Pick<ContinuityProcess, "source">): string =>
+  !p.source ? "" : p.source.kind === "procedure" ? `From procedure ${p.source.docId}: ${p.source.title}` : p.source.kind === "document" ? `From the document “${p.source.name}”` : "Entered by the Champion";
+/** How far the first two steps of an analysis have got. */
+export const captureProgress = (a: Pick<ImpactAnalysis, "processes">) => ({
+  captured: a.processes.length,
+  assessed: a.processes.filter(hasImpacts).length,
+  bauIncomplete: a.processes.filter((p) => bauGaps(p).length > 0).length,
+});
 
 /** The approved content of an analysis: its own content when approved, the kept version while a new one is drafted. */
 export const analysisInForce = (a: ImpactAnalysis): (AnalysisContent & { version: number }) | null =>
@@ -267,6 +289,8 @@ export const analysisChecks = (a: Pick<ImpactAnalysis, "id" | "processes" | "itD
   if (!a.processes.length) out.push({ text: "Add at least one process.", blocking: true });
   for (const p of a.processes) {
     const name = `“${p.title}”`;
+    const bau = bauGaps(p);
+    if (bau.length) out.push({ text: `${name}: complete the business-as-usual details (${bau.join(", ")}).`, blocking: false, no: p.no });
     if (!hasImpacts(p)) {
       out.push({ text: `${name}: rate the impacts over time.`, blocking: true, no: p.no });
       continue;
@@ -553,8 +577,10 @@ export const analysisApply = (a: ImpactAnalysis, cmd: AnalysisCommand, who: Acto
       const no = before ? before.no : Math.max(0, ...a.processes.map((x) => x.no)) + 1;
       const next: ContinuityProcess = { ...p, no, title: p.title.trim(), override: before?.override };
       const was = before ? calculated(before) : null, now = calculated(next);
+      const bau = (x: ContinuityProcess): [string, string][] => [["Section or unit", x.unit ?? ""], ["Description", x.desc], ["Process owner", x.owner], ["Location", x.location], ["Frequency", x.frequency], ["Normal working hours", x.hours], ["Peak working hours", x.peak], ["Total personnel", String(x.personnel)]];
       const changes = [
         ...(before && before.title !== next.title ? [{ field: "Name", before: before.title, after: next.title }] : []),
+        ...(before ? bau(next).flatMap(([field, after], i) => { const was0 = bau(before)[i][1]; return was0 !== after ? [{ field, before: was0 || "—", after: after || "—" }] : []; }) : []),
         ...(!was || was.rto !== now.rto ? [{ field: "Calculated recovery time", before: was ? hoursText(was.rto) : "—", after: hoursText(now.rto) }] : []),
         ...(!was || was.mtpd !== now.mtpd ? [{ field: "Maximum tolerable period", before: was ? hoursText(was.mtpd) : "—", after: hoursText(now.mtpd) }] : []),
         ...(!was || was.criticality !== now.criticality ? [{ field: "Calculated criticality", before: was ? critText(was.criticality) : "—", after: critText(now.criticality) }] : []),
@@ -564,7 +590,9 @@ export const analysisApply = (a: ImpactAnalysis, cmd: AnalysisCommand, who: Acto
       if (!before && a.processes.some((x) => x.title.toLowerCase() === next.title.toLowerCase())) return fail(`There is already a process called “${next.title}” in this analysis.`);
       // The continuity risks follow the process when it is renamed.
       const risks = before && before.title !== next.title ? a.risks.map((r) => (r.process === before.title ? { ...r, process: next.title } : r)) : a.risks;
-      return done({ processes, risks }, entry(who, c, before ? `Process changed: ${next.title}` : `Process added: ${next.title}`, { changes }));
+      const action = !before ? (hasImpacts(next) ? `Process added: ${next.title}` : `Process captured: ${next.title}`) : !hasImpacts(before) && hasImpacts(next) ? `Impact assessed: ${next.title}` : `Process changed: ${next.title}`;
+      const source = !before && next.source ? sourceText(next) : undefined;
+      return done({ processes, risks }, entry(who, c, action, { changes, ...(source ? { reason: source } : {}) }));
     }
     case "removeProcess": {
       const gone = a.processes.find((x) => x.no === cmd.no);

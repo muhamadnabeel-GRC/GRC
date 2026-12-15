@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ChevronDown, ChevronRight, FileText, Layers } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileText, Layers } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { CardBand } from "@/components/ui/CardBand";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -19,7 +19,7 @@ import type { ContinuityProcess, ImpactAnalysis, ImpactMatrix, Risk } from "@/ty
 
 /* ─────────────────────────── Numbered steps ─────────────────────────── */
 
-export interface StepItem<K extends string> { key: K; n?: number; title: string; hint: string }
+export interface StepItem<K extends string> { key: K; n?: number; title: string; hint: string; /** How far the step has got, in a few words */ status?: string; done?: boolean }
 
 /** The steps of the analysis as large numbered buttons: one is open at a time, in the order the work is done. */
 export const StepSwitch = <K extends string>({ steps, active, onChange }: { steps: readonly StepItem<K>[]; active: K; onChange: (k: K) => void }) => (
@@ -28,12 +28,13 @@ export const StepSwitch = <K extends string>({ steps, active, onChange }: { step
       const on = s.key === active;
       return (
         <button key={s.key} type="button" role="tab" aria-selected={on} data-view={s.key} onClick={() => onChange(s.key)}
-          className={`flex-1 min-w-[13rem] text-left rounded-2xl border px-4 py-3 transition-colors ${on ? "border-teal-400/70 bg-teal-500/[0.09] shadow-sm" : "border-line bg-white/60 hover:border-slate-500"}`}>
+          className={`flex-1 min-w-[12rem] text-left rounded-2xl border px-4 py-3 transition-colors ${on ? "border-teal-400/70 bg-teal-500/[0.09] shadow-sm" : "border-line bg-white/60 hover:border-slate-500"}`}>
           <div className="flex items-center gap-2">
-            <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 ${on ? "btn-primary text-white" : "bg-inset-2 text-slate-400"}`}>{s.n ?? <FileText size={12} />}</span>
+            <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 ${on ? "btn-primary text-white" : s.done ? "bg-emerald-900 text-emerald-300" : "bg-inset-2 text-slate-400"}`}>{s.done && !on ? <Check size={13} /> : s.n ?? <FileText size={12} />}</span>
             <span className={`text-sm font-semibold ${on ? "text-slate-50" : "text-slate-200"}`}>{s.title}</span>
           </div>
           <div className="text-xs text-slate-400 mt-1 pl-8">{s.hint}</div>
+          {s.status && <div data-step-status className={`text-[11px] font-medium mt-1.5 pl-8 ${s.done ? "text-emerald-300" : "text-slate-500"}`}>{s.status}</div>}
         </button>
       );
     })}
@@ -122,7 +123,7 @@ export const CriticalProcesses = ({ a, can, run, openRisk, risks, focus }: { a: 
   const others = a.processes.length - procs.length;
 
   if (!procs.length && !a.itDeps.length && !a.resDeps.length && !a.risks.length)
-    return <Card className="p-6 text-sm text-slate-400">No critical or high process yet. Rate the department&apos;s processes in step 1; the ones that must be back within 48 hours appear here, ready for their IT services, resources and continuity risks.</Card>;
+    return <Card className="p-6 text-sm text-slate-400">No critical or high process yet. Capture the department&apos;s processes in step 1 and assess them in step 2; the ones that must be back within 48 hours appear here, ready for their IT services, resources and continuity risks.</Card>;
 
   const links = p ? processLinks(a, p) : null;
   const count: Record<Inner, number | null> = p && links

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { BCPS, BIA_FULL, BIA_RISK_LINKS, BIA_ROWS, SEED_ANALYSES, SEED_EXERCISES, SEED_INVOCATIONS, SEED_PLANS } from "../data/bia";
 import {
+  bauGaps, captureProgress, isAssessed, sourceText,
   analysisAllowed, analysisApply, analysisChecks, analysisInForce, analysisProgress, authorisationsMissing, continuityReadiness, continuityTasks, effectiveCriticality, effectiveRto,
   exerciseAllowed, exerciseApply, exerciseObjectives, exerciseOutcome, exercisesDue, handshake, hoursText, invocationAllowed, invocationApply, invocationOutcome, itGaps, linkedRiskIds,
   newAnalysis, newExercise, newInvocation, newPlan, planApply, planInForce, planProblems, planRto, planTimeWarning, priorityProcesses, processLinks, processOverview, processRows, reviewOf, strongestUse, tightestNeed, unlinkedItems,
@@ -49,6 +50,38 @@ const itDep = { name: "Document system", desc: "Contract store", managedBy: "IT"
 /** A draft with one Critical process (back in 8h, tolerable 24h) and one IT service that meets the need. */
 const drafted = () => runA(start(), [[{ type: "saveProcess", process: process() }, champion], [{ type: "saveItDep", dep: itDep }, champion]]);
 const approved = () => runA(drafted(), [[{ type: "submit" }, champion], [{ type: "headApprove" }, head], [{ type: "approve" }, specialist]]);
+
+describe("impact analysis: processes are captured before they are assessed", () => {
+  it("a process is captured with its business-as-usual details, then assessed, and both steps are in the history", () => {
+    const captured = runA(start(), [[{ type: "saveProcess", process: process({ impacts: impacts({}), justification: "", unit: "Legal Affairs", source: { kind: "procedure", docId: "POL-009", title: "Contract Review Procedure" } }) }, champion]]);
+    assert.equal(captured.history.at(-1)!.action, "Process captured: Contract review");
+    assert.match(captured.history.at(-1)!.reason ?? "", /From procedure POL-009: Contract Review Procedure/);
+    assert.deepEqual(captureProgress(captured), { captured: 1, assessed: 0, bauIncomplete: 0 });
+    assert.ok(!isAssessed(captured.processes[0]));
+    assert.ok(analysisChecks(captured, []).some((c) => c.blocking && c.text === "“Contract review”: rate the impacts over time."), "it cannot be sent before the impact is assessed");
+
+    const assessed = runA(captured, [[{ type: "saveProcess", process: { ...captured.processes[0], impacts: impacts({ 8: 2, 24: 3 }), justification: "Contracts cannot be signed without review." } }, champion]]);
+    assert.equal(assessed.history.at(-1)!.action, "Impact assessed: Contract review");
+    assert.deepEqual(captureProgress(assessed), { captured: 1, assessed: 1, bauIncomplete: 0 });
+    assert.equal(assessed.processes[0].unit, "Legal Affairs");
+    assert.deepEqual(assessed.processes[0].source, { kind: "procedure", docId: "POL-009", title: "Contract Review Procedure" });
+
+    const changed = runA(assessed, [[{ type: "saveProcess", process: { ...assessed.processes[0], personnel: 5, location: "Online" } }, champion]]);
+    const last = changed.history.at(-1)!;
+    assert.equal(last.action, "Process changed: Contract review");
+    assert.deepEqual(last.changes, [{ field: "Location", before: "Head office", after: "Online" }, { field: "Total personnel", before: "3", after: "5" }]);
+  });
+
+  it("missing business-as-usual details are flagged, without stopping the approval", () => {
+    const a = runA(start(), [[{ type: "saveProcess", process: process({ location: " ", personnel: 0 }) }, champion]]);
+    assert.deepEqual(bauGaps(a.processes[0]), ["location", "total personnel"]);
+    assert.ok(analysisChecks(a, []).some((c) => !c.blocking && c.text === "“Contract review”: complete the business-as-usual details (location, total personnel)."));
+    assert.equal(captureProgress(a).bauIncomplete, 1);
+    assert.equal(sourceText(a.processes[0]), "");
+    assert.equal(sourceText({ source: { kind: "manual" } }), "Entered by the Champion");
+    for (const s of SEED_ANALYSES) for (const p of s.processes) assert.deepEqual(bauGaps(p), [], `${s.id} ${p.title}`);
+  });
+});
 
 describe("impact analysis: what each process depends on", () => {
   const res = { type: "People", desc: "Contract lawyers", bau: 4, minRecovery: 2, criticality: "Low", recovery: "Second reviewer from the sister team" };

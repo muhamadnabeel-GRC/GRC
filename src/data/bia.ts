@@ -45,24 +45,24 @@ export const SEED_ANALYSES: ImpactAnalysis[] = [
       { version: 2, approvedAt: "2026-05-22", approvedBy: SPECIALIST, headApprovedBy: `Head of ${IT}`, note: "Yearly review" },
     ],
     processes: [
-      proc(1, "Service Desk & Technical Support", "First-line support for all staff systems and devices.", "Jin Park", {
+      proc(1, "Service Desk & Technical Support", "First-line support for all staff systems and devices.", "Jin Park", { unit: "Infrastructure & Operations",
         personnel: 3, peak: "08:00–11:00", impacts: impacts({ 8: 1, 24: 2, 168: 3 }, { 4: 1, 8: 1, 24: 2, 48: 3 }), rpo: 4,
         justification: "Staff can work around a missing service desk for a day; after that unresolved faults stop other departments.",
       }),
-      proc(2, "Email & Collaboration Services", "Official electronic communication and document collaboration.", "Jin Park", {
+      proc(2, "Email & Collaboration Services", "Official electronic communication and document collaboration.", "Jin Park", { unit: "Applications",
         frequency: "Continuous", hours: "24×7", peak: "08:00–15:00", impacts: impacts({ 8: 1, 24: 2, 48: 3 }, { 2: 1, 4: 1, 8: 2, 24: 3 }, { 48: 1 }, { 48: 1, 168: 2 }), rpo: 0.25,
         justification: "Official correspondence and approvals run on email; a full working day without it stops decisions.",
       }),
-      proc(3, "Network Services (LAN/WAN)", "Connectivity to all published systems and external services.", "Jin Park", {
+      proc(3, "Network Services (LAN/WAN)", "Connectivity to all published systems and external services.", "Jin Park", { unit: "Infrastructure & Operations",
         frequency: "Continuous", hours: "24×7", peak: "08:00–15:00", impacts: impacts({ 4: 1, 8: 2, 24: 3 }, { 2: 2, 4: 3 }, { 24: 1, 48: 2 }, { 48: 1 }), rpo: 0,
         justification: "Every other service depends on the network; without it nothing else can be recovered.",
       }),
-      proc(4, "Core Service Platform (ERP/CRM)", "Core business application holding service and customer records.", "Jin Park", {
+      proc(4, "Core Service Platform (ERP/CRM)", "Core business application holding service and customer records.", "Jin Park", { unit: "Applications",
         peak: "08:00–12:00", impacts: impacts({ 2: 1, 4: 1, 8: 2, 24: 3 }, { 2: 1, 4: 2, 8: 3 }, { 24: 2, 48: 3 }, { 48: 2 }), rpo: 1,
         justification: "The platform carries all customer-facing services; more than four hours without it breaches the service level.",
         gap: "Failover of the identity service to the recovery site was last tested in November 2025 (linked to ERM-010).",
       }),
-      proc(5, "Security Operations", "Monitoring, detection and response for security events.", "Omar Velasquez", {
+      proc(5, "Security Operations", "Monitoring, detection and response for security events.", "Omar Velasquez", { unit: "Information Security",
         frequency: "Continuous", hours: "24×7", impacts: impacts({ 8: 2, 24: 3 }, { 2: 2, 4: 3 }, { 24: 2 }, { 24: 2, 48: 3 }), rpo: 0,
         justification: "An attack that is not seen within hours can spread to every service.",
       }),
@@ -99,12 +99,12 @@ export const SEED_ANALYSES: ImpactAnalysis[] = [
     submittedBy: `${OPS} Champion`, submittedAt: "2025-12-08T09:40", headApprovedBy: `Head of ${OPS}`, headApprovedAt: "2025-12-12T13:20", nextReview: "2026-12-20",
     versions: [{ version: 1, approvedAt: "2025-12-20", approvedBy: SPECIALIST, headApprovedBy: `Head of ${OPS}`, note: "Initial analysis" }],
     processes: [
-      proc(1, "Customer Service Delivery", "Front-line customer service across all channels.", "Khalid Rahman", {
+      proc(1, "Customer Service Delivery", "Front-line customer service across all channels.", "Khalid Rahman", { unit: "Customer Service",
         personnel: 12, peak: "09:00–13:00", impacts: impacts({ 8: 2, 24: 3 }, { 8: 2, 24: 3 }, { 48: 2 }), rpo: 4,
         justification: "Customers cannot be served; a full day without service damages confidence and breaches the service level.",
         gap: "No alternate workspace agreement for the call centre yet (corrective action CA-031, linked to ERM-005).",
       }),
-      proc(2, "Complaint Handling", "Receipt, triage and resolution of complaints within the service level.", "Khalid Rahman", {
+      proc(2, "Complaint Handling", "Receipt, triage and resolution of complaints within the service level.", "Khalid Rahman", { unit: "Customer Service",
         personnel: 4, impacts: impacts({ 48: 2, 168: 3 }, { 48: 2 }, {}, { 168: 2 }), rpo: 24,
         justification: "Complaints must be acknowledged within one working day.",
         override: { rto: 24, justification: "The service charter promises an acknowledgement within one working day, so complaints cannot wait 48 hours.", by: `Head of ${OPS}`, at: "2025-12-12T13:10" },
@@ -137,12 +137,12 @@ export const SEED_ANALYSES: ImpactAnalysis[] = [
     id: "BIA-FIN", dept: FINANCE, division: "Corporate Services", stage: "With Department Head", version: 1, nature: "Initial analysis", createdAt: "2026-11-16", preparedBy: `${FINANCE} Champion`,
     submittedBy: `${FINANCE} Champion`, submittedAt: "2026-12-08T11:05", versions: [],
     processes: [
-      proc(1, "Payroll Processing", "Monthly payroll calculation and bank submission.", "Noor Aldin", {
+      proc(1, "Payroll Processing", "Monthly payroll calculation and bank submission.", "Noor Aldin", { unit: "Payroll & Treasury",
         frequency: "Monthly", personnel: 3, peak: "Month-end", impacts: impacts({ 48: 2 }, { 48: 2 }, { 24: 1, 48: 2 }, { 24: 2, 48: 3 }), rpo: 24,
         justification: "Salaries are a legal obligation; a missed pay date has to be reported and corrected within two days.",
         gap: "The manual payroll run is written down but has never been exercised.",
       }),
-      proc(2, "Supplier Payments", "Invoice verification and payment runs.", "Noor Aldin", {
+      proc(2, "Supplier Payments", "Invoice verification and payment runs.", "Noor Aldin", { unit: "Procurement & Vendor", source: { kind: "procedure", docId: "POL-001", title: "Supplier Selection and Payment Procedure" },
         frequency: "Weekly", impacts: impacts({ 168: 1 }, { 168: 1 }, { 48: 2, 168: 3 }, { 168: 2 }), rpo: 24, justification: "",
       }),
     ],

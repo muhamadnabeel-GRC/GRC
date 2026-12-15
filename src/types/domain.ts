@@ -747,11 +747,21 @@ export interface RecoveryOverride {
   at: string;
 }
 
+/** Where a process in an impact analysis was taken from. */
+export type ProcessSource =
+  | { kind: "procedure"; docId: string; title: string }
+  | { kind: "document"; name: string }
+  | { kind: "manual" };
+
 export interface ContinuityProcess {
   no: number;
   title: string;
   desc: string;
   owner: string;
+  /** Section or unit of the department that runs the process */
+  unit?: string;
+  /** The procedure, uploaded document or person the process was captured from */
+  source?: ProcessSource;
   location: string;
   frequency: string;
   hours: string;
