@@ -58,7 +58,7 @@ export default function App() {
   const [bcmTab, setBcmTab] = useState("Journey");
   const [isTab, setIsTab] = useState("Journey");
   const [polTab, setPolTab] = useState("Document library");
-  const [incTab, setIncTab] = useState("Report an incident");
+  const [incTab, setIncTab] = useState("Dashboard");
   const [cmdOpen, setCmdOpen] = useState(false);
 
   // Where a link wants a page to open: a dashboard view, or the risk register already filtered.

@@ -16,7 +16,8 @@ import { ReportForm } from "./ReportForm";
 import { SeverityPill, StatusPill, StreamChip, Tag, ghostBtn, inputCls, linkBtn, primaryBtn, selectCls, when } from "./ui";
 import { CardBand } from "@/components/ui/CardBand";
 
-export const INCIDENT_TABS = ["Report an incident", "My reports", "Cases", "Dashboard"] as const;
+/* The picture first, then the work: the dashboard opens the module for everyone who handles cases. */
+export const INCIDENT_TABS = ["Dashboard", "Cases", "Report an incident", "My reports"] as const;
 export type IncidentTab = (typeof INCIDENT_TABS)[number];
 const TAB_ICONS = { "Report an incident": FilePlus2, "My reports": UserRound, Cases: FolderOpen, Dashboard: LayoutDashboard };
 const STATUSES = [...new Set([...RISK_PATH, ...HSE_PATH, "Returned", "On hold", "Reopened", "Duplicate", "Not accepted"])];
@@ -146,7 +147,9 @@ export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
         </div>
       ) : active === "Cases" ? (
         <div className="space-y-3">
-          <Card className="p-4">
+          <Card className="p-5">
+            <CardBand icon={Search} title="Find a case" hint={`Showing ${shown.length} of the ${visible.length} cases ${user.name} can see`}
+              right={<button type="button" className={ghostBtn} onClick={exportCsv} disabled={shown.length === 0}><Download size={14} /> Export this list</button>} />
             <div className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
               <label className="lg:col-span-2 text-xs font-medium text-slate-300">Search by reference or title
                 <span className="relative block">
@@ -184,8 +187,6 @@ export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
                 <input type="checkbox" data-f="mine" checked={!!filter.mine} onChange={(e) => set({ mine: e.target.checked })} />
                 Only cases waiting for me <Tag tone={waiting ? "green" : "grey"}>{waiting} waiting for you</Tag>
               </label>
-              <span className="text-xs text-slate-500 flex-1">Showing {shown.length} of the {visible.length} cases {user.name} can see.</span>
-              <button type="button" className={ghostBtn} onClick={exportCsv} disabled={shown.length === 0}><Download size={14} /> Export this list</button>
             </div>
           </Card>
           {shown.length === 0 ? (

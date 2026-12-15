@@ -411,6 +411,12 @@ button:not(:disabled):active {
 .recharts-wrapper :focus:not(:focus-visible) { outline: none; }
 .recharts-sector, .recharts-rectangle { outline: none; }
 
+/* ── Sections that open on request ────────────────────────────────────────────
+   The heading of a closed-or-open section carries the same tinted band as a card heading. */
+.disclosure-head { background: linear-gradient(90deg, rgba(96, 104, 188, 0.09), rgba(255, 255, 255, 0) 78%); transition: background-color .15s ease; }
+.disclosure-head:hover { background-color: rgba(44, 46, 58, 0.035); }
+.disclosure-head:focus-visible { outline: 2px solid #1f2a52; outline-offset: -2px; }
+
 /* ── Detail on request ────────────────────────────────────────────────────────
    A bulb with a short label; the full note opens on hover, focus or tap (see MoreInfo). */
 .more-info { transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }

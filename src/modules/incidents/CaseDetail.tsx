@@ -1,4 +1,5 @@
 "use client";
+import { CardBand } from "@/components/ui/CardBand";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Bell, Check, ClipboardList, FileSearch, FileText, History, Link2, ListChecks, Lock, MessageSquare, Paperclip, Plus, UserRound } from "lucide-react";
 import { Card } from "@/components/ui/Card";
@@ -396,9 +397,9 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
       </div>
 
       {/* What happens next */}
-      <section className="rounded-2xl border p-5" style={{ background: mine ? "rgba(61,150,116,0.13)" : "rgba(255,255,255,0.45)", borderColor: mine ? "rgba(61,150,116,0.40)" : "rgba(44, 46, 58,0.10)" }} data-next>
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-300"><ClipboardList size={14} /> What happens next</div>
-        <p className="text-sm text-slate-100 mt-1.5"><span className="text-slate-400">Waiting for:</span> {waitingFor(inc)}</p>
+      <section className="rounded-2xl border p-5 overflow-hidden" style={{ background: mine ? "rgba(61,150,116,0.13)" : "rgba(255,255,255,0.45)", borderColor: mine ? "rgba(61,150,116,0.40)" : "rgba(44, 46, 58,0.10)" }} data-next>
+        <CardBand icon={ClipboardList} tone={mine ? "done" : "neutral"} title="What happens next" hint={mine ? "This case is waiting for you" : "Who has the case now"} />
+        <p className="text-sm text-slate-100"><span className="text-slate-400">Waiting for:</span> {waitingFor(inc)}</p>
         {reviewOpen && <p className="text-sm text-slate-100 mt-1"><span className="text-slate-400">Linked risk review ({review!.status.toLowerCase()}):</span> waiting for the Risk Specialist. It does not hold up this case.</p>}
 
         {mine ? (

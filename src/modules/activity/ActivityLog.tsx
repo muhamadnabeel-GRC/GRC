@@ -1,7 +1,8 @@
 // @ts-nocheck
 import { useState } from "react";
-import { Building2, FileText, GitBranch, Search, X } from "lucide-react";
+import { Building2, CalendarDays, FileText, GitBranch, Search, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { CardBand } from "@/components/ui/CardBand";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useGrc } from "@/store/grc";
 import { toast } from "@/lib/toast";
@@ -37,10 +38,12 @@ export const ActivityLog = ({ deptScope }) => {
 
   return (
     <div>
-      <SectionTitle icon={GitBranch} title="Activity & Audit Trail" sub="An append-only record of who did what, when — the evidence backbone for audits and board assurance. Filter by department, module, category and date, or search across every entry." />
+      <SectionTitle icon={GitBranch} title="Activity & Audit Trail" sub="A record of who did what, and when. Entries are only ever added, never changed, so the trail can be used as audit evidence." />
 
-      <Card className="p-4 mb-4">
-        <div className="flex items-center gap-2 bg-inset-2 rounded-xl px-3 py-2 mb-3">
+      <Card className="p-5 mb-4">
+        <CardBand icon={Search} title="Find an entry" hint={`Showing ${rows.length} of ${base.length} entries`}
+          right={<button onClick={() => toast("Evidence pack exported (demo) — signed PDF of the filtered trail", "success")} className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full border border-line bg-white px-3 py-1.5 text-slate-100 hover:border-slate-500 transition-colors"><FileText size={12} /> Export evidence pack</button>} />
+        <div className="flex items-center gap-2 glass-field rounded-xl px-3 py-2 mb-3">
           <Search size={15} className="text-slate-400" />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search people, records, actions, details…" className="flex-1 bg-transparent text-sm focus:outline-none text-slate-200" />
           {q && <button onClick={() => setQ("")} className="text-slate-400 hover:text-slate-300"><X size={14} /></button>}
@@ -67,22 +70,14 @@ export const ActivityLog = ({ deptScope }) => {
         </div>
       </Card>
 
-      <div className="flex items-center justify-between mb-2 px-1">
-        <span className="text-xs text-slate-400">{rows.length} of {base.length} entries</span>
-        <button onClick={() => toast("Evidence pack exported (demo) — signed PDF of the filtered trail", "success")} className="text-xs font-medium text-teal-300 hover:underline flex items-center gap-1"><FileText size={12} /> Export evidence pack</button>
-      </div>
-
       {rows.length === 0 && <Card className="p-8 text-center text-sm text-slate-400">No activity matches these filters.</Card>}
 
       <div className="space-y-4">
         {Object.keys(groups).sort((a, b) => b.localeCompare(a)).map(day => (
-          <div key={day}>
-            <div className="flex items-center gap-2 mb-2">
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{dayLabel(day)}</div>
-              <div className="flex-1 h-px bg-inset-2" />
-              <div className="text-xs text-slate-400">{groups[day].length} {groups[day].length === 1 ? "event" : "events"}</div>
-            </div>
-            <Card className="p-2">
+          <div key={day} data-day={day}>
+            <Card className="overflow-hidden">
+              <CardBand pad={0} flush icon={CalendarDays} title={dayLabel(day)} hint={groups[day].length === 1 ? "1 entry" : `${groups[day].length} entries`} />
+              <div className="p-2">
               {groups[day].map((a, i) => { const [c, Icon] = ACT_CAT_STYLE[a.category] || ACT_CAT_STYLE["Configuration"]; return (
                 <div key={i} className="flex gap-3 px-3 py-3 border-b border-line last:border-0">
                   <div className="flex flex-col items-center flex-shrink-0">
@@ -100,11 +95,11 @@ export const ActivityLog = ({ deptScope }) => {
                   </div>
                 </div>
               ); })}
+              </div>
             </Card>
           </div>
         ))}
       </div>
-      <p className="text-xs text-slate-400 mt-4">In production this log is append-only and exportable as a signed evidence pack per record, per standard, department, or date range.</p>
     </div>
   );
 };

@@ -1,7 +1,10 @@
 "use client";
 import { useState } from "react";
+import { Activity, Archive, Banknote, Building2, Gauge, Shapes, type LucideIcon } from "lucide-react";
+import { Donut } from "@/components/charts/Donut";
 import { Card } from "@/components/ui/Card";
-import { Stat } from "@/components/ui/Stat";
+import { InfoTip, MoreInfo } from "@/components/ui/InfoTip";
+import { ScoreTile } from "@/components/ui/ScoreTile";
 import { SEVERITIES, canSee, incidentStats, isCounted, isHseTeam, isSpecialist } from "@/lib/incidents";
 import { useGrc } from "@/store/grc";
 import type { IncidentSeverity } from "@/types/incident";
@@ -13,11 +16,11 @@ const SEVERITY_FILL: Record<IncidentSeverity, string> = { Low: "#3d9674", Medium
 const BAR = "#3073b4";
 
 /** A ranked list of counts with a bar for each: readable as a chart and as a table. */
-const BarList = ({ title, sub, rows, unit }: { title: string; sub?: string; rows: { label: string; value: number; color?: string }[]; unit: string }) => {
+const BarList = ({ title, sub, icon, rows, unit }: { title: string; sub?: string; icon: LucideIcon; rows: { label: string; value: number; color?: string }[]; unit: string }) => {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
-    <Card className="p-5">
-      <CardBand title={title} hint={sub} />
+    <Card className="p-5 h-full">
+      <CardBand title={title} hint={sub} icon={icon} />
       {rows.length === 0 ? (
         <BandEmpty>Nothing to show yet.</BandEmpty>
       ) : (
@@ -59,8 +62,19 @@ export const IncidentDashboard = () => {
   const showHse = view !== "Risk incidents";
   const scope = isSpecialist(user) ? "across the organisation" : isHseTeam(user) ? "in the HSE stream" : `that ${user.name} is involved in or that belong to ${user.dept}`;
 
+  const share = (n: number) => (st.events ? Math.round((n / st.events) * 100) : 0);
+  const ofAccepted = `of ${st.events} accepted ${st.events === 1 ? "incident" : "incidents"}`;
+  const kept = [
+    ...(showRisk ? [{ label: "Reports awaiting verification", value: st.pending, text: "Sent in, but the Risk Specialist has not confirmed them yet. They are not counted until they are accepted." }] : []),
+    { label: "Duplicates", value: st.duplicates, text: "The same event reported twice. Only the first report counts." },
+    ...(showRisk ? [
+      { label: "Not accepted", value: st.notAccepted, text: "Reviewed and found to have no link to a risk or control." },
+      { label: "IT requests", value: st.itRequests, text: "Everyday IT problems, passed to the IT service desk." },
+    ] : []),
+  ];
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-incident-dashboard>
       <div className="flex flex-wrap items-center gap-3">
         <div className="inline-flex rounded-xl border border-line bg-inset-2 p-1" role="group" aria-label="Which incidents to show">
           {views.map((v) => (
@@ -68,49 +82,60 @@ export const IncidentDashboard = () => {
               className={`px-3 py-1.5 rounded-lg text-xs font-medium ${view === v ? "bg-white text-slate-100 shadow-sm" : "text-slate-400"}`}>{v}</button>
           ))}
         </div>
-        <p className="text-xs text-slate-500">Showing incidents {scope}. Each event is counted once, under one reference, whichever team handles it.</p>
+        <MoreInfo label="What is counted here">
+          These figures cover incidents {scope}. Each event is counted once, under one reference, whichever team handles it. A report only counts once it has been accepted;
+          duplicates, reports that were not accepted and everyday IT requests are kept as records but left out of the totals.
+        </MoreInfo>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-        <Stat label="Accepted incidents" value={st.events} sub="Each event counted once" />
-        <Stat label="Incidents still open" value={st.open} sub={`of the ${st.events} accepted`} tone={st.open ? "#884623" : undefined} />
-        <Stat label="Incidents closed" value={st.closed} sub={`of the ${st.events} accepted`} tone="#26634d" />
-        <Stat label="Actions still open" value={st.openActions} sub={st.overdueActions ? `${st.overdueActions} of them overdue` : "None overdue"} tone={st.overdueActions ? "#884623" : undefined} />
-        {showRisk && <Stat label="Reports awaiting verification" value={st.pending} sub="Not counted until accepted" />}
-        {showRisk && <Stat label="Money lost so far" value={`AED ${st.knownLoss.toLocaleString("en-US")}`} sub={st.unknownLoss ? `Known and estimated. ${st.unknownLoss} ${st.unknownLoss === 1 ? "incident has" : "incidents have"} a loss not known yet` : "Known and estimated amounts"} />}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <ScoreTile large label="Accepted incidents" value={st.events} sub="Each event counted once" tone="#2e736c" pct={st.events ? 100 : 0} />
+        <ScoreTile large label="Incidents still open" value={st.open} sub={ofAccepted} tone="#be6736" pct={share(st.open)} delay={90} />
+        <ScoreTile large label="Incidents closed" value={st.closed} sub={ofAccepted} tone="#3d9674" pct={share(st.closed)} delay={180} />
+        <ScoreTile large label="Overdue actions" value={st.overdueActions} sub={`of ${st.openActions} ${st.openActions === 1 ? "action" : "actions"} still open`} tone="#a2433e"
+          pct={st.openActions ? Math.round((st.overdueActions / st.openActions) * 100) : 0} delay={270} />
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-4">
-        <BarList title="Accepted incidents by severity" unit="incident" rows={SEVERITIES.map((s) => ({ label: s, value: st.bySeverity[s], color: SEVERITY_FILL[s] })).reverse()} />
-        <BarList title="Accepted incidents by current status" sub="Where each case is in its workflow today." unit="incident" rows={sorted(st.byStatus)} />
-        <BarList title="Accepted incidents by department" unit="incident" rows={sorted(st.byDept)} />
-        <BarList title="Accepted incidents by type" sub={view === "All incidents" ? "Risk outcome types and HSE event types together." : undefined} unit="incident" rows={sorted(byType)} />
+      <div className="grid lg:grid-cols-3 gap-4">
+        <Card className="p-5 h-full">
+          <CardBand title="By severity" hint="How serious the accepted incidents are" icon={Gauge} />
+          <Donut data={[...SEVERITIES].reverse().map((s) => ({ name: s, value: st.bySeverity[s], color: SEVERITY_FILL[s] }))} unit={st.events === 1 ? "accepted incident" : "accepted incidents"} size={196} />
+        </Card>
+        <BarList title="By current status" sub="Where each case is in its workflow today" icon={Activity} unit="incident" rows={sorted(st.byStatus)} />
+        <BarList title="By type" sub={view === "All incidents" ? "Risk outcome types and HSE event types together" : "What kind of event it was"} icon={Shapes} unit="incident" rows={sorted(byType)} />
       </div>
 
-      <Card className="p-5">
-        <CardBand title="Kept as records, but left out of the totals above" />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            ...(showRisk ? [{ label: "Reports awaiting verification", value: st.pending, text: "Sent in, but the Risk Specialist has not confirmed them yet." }] : []),
-            { label: "Duplicates", value: st.duplicates, text: "The same event reported twice. Only the first report counts." },
-            ...(showRisk ? [
-              { label: "Not accepted", value: st.notAccepted, text: "Reviewed and found to have no link to a risk or control." },
-              { label: "IT requests", value: st.itRequests, text: "Everyday IT problems, passed to the IT service desk." },
-            ] : []),
-          ].map((x) => (
-            <div key={x.label} className="rounded-xl bg-inset border border-line p-3">
-              <div className="text-xl font-semibold text-slate-100">{x.value}</div>
-              <div className="text-xs font-medium text-slate-300">{x.label}</div>
-              <div className="text-xs text-slate-500 mt-1">{x.text}</div>
+      <div className={`grid gap-4 ${showRisk ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+        <BarList title="By department" sub="Where the accepted incidents happened" icon={Building2} unit="incident" rows={sorted(st.byDept)} />
+        {showRisk && (
+          <Card className="p-5 h-full" data-money-lost>
+            <CardBand title="Money lost so far" hint="From accepted risk incidents" icon={Banknote} tone="attention" />
+            <div className="text-3xl font-semibold text-slate-50 tabular-nums">AED {st.knownLoss.toLocaleString("en-US")}</div>
+            <div className="text-xs text-slate-400 mt-1">Known and estimated losses added together</div>
+            <div className="list-row rounded-xl px-3 py-2.5 mt-4 flex items-center justify-between gap-3 text-sm">
+              <span className="text-slate-300">Incidents with a loss not known yet</span>
+              <span className="font-semibold text-slate-100 tabular-nums">{st.unknownLoss}</span>
             </div>
-          ))}
-        </div>
-        {showHse && (
-          <p className="text-sm text-slate-300 mt-4">
-            <b>{st.linkedReviews}</b> HSE {st.linkedReviews === 1 ? "incident has" : "incidents have"} a linked risk review. {st.linkedReviews === 1 ? "It is" : "They are"} part of the HSE count above and never added a second time.
-          </p>
+          </Card>
         )}
-      </Card>
+        <Card className="p-5 h-full" data-kept-out>
+          <CardBand title="Kept as records, not counted" hint="Left out of every total on this page" icon={Archive} />
+          <ul className="space-y-2">
+            {kept.map((x) => (
+              <li key={x.label} className="list-row rounded-xl px-3 py-2.5 flex items-center gap-2 text-sm">
+                <span className="text-slate-300">{x.label}</span>
+                <InfoTip term={x.label} text={x.text} />
+                <span className="ml-auto font-semibold text-slate-100 tabular-nums">{x.value}</span>
+              </li>
+            ))}
+          </ul>
+          {showHse && (
+            <p className="text-xs text-slate-400 mt-3 leading-relaxed">
+              <b className="text-slate-100">{st.linkedReviews}</b> HSE {st.linkedReviews === 1 ? "incident has" : "incidents have"} a linked risk review. {st.linkedReviews === 1 ? "It is" : "They are"} counted once, as HSE.
+            </p>
+          )}
+        </Card>
+      </div>
     </div>
   );
 };

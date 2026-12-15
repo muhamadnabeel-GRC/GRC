@@ -3,7 +3,8 @@ import { useState } from "react";
 import { CheckCircle2, PenLine, Plus, Wrench, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
-import { Stat } from "@/components/ui/Stat";
+import { ScoreTile } from "@/components/ui/ScoreTile";
+import { MoreInfo } from "@/components/ui/InfoTip";
 import { useGrc } from "@/store/grc";
 import { riskVisible } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
@@ -33,27 +34,31 @@ export const NCCA = ({ deptScope, risks }) => {
   };
   const quickStatus = (a, s) => { setRows(r => r.map(x => x.id === a.id ? { ...x, status: s } : x)); toast(`${a.id} → ${s}`, "info"); };
 
+  /* Every tile counts open actions only, so the four figures can be read against each other. */
+  const open = acts.filter(a => a.status !== "Closed");
+  const count = (f) => open.filter(f).length;
+  const share = (n, of) => (of ? Math.round((n / of) * 100) : 0);
+  const ofOpen = `of ${open.length} open ${open.length === 1 ? "action" : "actions"}`;
+
   return (
     <div>
-      <SectionTitle icon={Wrench} title="Corrective Actions" sub="Non-conformities and corrective actions (NCCA). One tracker for every finding source — audit, RCA, BCP tests, KRI breaches, control failures, compliance gaps. Update findings, owners, due dates and status; closure needs evidence and independent validation." />
-      <div className="flex items-center justify-between mb-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 flex-1 mr-4">
-          <Stat label="Open actions" value={acts.filter(a => a.status !== "Closed").length} />
-          <Stat label="Overdue" value={acts.filter(a => a.status === "Overdue").length} tone="#a2433e" />
-          <Stat label="Critical priority" value={acts.filter(a => a.priority === "Critical").length} tone="#a3532b" />
-          <Stat label="Pending validation" value={acts.filter(a => a.status === "Pending Validation").length} tone="#2c6d81" />
-        </div>
-        <button onClick={openNew} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> New finding / action</button>
+      <SectionTitle icon={Wrench} title="Corrective Actions" sub="One tracker for every finding, whatever raised it: an audit, an incident, a continuity test, an indicator breach or a compliance gap."
+        right={<button onClick={openNew} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"><Plus size={14} /> New finding / action</button>} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
+        <ScoreTile large label="Open actions" value={open.length} sub={`of ${acts.length} findings on record`} tone="#2e736c" pct={share(open.length, acts.length)} />
+        <ScoreTile large label="Overdue" value={count(a => a.status === "Overdue")} sub={ofOpen} tone="#a2433e" pct={share(count(a => a.status === "Overdue"), open.length)} delay={90} />
+        <ScoreTile large label="Critical priority" value={count(a => a.priority === "Critical")} sub={ofOpen} tone="#be6736" pct={share(count(a => a.priority === "Critical"), open.length)} delay={180} />
+        <ScoreTile large label="Waiting for validation" value={count(a => a.status === "Pending Validation")} sub={ofOpen} tone="#2c6d81" pct={share(count(a => a.status === "Pending Validation"), open.length)} delay={270} />
       </div>
 
       <Card className="overflow-hidden">
         <CardBand pad={0} flush icon={Wrench} tone="attention" title="Findings and corrective actions" hint="One row per finding: where it came from, who owns the fix and when it is due." count={acts.length} />
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["ID", "Source", "Finding / action", "Linked risk", "Clause", "Owner", "Target", "Priority", "Status", ""].map(h => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
+          <thead><tr className="text-left text-xs text-slate-500 border-b border-line">{["ID", "Source", "Finding / action", "Linked risk", "Clause", "Owner", "Target", "Priority", "Status", ""].map(h => <th key={h} className="px-4 py-2.5 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
           <tbody>
             {acts.map(a => (
-              <tr key={a.id} className="border-t border-slate-700 hover:bg-inset-2">
+              <tr key={a.id} className="border-b border-line last:border-0 hover:bg-inset">
                 <td className="px-4 py-3 font-mono text-xs text-slate-400">{a.id}</td>
                 <td className="px-4 py-3"><span className="text-xs bg-inset-2 rounded-full px-2 py-0.5 text-slate-300 whitespace-nowrap">{a.source}</span></td>
                 <td className="px-4 py-3 text-slate-200 max-w-sm">{a.desc}{a.note && <div className="text-xs text-slate-400 mt-0.5">Note: {a.note}</div>}</td>
@@ -73,7 +78,12 @@ export const NCCA = ({ deptScope, risks }) => {
           </tbody>
         </table>
         </div>
-        <div className="px-4 py-3 text-xs text-slate-400 border-t border-slate-700">Update status inline; use Edit to revise the finding, owner, target or add closure evidence notes. Overdue items escalate automatically up the governance structure; closure moves to Pending Validation for independent sign-off, then an effectiveness review after 90 days.</div>
+        <div className="px-4 py-3 border-t border-line">
+          <MoreInfo label="How this tracker works">
+            Change a status straight from the list, or use Edit to revise the finding, owner or target date and to add closure evidence. Overdue items are escalated up the governance structure.
+            Closing an action sends it for independent validation first, and its effectiveness is reviewed again after 90 days.
+          </MoreInfo>
+        </div>
       </Card>
 
       {edit && draft && (

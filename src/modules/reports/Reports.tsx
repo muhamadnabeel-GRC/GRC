@@ -1,8 +1,9 @@
 // @ts-nocheck
 import { useState } from "react";
-import { ArrowRight, BarChart3, ChevronRight, Clock, FileText, Sparkles } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, BookOpen, Building2, ChevronRight, Clock, Download, FileText, Lock, Sparkles, TrendingUp, Wrench } from "lucide-react";
 import { KeystoneMark } from "@/components/brand/KeystoneMark";
 import { Card } from "@/components/ui/Card";
+import { FeatureTile } from "@/components/ui/FeatureTile";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { ACTIONS } from "@/data/actions";
 import { SOA } from "@/data/assets";
@@ -15,6 +16,16 @@ import { toast } from "@/lib/toast";
 import { integratedCompliance, standardCompliance, systemCompliance } from "@/lib/compliance";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import { gradCss } from "@/components/charts/gradients";
+
+/* Each report wears the colour of the area it reports on. */
+const REPORTS = [
+  { icon: Building2, tone: "teal", t: "Department risk profile", d: "Each department's risks, treatment status and indicators.", a: "Department heads · monthly" },
+  { icon: Activity, tone: "progress", t: "BCM readiness report", d: "Impact analysis coverage, critical processes, recovery gaps and test results.", a: "BCM Specialist · quarterly" },
+  { icon: Lock, tone: "plum", t: "InfoSec posture report", d: "Asset risk, control status, vulnerabilities and treatment progress.", a: "CISO · monthly" },
+  { icon: BookOpen, tone: "neutral", t: "Compliance evidence pack", d: "Clause-by-clause status with an evidence index for each standard.", a: "Internal Audit · on demand" },
+  { icon: Wrench, tone: "attention", t: "Corrective action ageing", d: "Open and overdue actions by source, owner and priority.", a: "GRC Owner · weekly" },
+  { icon: TrendingUp, tone: "done", t: "KRI trend report", d: "How each indicator is moving against its thresholds.", a: "Risk Committee · monthly" },
+];
 
 /* ════════════════════════ REPORTS MODULE ════════════════════════ */
 export const Reports = ({ risks, navigate }) => {
@@ -131,37 +142,30 @@ export const Reports = ({ risks, navigate }) => {
 
   return (
     <div>
-      <SectionTitle icon={BarChart3} title="Reports & Analytics" sub="Generate board-ready packs and standard reports. The executive pack composes live figures into a print-ready PDF with an AI-drafted narrative." />
-      <Card className="p-5 mb-4" onClick={() => setView("board")}>
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-teal-700 flex items-center justify-center flex-shrink-0"><FileText size={22} className="text-white" /></div>
-          <div className="flex-1">
-            <div className="font-semibold text-slate-100">Executive Risk & Resilience Committee Pack</div>
-            <p className="text-sm text-slate-500 mt-0.5">Posture, top risks, compliance, attention items and recommendation — composed live, with an AI executive summary and one-click PDF export.</p>
-          </div>
-          <div className="flex items-center gap-1.5 text-sm font-semibold text-teal-300"><Sparkles size={15} /> Open <ArrowRight size={15} /></div>
-        </div>
-      </Card>
-      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2 px-1">Standard reports</div>
-      <div className="grid md:grid-cols-3 gap-3">
-        {[
-          { t: "Department risk profile", d: "Per-department register extract, treatment status, KRIs, champion compliance.", a: "Department heads · monthly" },
-          { t: "BCM readiness report", d: "BIA coverage, critical processes, RTO/MTPD gaps, test results, vendor continuity.", a: "BCM Specialist · quarterly" },
-          { t: "InfoSec posture report", d: "Risk by CIA, SoA status, vulnerability exposure, incidents, treatment progress.", a: "CISO · monthly" },
-          { t: "Compliance evidence pack", d: "Clause-by-clause status with evidence index per standard — audit-ready.", a: "Internal Audit · on demand" },
-          { t: "Corrective action ageing", d: "Open/overdue actions by source, owner and priority with escalation flags.", a: "GRC Owner · weekly" },
-          { t: "KRI trend report", d: "Indicator movement, breaches and forecast against thresholds.", a: "Risk Committee · monthly" },
-        ].map(r => (
-          <Card key={r.t} className="p-5">
-            <FileText size={18} className="text-teal-300 mb-2" />
-            <div className="font-semibold text-slate-100 text-sm">{r.t}</div>
-            <p className="text-sm text-slate-500 mt-1">{r.d}</p>
-            <div className="text-xs text-slate-400 mt-2">{r.a}</div>
-            <div className="flex gap-2 mt-3">
-              <button onClick={() => toast(`${r.t} exported to Excel (demo)`, "success")} className="text-xs font-medium text-teal-300 bg-teal-900 hover:bg-teal-900 rounded-lg px-2.5 py-1.5 transition-colors">Export Excel</button>
-              <button onClick={() => toast(`${r.t} exported to PDF (demo)`, "success")} className="text-xs font-medium text-slate-300 bg-inset-2 hover:bg-slate-600 rounded-lg px-2.5 py-1.5 transition-colors">Export PDF</button>
-            </div>
-          </Card>
+      <SectionTitle icon={BarChart3} title="Reports & Analytics" sub="The board pack and the standard reports, built from the live figures in the solution." />
+      <button type="button" data-open-pack onClick={() => setView("board")} className="tile-link glass-card relative w-full text-left rounded-2xl overflow-hidden mb-5">
+        <span className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(100deg, rgba(40,161,145,0.13), rgba(96,104,188,0.08) 45%, rgba(255,255,255,0) 75%)" }} />
+        <span className="relative flex flex-wrap items-center gap-4 p-5">
+          <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-white flex-shrink-0" style={{ background: "linear-gradient(135deg, #52c1ad, #1f6f78 55%, #1f2a52)", boxShadow: "0 12px 20px -12px rgba(31,42,82,0.8)" }}><FileText size={24} /></span>
+          <span className="min-w-[14rem] flex-1">
+            <span className="block text-[11px] font-semibold tracking-[0.18em] uppercase" style={{ color: "#00655d" }}>Board pack</span>
+            <span className="block text-lg font-semibold text-slate-50 leading-tight mt-0.5">Executive Risk & Resilience Committee Pack</span>
+            <span className="block text-sm text-slate-400 mt-1">Posture, top risks, compliance and what needs attention, put together from live figures and ready to print.</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-white btn-primary"><Sparkles size={15} /> Open the pack <ArrowRight size={15} className="tile-link-arrow" /></span>
+        </span>
+      </button>
+      <div className="flex items-center gap-3 mb-3">
+        <span className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Standard reports</span>
+        <span className="h-px flex-1 bg-inset-2" />
+        <span className="text-xs text-slate-500">{REPORTS.length} reports</span>
+      </div>
+      <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {REPORTS.map(r => (
+          <FeatureTile key={r.t} icon={r.icon} tone={r.tone} title={r.t} text={r.d} meta={r.a}>
+            <button onClick={() => toast(`${r.t} exported to Excel (demo)`, "success")} className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full border border-line bg-white px-3 py-1.5 text-slate-100 hover:border-slate-500 transition-colors"><Download size={12} /> Excel</button>
+            <button onClick={() => toast(`${r.t} exported to PDF (demo)`, "success")} className="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full border border-line bg-white px-3 py-1.5 text-slate-100 hover:border-slate-500 transition-colors"><Download size={12} /> PDF</button>
+          </FeatureTile>
         ))}
       </div>
     </div>

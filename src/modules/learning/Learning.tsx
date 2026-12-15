@@ -1,24 +1,29 @@
 // @ts-nocheck
 import { useState } from "react";
-import { ArrowRight, BookOpen, GraduationCap, X } from "lucide-react";
-import { Card } from "@/components/ui/Card";
+import { Activity, AlertTriangle, ArrowRight, BookOpen, GraduationCap, LifeBuoy, Lock, Shield, X } from "lucide-react";
+import { FeatureTile } from "@/components/ui/FeatureTile";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { LEARN } from "@/data/constants";
 import { SidePanelSurface } from "@/components/ui/SidePanel";
+
+/* Each guide wears the colour of the management system it belongs to. */
+const GUIDE = {
+  risk: { icon: Shield, tone: "teal", text: "Identify, assess and treat a risk the ISO 31000 way." },
+  bia: { icon: Activity, tone: "progress", text: "Work out which processes matter most and how fast they must be back." },
+  bcp: { icon: LifeBuoy, tone: "progress", text: "Turn an approved impact analysis into a recovery plan." },
+  infosec: { icon: Lock, tone: "plum", text: "Rate your information assets and choose the controls that protect them." },
+  incident: { icon: AlertTriangle, tone: "attention", text: "Report something that went wrong and follow it to closure." },
+  compliance: { icon: BookOpen, tone: "neutral", text: "See how each clause of a standard is met, and where the gaps are." },
+};
 
 export const Learning = ({ navigate }) => {
   const [learn, setLearn] = useState(null);
   return (
     <div>
-      <SectionTitle icon={GraduationCap} title="Learning & Development" sub="Built-in, practical guides for every discipline — read the steps, then open the module to do it for real." />
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+      <SectionTitle icon={GraduationCap} title="Learning & Development" sub="Short, practical guides. Read the steps, then open the module to do it for real." />
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         {Object.entries(LEARN).map(([k, v]) => (
-          <Card key={k} className="p-5 cursor-pointer" onClick={() => setLearn(k)}>
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center mb-3" style={{ background: "rgba(175,106,132,0.14)" }}><BookOpen size={17} className="text-violet-300" /></div>
-            <div className="font-semibold text-slate-100 text-sm">{v.title}</div>
-            <div className="text-xs text-slate-400 mt-1">{v.steps.length}-step guide · hands-on walkthrough</div>
-            <div className="text-xs text-teal-300 mt-3 flex items-center gap-1 font-medium">Start guide <ArrowRight size={12} /></div>
-          </Card>
+          <FeatureTile key={k} icon={GUIDE[k]?.icon || BookOpen} tone={GUIDE[k]?.tone || "neutral"} title={v.title} text={GUIDE[k]?.text} meta={`${v.steps.length}-step guide`} cta="Start guide" onClick={() => setLearn(k)} />
         ))}
       </div>
       {learn && (

@@ -47,11 +47,11 @@ export const Disclosure = ({ title, sub, badge, icon, defaultOpen = false, child
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section className="rounded-2xl glass-card overflow-hidden">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="w-full text-left px-5 py-3.5 flex items-center gap-3 hover:bg-inset">
-        {icon && <span className="text-slate-400 flex-shrink-0">{icon}</span>}
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="disclosure-head w-full text-left px-5 py-3 flex items-center gap-3">
+        {icon && <span className="w-8 h-8 rounded-xl flex items-center justify-center text-white flex-shrink-0 [&>svg]:w-4 [&>svg]:h-4" style={{ background: "linear-gradient(135deg, #969cec, #4a57a8)", boxShadow: "0 6px 12px -7px #4a57a8" }}>{icon}</span>}
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-slate-100">{title}</span>
+            <span className="text-[15px] font-semibold text-slate-50 leading-tight">{title}</span>
             {badge}
           </span>
           {sub && <span className="block text-xs text-slate-400 mt-0.5">{sub}</span>}
