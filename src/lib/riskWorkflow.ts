@@ -225,7 +225,9 @@ export type Command =
   | { type: "discardAssessment" }
   /* treatment */
   | { type: "strategy"; treatment: string }
-  | { type: "saveTreatment"; treatment: RiskTreatment }
+  | { type: "saveTreatment"; treatment: RiskTreatment; files?: { name: string; sizeKb: number }[] }
+  /** Add supporting documents or evidence to an action, at any stage of the plan. */
+  | { type: "attachEvidence"; ref: string; files: { name: string; sizeKb: number }[]; note?: string }
   | { type: "removeTreatment"; ref: string }
   | { type: "submitPlan" }
   | { type: "approvePlan"; note?: string }
@@ -286,6 +288,7 @@ export const allowed = (r: Risk, a: Actor, s: GrcSettings, today: string): Set<C
   /* treatment */
   const ps = w.plan.status;
   const ap = appetiteOf(r, s, today);
+  if ((r.treatments ?? []).length && (prep || (r.treatments ?? []).some((t) => t.owner === a.name))) out.add("attachEvidence");
   if (PLAN_OPEN.includes(ps) && prep) { out.add("strategy"); out.add("saveTreatment"); out.add("removeTreatment"); if ((r.treatments ?? []).length && ps !== "Not required") out.add("submitPlan"); }
   if (ps === "Not required" && prep && (r.treatments ?? []).some((t) => t.approval !== "Approved")) out.add("submitPlan");
   if (ps === "With Department Head" && head) { out.add("approvePlan"); out.add("returnPlan"); }
@@ -399,6 +402,16 @@ const openCopy = (r: Risk, w: RiskWorkflow, a: Actor, c: Ctx): AssessmentCopy =>
   };
 
 /** Applies one command as one person. Nothing changes when it is refused. */
+/** Checks new evidence files against the ones already on an action. Returns the problem, or the files stamped with who, when and the completion. */
+const stampFiles = (t: Pick<RiskTreatment, "evidenceFiles" | "completion"> | undefined, added: { name: string; sizeKb: number }[], a: Actor, c: Ctx, completion = t?.completion ?? 0): { error: string } | { files: NonNullable<RiskTreatment["evidenceFiles"]> } => {
+  const kept = t?.evidenceFiles ?? [];
+  for (const f of added) { const problem = evidenceProblem(f.name, f.sizeKb); if (problem) return { error: problem }; }
+  const repeat = added.find((f, i) => kept.some((k) => k.name === f.name) || added.findIndex((x) => x.name === f.name) !== i);
+  if (repeat) return { error: `A file called “${repeat.name}” is already on this action. Rename the new one so both can be told apart.` };
+  return { files: added.map((f) => ({ name: f.name, sizeKb: f.sizeKb, by: a.name, at: c.now, completion })) };
+};
+const filesChange = (kept: number, added: { name: string }[]) => ({ field: added.length === 1 ? "Evidence file added" : "Evidence files added", before: kept ? `${kept} on file` : "—", after: added.map((f) => f.name).join(", ") });
+
 export const apply = (r: Risk, cmd: Command, a: Actor, c: Ctx): Result => {
   const today = date(c.now);
   const s = c.settings;
@@ -534,8 +547,13 @@ export const apply = (r: Risk, cmd: Command, a: Actor, c: Ctx): Result => {
       const clean: RiskTreatment = before
         ? { ...before, name: t.name.trim(), description: t.description, owner: t.owner, start: t.start, end: t.end, cost: t.cost, rating: t.rating, remarks: t.remarks }
         : { ...t, name: t.name.trim(), ref: nextTreatmentRef(r), approval: "Proposed", status: "Planned", completion: 0, effectiveness: "Not assessed", evidence: undefined, evidenceFiles: undefined, completedAt: undefined, effectivenessBy: undefined };
+      const added = cmd.files ?? [];
+      const stamped = stampFiles(before, added, a, c);
+      if ("error" in stamped) return fail(stamped.error);
+      if (added.length) clean.evidenceFiles = [...(before?.evidenceFiles ?? []), ...stamped.files];
       const treatments = before ? list.map((x) => (x.ref === clean.ref ? clean : x)) : [...list, clean];
       const changes = before ? diff(before as unknown as Record<string, unknown>, clean as unknown as Record<string, unknown>, TREATMENT_LABELS) : [{ field: "Action added", before: "—", after: `${clean.ref} ${clean.name}` }];
+      if (added.length) changes.push(filesChange(before?.evidenceFiles?.length ?? 0, added));
       if (before && !changes.length && (before.remarks ?? "") === (clean.remarks ?? "")) return fail("Nothing was changed.");
       const status: PlanStatus = w.plan.status === "Not required" || w.plan.status === "Required" ? (w.plan.status === "Required" ? "Draft" : "Not required") : w.plan.status;
       return done(r, { ...w, plan: { ...w.plan, status } }, entry(a, c, before ? `Action ${clean.ref} changed` : `Action ${clean.ref} added to the plan`, { changes }), c, { treatments, mitOwner: treatments[0]?.owner || r.mitOwner, treatment: r.treatment === "—" || r.treatment === "Accept" ? "Reduce" : r.treatment });
@@ -591,18 +609,27 @@ export const apply = (r: Risk, cmd: Command, a: Actor, c: Ctx): Result => {
       const completing = cmd.status === "Completed";
       const evidence = (cmd.evidence ?? t.evidence ?? "").trim();
       const added = cmd.files ?? [];
-      for (const f of added) { const problem = evidenceProblem(f.name, f.sizeKb); if (problem) return fail(problem); }
       const kept = t.evidenceFiles ?? [];
-      const repeat = added.find((f, i) => kept.some((k) => k.name === f.name) || added.findIndex((x) => x.name === f.name) !== i);
-      if (repeat) return fail(`A file called “${repeat.name}” is already on this action. Rename the new one so both can be told apart.`);
       if (completing && !evidence && kept.length + added.length === 0) return fail("Add the evidence that shows the action is done before completing it: upload a file or write where the record is kept.");
       const completion = completing ? 100 : Math.min(99, Math.max(0, Math.round(cmd.completion) || 0));
-      const evidenceFiles = added.length ? [...kept, ...added.map((f) => ({ name: f.name, sizeKb: f.sizeKb, by: a.name, at: c.now, completion }))] : t.evidenceFiles;
+      const stamped = stampFiles(t, added, a, c, completion);
+      if ("error" in stamped) return fail(stamped.error);
+      const evidenceFiles = added.length ? [...kept, ...stamped.files] : t.evidenceFiles;
       const next: RiskTreatment = { ...t, status: cmd.status, completion, remarks: cmd.remarks ?? t.remarks, evidence: evidence || undefined, evidenceFiles, completedAt: completing ? (t.completedAt ?? today) : undefined };
       const changes = diff(t as unknown as Record<string, unknown>, next as unknown as Record<string, unknown>, { status: "Status", completion: "Completion %", evidence: "Evidence", remarks: "Remarks" });
-      if (added.length) changes.push({ field: added.length === 1 ? "Evidence file added" : "Evidence files added", before: kept.length ? `${kept.length} on file` : "—", after: added.map((f) => f.name).join(", ") });
+      if (added.length) changes.push(filesChange(kept.length, added));
       if (!changes.length) return fail("Nothing was changed.");
       return done(r, w, entry(a, c, completing ? `Action ${t.ref} completed with evidence` : added.length ? `Progress updated on action ${t.ref}, with evidence` : `Progress updated on action ${t.ref}`, { changes }), c, { treatments: (r.treatments ?? []).map((x) => (x.ref === t.ref ? next : x)) });
+    }
+    case "attachEvidence": {
+      const t = (r.treatments ?? []).find((x) => x.ref === cmd.ref);
+      if (!t) return fail("That action is not on this risk.");
+      if (!prepares(a, r) && t.owner !== a.name) return fail("Only the action owner, the Champion or the Department Head can add evidence to this action.");
+      if (!cmd.files.length) return fail("Choose at least one file to attach.");
+      const stamped = stampFiles(t, cmd.files, a, c);
+      if ("error" in stamped) return fail(stamped.error);
+      const next: RiskTreatment = { ...t, evidenceFiles: [...(t.evidenceFiles ?? []), ...stamped.files] };
+      return done(r, w, entry(a, c, `Evidence attached to action ${t.ref}`, { changes: [filesChange(t.evidenceFiles?.length ?? 0, cmd.files)], reason: cmd.note?.trim() || undefined }), c, { treatments: (r.treatments ?? []).map((x) => (x.ref === t.ref ? next : x)) });
     }
     case "effectiveness": {
       const t = (r.treatments ?? []).find((x) => x.ref === cmd.ref);

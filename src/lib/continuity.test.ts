@@ -45,7 +45,7 @@ const start = (by: Actor = champion): ImpactAnalysis => {
   if (!res.ok) throw new Error(res.error);
   return res.analysis;
 };
-const itDep = { name: "Document system", desc: "Contract store", managedBy: "IT", poc: "IT service desk", criticality: "High" as const, needRto: 8, needRpo: 4, canRto: 8, canRpo: 4, uses: { 1: "High" as const } };
+const itDep = { name: "Document system", desc: "Contract store", managedBy: "IT", poc: "IT service desk", criticality: "High" as const, needRto: 8, needRpo: 4, canRto: 8, canRpo: 4, uses: { 1: "High" as const }, workaround: "Paper contract file" };
 /** A draft with one Critical process (back in 8h, tolerable 24h) and one IT service that meets the need. */
 const drafted = () => runA(start(), [[{ type: "saveProcess", process: process() }, champion], [{ type: "saveItDep", dep: itDep }, champion]]);
 const approved = () => runA(drafted(), [[{ type: "submit" }, champion], [{ type: "headApprove" }, head], [{ type: "approve" }, specialist]]);
@@ -69,8 +69,8 @@ describe("impact analysis: what each process depends on", () => {
     assert.deepEqual(priorityProcesses(a.processes).map((p) => p.title), ["Contract review", "Court filings"]);
     const second = processLinks(a, a.processes[1]);
     assert.deepEqual([second.it.map((x) => [x.dep.name, x.level]), second.res.map((x) => [x.dep.desc, x.level])], [[["Document system", "Medium"]], [["Contract lawyers", "Medium"]]]);
-    assert.match(a.history.at(-1)!.action, /IT service tied to Court filings: Document system/);
-    assert.deepEqual(a.history.at(-1)!.changes, [{ field: "Dependence", before: "Not used", after: "Runs with a workaround" }]);
+    assert.match(a.history.at(-1)!.action, /IT service recorded for Court filings: Document system/);
+    assert.deepEqual(a.history.at(-1)!.changes, [{ field: "Criticality to the process", before: "Not applicable", after: "Medium" }]);
     // change the level, then untie
     assert.match(refusedA(a, { type: "linkDep", kind: "it", no: 1, process: 2, level: "Medium" }, champion), /Nothing was changed/);
     a = runA(a, [[{ type: "linkDep", kind: "it", no: 1, process: 2, level: "High" }, champion], [{ type: "linkDep", kind: "resource", no: 1, process: 1, level: null }, champion]]);
@@ -90,8 +90,8 @@ describe("impact analysis: what each process depends on", () => {
   it("flags a priority process with nothing tied to it, an item tied to nothing, and a service asked back later than its process", () => {
     const a = runA(two(), [[{ type: "saveResDep", dep: res }, champion]]);
     const flags = analysisChecks(a, []).filter((c) => !c.blocking).map((c) => c.text);
-    assert.ok(flags.includes("“Court filings”: link the IT services and resources it depends on."));
-    assert.ok(flags.includes("Resource “Contract lawyers” is not linked to a process yet."));
+    assert.ok(flags.includes("“Court filings”: record the IT services and resources it depends on."));
+    assert.ok(flags.includes("Resource “Contract lawyers”: set its criticality to at least one process."));
     assert.ok(!flags.some((t) => t.includes("Archive requests”: link")), "a non-critical process does not need links");
     assert.deepEqual(unlinkedItems(a).res.map((d) => d.desc), ["Contract lawyers"]);
     // the service is asked back within 24h but the 8h process cannot run without it
@@ -99,6 +99,11 @@ describe("impact analysis: what each process depends on", () => {
     assert.deepEqual(tightestNeed(late.itDeps[0].uses, late.processes)?.rto, 8);
     assert.ok(analysisChecks(late, []).some((c) => !c.blocking && /asked back within 24h, but “Contract review”, which cannot run without it, must be back within 8h/.test(c.text)));
     assert.equal(analysisChecks(late, []).filter((c) => c.blocking).length, 0, "these are flags: they do not stop the analysis being sent");
+    // a workaround is expected for High or Medium criticality, and the flag clears once it is recorded
+    const bare = runA(late, [[{ type: "saveItDep", dep: { ...late.itDeps[0], workaround: " " } }, champion]]);
+    assert.ok(analysisChecks(bare, []).some((c) => !c.blocking && c.text === "IT service “Document system”: record the workaround used while it is unavailable."));
+    const fixed = runA(bare, [[{ type: "saveItDep", dep: { ...bare.itDeps[0], workaround: "Paper contract file kept by the legal secretary" } }, champion], [{ type: "saveResDep", dep: { ...res, recovery: "", uses: { 3: "Low" } } }, champion]]);
+    assert.ok(!analysisChecks(fixed, []).some((c) => /record the workaround/.test(c.text)), "a Low criticality needs no workaround");
   });
 
   it("a removed process is untied, a renamed one keeps its risks, and a second process cannot take the same name", () => {
@@ -123,7 +128,7 @@ describe("impact analysis: what each process depends on", () => {
     for (const a of SEED_ANALYSES) {
       const loose = unlinkedItems(a);
       assert.deepEqual([loose.it.length, loose.res.length, loose.risks.length], [0, 0, 0], `${a.id} has an item tied to no process`);
-      assert.equal(analysisChecks(a, SEED_PLANS).filter((c) => /link the IT services|not linked|asked back within/.test(c.text)).length, 0, `${a.id} has a dependency flag`);
+      assert.equal(analysisChecks(a, SEED_PLANS).filter((c) => /record the IT services|set its criticality|asked back within|record the workaround/.test(c.text)).length, 0, `${a.id} has a dependency flag`);
     }
   });
 });

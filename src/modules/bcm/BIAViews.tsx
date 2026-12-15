@@ -10,6 +10,7 @@ import {
   type AnalysisCommand, type ProcessOverviewRow,
 } from "@/lib/continuity";
 import { BIA_IMPACT_CATS, BIA_TF, RTO_PRIORITIZATION, catMTPD, catRTO, rtoPriority, tfLabel } from "@/lib/methodology";
+import { ReadOnlyNote } from "@/modules/admin/parts";
 import { ItServicesTab, ResourcesTab, RisksTab } from "@/modules/bcm/BIAParts";
 import { Chip, CritPill, ReviewChip, StagePill, hoursText, linkBtn, say, smallGhost, useActor } from "@/modules/bcm/ui";
 import { useBcm } from "@/store/bcm";
@@ -149,15 +150,15 @@ export const CriticalProcesses = ({ a, can, run, openRisk, risks, focus }: { a: 
                 className={`w-full text-left rounded-xl border px-3 py-2 transition-colors ${on ? "border-teal-400/70 bg-teal-500/[0.09]" : "border-line hover:border-slate-500"}`}>
                 <div className="text-sm font-medium text-slate-100 leading-snug">{x.title}</div>
                 <div className="flex flex-wrap items-center gap-1.5 mt-1"><CritPill level={effectiveCriticality(x)} /><span className="text-[11px] text-slate-400">back within {hoursText(effectiveRto(x))}</span></div>
-                <div className={`text-[11px] mt-1 ${l.it.length + l.res.length === 0 ? "text-amber-300" : "text-slate-500"}`}>{l.it.length + l.res.length === 0 ? "Nothing tied to it yet" : `${l.it.length} IT · ${l.res.length} ${l.res.length === 1 ? "resource" : "resources"} · ${l.risks.length} ${l.risks.length === 1 ? "risk" : "risks"}`}</div>
+                <div className={`text-[11px] mt-1 ${l.it.length + l.res.length === 0 ? "text-amber-300" : "text-slate-500"}`}>{l.it.length + l.res.length === 0 ? "No dependencies recorded yet" : `${l.it.length} IT · ${l.res.length} ${l.res.length === 1 ? "resource" : "resources"} · ${l.risks.length} ${l.risks.length === 1 ? "risk" : "risks"}`}</div>
               </button>
             );
           })}
           {!procs.length && <div className="text-xs text-slate-500 px-1.5 py-2">None yet.</div>}
           <button type="button" data-pick-process="all" aria-pressed={!p} onClick={() => setSel("all")}
             className={`w-full text-left rounded-xl border border-dashed px-3 py-2 transition-colors ${!p ? "border-teal-400/70 bg-teal-500/[0.09]" : "border-line hover:border-slate-500"}`}>
-            <div className="text-sm font-medium text-slate-100 inline-flex items-center gap-1.5"><Layers size={13} className="text-slate-400" /> Whole department</div>
-            <div className={`text-[11px] mt-0.5 ${looseCount ? "text-amber-300" : "text-slate-500"}`}>{looseCount ? `${looseCount} ${looseCount === 1 ? "item is" : "items are"} not tied to a process` : "Everything recorded, in one list"}</div>
+            <div className="text-sm font-medium text-slate-100 inline-flex items-center gap-1.5"><Layers size={13} className="text-slate-400" /> Dependency matrix</div>
+            <div className={`text-[11px] mt-0.5 ${looseCount ? "text-amber-300" : "text-slate-500"}`}>{looseCount ? `${looseCount} ${looseCount === 1 ? "item is" : "items are"} not marked for any process` : "Every service and resource against every critical process"}</div>
           </button>
         </div>
         {others > 0 && <p className="text-[11px] text-slate-500 px-1.5 pt-2">{others} other {others === 1 ? "process is" : "processes are"} non-critical or not rated yet, so no dependencies are needed for {others === 1 ? "it" : "them"}.</p>}
@@ -178,15 +179,24 @@ export const CriticalProcesses = ({ a, can, run, openRisk, risks, focus }: { a: 
             </div>
           ) : (
             <div data-process-head="all">
-              <CardBand title="Whole department" hint="Every IT service, resource and continuity risk recorded in this analysis, whichever process needs it." icon={Layers} />
+              <CardBand title="Dependency matrix: whole department" hint="Every IT service and resource against every critical process, with its criticality to each and the workaround if it is unavailable." icon={Layers} />
               <div className="flex flex-wrap gap-1.5">
                 <Chip>{a.itDeps.length} IT {a.itDeps.length === 1 ? "service" : "services"}</Chip><Chip>{a.resDeps.length} {a.resDeps.length === 1 ? "resource" : "resources"}</Chip><Chip>{a.risks.length} continuity {a.risks.length === 1 ? "risk" : "risks"}</Chip>
-                {looseCount > 0 ? <Chip tone="warn">{looseCount} not tied to a process</Chip> : <Chip tone="ok">Everything is tied to a process</Chip>}
+                {looseCount > 0 ? <Chip tone="warn">{looseCount} not marked for any process</Chip> : <Chip tone="ok">Everything is marked against a process</Chip>}
               </div>
             </div>
           )}
         </Card>
 
+        {!can.has("linkDep") && (
+          <div data-locked-note className="mb-4"><ReadOnlyNote>
+            {a.stage === "Approved"
+              ? <>This version is approved, so the criticality and workarounds cannot be changed here. The department&apos;s Champion uses <strong>Start a new version</strong> at the top of the analysis to change them.</>
+              : a.stage === "Draft"
+              ? <>You are viewing this analysis. Criticality and workarounds are recorded by the department&apos;s Risk / BCM Champion while it is a draft.</>
+              : <>The analysis is waiting for {waitingOn(a)}, so the criticality and workarounds are locked. They can be changed again if it is sent back to draft.{can.has("itCapability") ? " You can still record what IT can deliver." : ""}</>}
+          </ReadOnlyNote></div>
+        )}
         <TabBar tabs={tabs} active={activeLabel} onChange={(t) => setInner(INNER.find((x) => t.startsWith(x)) ?? "IT services")} />
         {activeInner === "IT services" && <ItServicesTab a={a} can={can} run={run} gapCount={gaps} only={p} />}
         {activeInner === "Resources" && <ResourcesTab a={a} can={can} run={run} only={p} />}
@@ -245,7 +255,7 @@ export const AllProcesses = ({ rows, showDept, onOpen }: { rows: ProcessOverview
               <th className="px-4 py-3 font-medium whitespace-nowrap">Longest tolerable <InfoTip term="Maximum tolerable period (MTPD)" text="The longest the process can be stopped before the damage becomes unacceptable: the first point at which any impact reaches High." /></th>
               <th className="px-4 py-3 font-medium whitespace-nowrap">Data loss limit</th>
               <th className="px-4 py-3 font-medium">Criticality</th>
-              <th className="px-4 py-3 font-medium whitespace-nowrap">Tied to it <InfoTip term="Tied to it" text="The IT services, resources and continuity risks recorded against the process. They are recorded for critical and high processes." /></th>
+              <th className="px-4 py-3 font-medium whitespace-nowrap">Dependencies <InfoTip term="Dependencies" text="The IT services, resources and continuity risks recorded against the process. They are recorded for critical and high processes." /></th>
               <th className="px-4 py-3 font-medium">Analysis</th>
               <th className="px-2 py-3" />
             </tr>
@@ -261,7 +271,7 @@ export const AllProcesses = ({ rows, showDept, onOpen }: { rows: ProcessOverview
                   <td className="px-4 py-3 text-slate-300 whitespace-nowrap">{hoursText(r.mtpd)}</td>
                   <td className="px-4 py-3 text-slate-300 whitespace-nowrap">{r.rpo == null ? "Not stated" : r.rpo === 0 ? "None" : hoursText(r.rpo)}</td>
                   <td className="px-4 py-3"><CritPill level={r.criticality} /></td>
-                  <td className="px-4 py-3 text-xs whitespace-nowrap">{!priority ? <span className="text-slate-500">Not needed</span> : r.it + r.res === 0 ? <Chip tone="warn">Nothing tied yet</Chip> : <span className="text-slate-300">{r.it} IT · {r.res} {r.res === 1 ? "resource" : "resources"} · {r.risks} {r.risks === 1 ? "risk" : "risks"}</span>}</td>
+                  <td className="px-4 py-3 text-xs whitespace-nowrap">{!priority ? <span className="text-slate-500">Not needed</span> : r.it + r.res === 0 ? <Chip tone="warn">None recorded yet</Chip> : <span className="text-slate-300">{r.it} IT · {r.res} {r.res === 1 ? "resource" : "resources"} · {r.risks} {r.risks === 1 ? "risk" : "risks"}</span>}</td>
                   <td className="px-4 py-3 text-xs whitespace-nowrap">{r.analysisApproved ? <Chip tone="ok">Approved · version {r.version}</Chip> : <Chip tone="warn">{r.stage === "Draft" ? "Draft" : "Not approved yet"}</Chip>}</td>
                   <td className="px-2 py-3 text-slate-500"><ChevronRight size={15} /></td>
                 </tr>
@@ -315,7 +325,7 @@ export const DepartmentsView = ({ analyses, openId, setOpenId, focus, onRecord, 
                   <Chip>{a.processes.length} {a.processes.length === 1 ? "process" : "processes"}</Chip>
                   {priority > 0 && <Chip tone="warn">{priority} critical or high</Chip>}
                   {gaps > 0 && <Chip tone="bad">{gaps} IT recovery {gaps === 1 ? "gap" : "gaps"}</Chip>}
-                  {looseCount > 0 && <Chip tone="warn">{looseCount} not tied to a process</Chip>}
+                  {looseCount > 0 && <Chip tone="warn">{looseCount} not marked for any process</Chip>}
                   {a.stage === "Draft" && blocking > 0 && <Chip tone="bad">{blocking} to complete before sending</Chip>}
                   <ReviewChip nextReview={a.nextReview} />
                 </div>

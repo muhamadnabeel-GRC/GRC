@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CalendarClock, FileText, Paperclip, Pencil, Plus, Trash2, Wrench } from "lucide-react";
 import { AiTextAssist } from "@/components/ai/AiTextAssist";
 import { Card } from "@/components/ui/Card";
@@ -40,13 +40,45 @@ export const Progress = ({ value, overdue }: { value: number; overdue?: boolean 
   </div>
 );
 
+/** The boxed area where files are attached, the same on every form of an action. */
+const EvidenceBox = ({ title, tip, onFile, children }: { title: string; tip: string; onFile: number; children: ReactNode }) => (
+  <div data-evidence-box className="rounded-xl border border-line bg-inset px-3 py-2.5 space-y-2.5">
+    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+      <Paperclip size={13} className="text-teal-300" /> {title} <InfoTip term="Evidence" text={tip} />
+      {onFile > 0 && <span className="ml-auto text-[11px] font-normal text-slate-500">{onFile} already on file</span>}
+    </div>
+    {children}
+  </div>
+);
+
+/** Attach files to an action without changing anything else, at any stage of the plan. */
+const AttachForm = ({ row, t, onDone }: { row: RegisterRow; t: RiskTreatment; onDone: () => void }) => {
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const [note, setNote] = useState("");
+  const onFile = t.evidenceFiles ?? [];
+  return (
+    <div data-attach-form className="mt-3 rounded-xl border border-teal-400/40 bg-teal-500/[0.05] p-3 space-y-2.5 reveal">
+      <EvidenceBox title="Attach evidence or a supporting document" tip={`Upload what shows the latest position: a report, a screenshot, a signed record. ${EVIDENCE_RULE} Each file is kept with who added it and when, and is never removed.`} onFile={onFile.length}>
+        <EvidenceUpload files={files} onChange={setFiles} taken={onFile.map((x) => x.name)} label="Choose a file" />
+        <Field label="What the file shows (optional)"><input value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} placeholder="e.g. Signed test report for the November patch cycle" /></Field>
+      </EvidenceBox>
+      <div className="flex gap-2">
+        <button data-cmd="attachEvidence" disabled={!files.length} onClick={() => { if (runRisk(row.id, { type: "attachEvidence", ref: t.ref, files, note }, files.length === 1 ? `File attached to ${t.ref}` : `${files.length} files attached to ${t.ref}`)) onDone(); }} className={primaryBtn}><Paperclip size={14} /> Attach</button>
+        <button onClick={onDone} className={ghostBtn}>Cancel</button>
+      </div>
+    </div>
+  );
+};
+
 const TreatmentForm = ({ row, initial, due, onDone }: { row: RegisterRow; initial: RiskTreatment; due?: string; onDone: () => void }) => {
   const [f, setF] = useState(initial);
+  const [files, setFiles] = useState<PickedFile[]>([]);
   const set = <K extends keyof RiskTreatment>(k: K, v: RiskTreatment[K]) => setF((x) => ({ ...x, [k]: v }));
   const late = !!due && !!f.end && f.end > due;
+  const onFile = initial.evidenceFiles ?? [];
   const save = () => {
     if (!f.name.trim()) return;
-    if (runRisk(row.id, { type: "saveTreatment", treatment: { ...f, name: f.name.trim() } }, initial.ref ? "Action updated" : "Action added to the plan")) onDone();
+    if (runRisk(row.id, { type: "saveTreatment", treatment: { ...f, name: f.name.trim() }, files }, initial.ref ? (files.length ? "Action updated and files attached" : "Action updated") : "Action added to the plan")) onDone();
   };
   return (
     <div className="rounded-2xl border border-orange-400/30 bg-orange-500/[0.04] p-4 space-y-3">
@@ -75,6 +107,9 @@ const TreatmentForm = ({ row, initial, due, onDone }: { row: RegisterRow; initia
         {f.rating !== null && <div className="mt-2"><RatingPicker value={f.rating} onChange={(v) => set("rating", v)} /></div>}
       </Field>
       <Field label="Remarks"><input value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} className={inputCls} placeholder="Notes, dependencies, decision reference" /></Field>
+      <EvidenceBox title="Attachments and evidence" tip={`Attach what supports the action or shows its progress: a quotation, a business case, a report, a screenshot. ${EVIDENCE_RULE} Each file is kept with who added it and when, and is never removed.`} onFile={onFile.length}>
+        <EvidenceUpload files={files} onChange={setFiles} taken={onFile.map((x) => x.name)} label="Attach a file" />
+      </EvidenceBox>
       <div className="flex gap-2">
         <button onClick={save} disabled={!f.name.trim()} className={primaryBtn}><Wrench size={14} /> {initial.ref ? "Save changes" : "Add action"}</button>
         <button onClick={onDone} className={ghostBtn}>Cancel</button>
@@ -193,7 +228,7 @@ const AcceptanceForm = ({ row, onDone }: { row: RegisterRow; onDone: () => void 
 
 const Detail = ({ row }: { row: RegisterRow }) => {
   const [editing, setEditing] = useState<RiskTreatment | null>(null);
-  const [working, setWorking] = useState<{ ref: string; mode: "progress" | "effect" } | null>(null);
+  const [working, setWorking] = useState<{ ref: string; mode: "progress" | "effect" | "attach" } | null>(null);
   const [panel, setPanel] = useState<"accept" | "endAccept" | "extend" | "revise" | null>(null);
   const [remarks, setRemarks] = useState(row.remarks ?? "");
   const [text, setText] = useState("");
@@ -337,8 +372,10 @@ const Detail = ({ row }: { row: RegisterRow }) => {
                     <div className="flex flex-wrap gap-2 mt-2.5">
                       {can.has("progress") && t.status !== "Completed" && (canPlan || t.owner === user.name || can.has("revisePlan")) && <button data-progress={t.ref} onClick={() => setWorking({ ref: t.ref, mode: "progress" })} className={ghostBtn}>Update progress</button>}
                       {can.has("effectiveness") && t.status === "Completed" && <button data-effect={t.ref} onClick={() => setWorking({ ref: t.ref, mode: "effect" })} className={ghostBtn}>{t.effectiveness === "Not assessed" ? "Review effectiveness" : "Change effectiveness"}</button>}
+                      {can.has("attachEvidence") && (canPlan || t.owner === user.name || can.has("revisePlan") || can.has("progress")) && <button data-attach={t.ref} onClick={() => setWorking({ ref: t.ref, mode: "attach" })} className={ghostBtn}><Paperclip size={14} /> Attach evidence</button>}
                     </div>
                   )}
+                  {working?.ref === t.ref && working.mode === "attach" && <AttachForm row={row} t={t} onDone={() => setWorking(null)} />}
                   {working?.ref === t.ref && working.mode === "progress" && <ProgressForm row={row} t={t} onDone={() => setWorking(null)} />}
                   {working?.ref === t.ref && working.mode === "effect" && <EffectivenessForm row={row} t={t} onDone={() => setWorking(null)} />}
                 </div>

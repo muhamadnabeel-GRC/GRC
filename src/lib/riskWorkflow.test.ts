@@ -271,6 +271,30 @@ describe("mitigation plan", () => {
     const fresh = run(r, [[{ type: "progress", ref, status: "Completed", completion: 100, files: [{ name: "handover.docx", sizeKb: 55 }] }, owner]]);
     assert.equal(fresh.treatments[0].evidenceFiles![0].completion, 100);
   });
+  it("files can be attached when the action is edited and at any stage of the plan, by the people who run it", () => {
+    const r = withApprovedPlan();
+    const ref = r.treatments[0].ref;
+    const owner: Actor = { name: "Action Owner", title: "Officer", role: "Normal Staff", dept: "Operations" };
+    // an approved plan is locked for editing, but evidence can still be attached
+    assert.ok(!allowed(r, champion, DEFAULT_SETTINGS, "2026-03-02").has("saveTreatment"));
+    refused(r, { type: "attachEvidence", ref, files: [{ name: "note.pdf", sizeKb: 10 }] }, staff);
+    assert.match(refused(r, { type: "attachEvidence", ref, files: [] }, owner), /at least one file/);
+    assert.match(refused(r, { type: "attachEvidence", ref, files: [{ name: "run.exe", sizeKb: 10 }] }, champion), /only .* files are accepted/);
+    let next = run(r, [[{ type: "attachEvidence", ref, files: [{ name: "quotation.pdf", sizeKb: 300 }], note: "Supplier quotation" }, champion]]);
+    assert.deepEqual(next.treatments[0].evidenceFiles!.map((x) => [x.name, x.by, x.completion]), [["quotation.pdf", champion.name, 0]]);
+    const h = wfOf(next).history.at(-1)!;
+    assert.deepEqual([h.action, h.reason, h.changes![0].after], [`Evidence attached to action ${ref}`, "Supplier quotation", "quotation.pdf"]);
+    assert.match(refused(next, { type: "attachEvidence", ref, files: [{ name: "quotation.pdf", sizeKb: 300 }] }, owner), /already on this action/);
+    // while the plan is being changed, the edit form carries files too, and files alone count as a change
+    next = run(next, [[{ type: "revisePlan", reason: "Scope changed" }, champion]]);
+    const t = next.treatments[0];
+    next = run(next, [[{ type: "saveTreatment", treatment: t, files: [{ name: "business-case.docx", sizeKb: 80 }] }, champion]]);
+    assert.deepEqual(next.treatments[0].evidenceFiles!.map((x) => x.name), ["quotation.pdf", "business-case.docx"]);
+    assert.ok(wfOf(next).history.at(-1)!.changes!.some((x) => x.field === "Evidence file added"));
+    // a new action can be created with its files
+    next = run(next, [[{ type: "saveTreatment", treatment: { ...t, ref: "", name: "Second control" }, files: [{ name: "scope.pdf", sizeKb: 40 }] }, champion]]);
+    assert.deepEqual(next.treatments[1].evidenceFiles!.map((x) => x.name), ["scope.pdf"]);
+  });
   it("needs evidence to complete an action, and completion does not change the rating", () => {
     const r = withApprovedPlan();
     const ref = r.treatments[0].ref;

@@ -70,10 +70,10 @@ export const SEED_ANALYSES: ImpactAnalysis[] = [
     itDeps: [
       it(1, "Internet service provider", "Primary connectivity provider", "IT", "Network team", "High", [2, 0], [2, 0], { 3: H, 2: H, 4: H, 5: M, 1: M }, "Mobile data routers for the priority teams"),
       it(2, "Email platform", "Calendar, mail and collaboration back end", "Managed service", "IT service desk", "High", [8, 0.25], [4, 0.25], { 2: H, 1: M }, "Phone and the approved messaging app for urgent approvals"),
-      it(3, "Identity and access directory", "Sign-in and permissions for users and devices", "IT", "Identity team", "High", [2, 0], [2, 0], { 4: H, 2: H, 5: H, 1: M }),
-      it(4, "Firewall and perimeter", "Monitors and controls network traffic", "IT", "Network team", "High", [2, 0.25], [2, 0.25], { 3: H, 5: H }),
-      it(5, "Core database cluster", "Stores the platform's transaction data", "IT", "Database team", "High", [4, 1], [4, 4], { 4: H }),
-      it(6, "Primary data centre hosting", "Hosting for the network core and the platform", "IT", "Infrastructure team", "High", [2, 0], [8, 0], { 3: H, 4: H, 5: M }),
+      it(3, "Identity and access directory", "Sign-in and permissions for users and devices", "IT", "Identity team", "High", [2, 0], [2, 0], { 4: H, 2: H, 5: H, 1: M }, "Cached sign-in for people already signed in; emergency local administrator accounts"),
+      it(4, "Firewall and perimeter", "Monitors and controls network traffic", "IT", "Network team", "High", [2, 0.25], [2, 0.25], { 3: H, 5: H }, "Switch to the standby firewall with the last approved rule set"),
+      it(5, "Core database cluster", "Stores the platform's transaction data", "IT", "Database team", "High", [4, 1], [4, 4], { 4: H }, "Record requests on the offline form and enter them after recovery"),
+      it(6, "Primary data centre hosting", "Hosting for the network core and the platform", "IT", "Infrastructure team", "High", [2, 0], [8, 0], { 3: H, 4: H, 5: M }, "Fail over to the recovery site"),
     ],
     resDeps: [
       { no: 1, type: "People", desc: "Platform engineers (on-call roster)", bau: 6, minRecovery: 2, criticality: "High", recovery: "Cross-trained backup roster and supplier support", uses: { 4: H, 3: H, 5: M }, staged: { 2: 2, 4: 2, 8: 3, 24: 4, 48: 6, 168: 6 } },
@@ -148,7 +148,7 @@ export const SEED_ANALYSES: ImpactAnalysis[] = [
     ],
     itDeps: [
       it(1, "ERP core (finance modules)", "General ledger, payroll and payments", "IT", "IT service desk", "High", [24, 24], [4, 1], { 1: H }, "Manual payroll run from the last approved pay file"),
-      it(2, "Bank integration gateway", "Secure exchange of payment files", "Supplier", "Treasury officer", "High", [24, 24], [null, null], { 1: H }),
+      it(2, "Bank integration gateway", "Secure exchange of payment files", "Supplier", "Treasury officer", "High", [24, 24], [null, null], { 1: H }, "Deliver the signed payment file to the bank by the agreed manual route"),
     ],
     resDeps: [
       { no: 1, type: "People", desc: "Payroll officers", bau: 3, minRecovery: 1, criticality: "High", recovery: "Second officer trained on the bank authorisation", uses: { 1: H } },

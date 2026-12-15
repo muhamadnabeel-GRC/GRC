@@ -167,9 +167,9 @@ export const approvedPlansFor = (id: string, plans: ContinuityPlan[]) => plans.f
 
 /** The three levels of dependence, strongest first, in the words shown on screen. */
 export const DEPENDENCE: readonly { level: ProcessDependence; short: string; text: string }[] = [
-  { level: "High", short: "Cannot run without it", text: "The process cannot continue without it." },
-  { level: "Medium", short: "Runs with a workaround", text: "The process can continue with a workaround or at reduced efficiency." },
-  { level: "Low", short: "Little or no effect", text: "Losing it has little or no impact on the process." },
+  { level: "High", short: "High: cannot continue without it", text: "The process cannot continue without it." },
+  { level: "Medium", short: "Medium: continues with a workaround", text: "The process can continue with a workaround or at limited efficiency." },
+  { level: "Low", short: "Low: little or no impact", text: "Losing it has little or no impact on the process." },
 ];
 const DEP_RANK: Record<ProcessDependence, number> = { High: 3, Medium: 2, Low: 1 };
 export const dependenceText = (level: ProcessDependence) => DEPENDENCE.find((d) => d.level === level)!.short;
@@ -283,15 +283,19 @@ export const analysisChecks = (a: Pick<ImpactAnalysis, "id" | "processes" | "itD
   const resDeps = a.resDeps ?? [];
   const priority = priorityProcesses(a.processes.filter(hasImpacts));
   for (const p of priority) {
-    if (!a.itDeps.some((d) => d.uses?.[p.no]) && !resDeps.some((d) => d.uses?.[p.no])) out.push({ text: `“${p.title}”: link the IT services and resources it depends on.`, blocking: false, no: p.no });
+    if (!a.itDeps.some((d) => d.uses?.[p.no]) && !resDeps.some((d) => d.uses?.[p.no])) out.push({ text: `“${p.title}”: record the IT services and resources it depends on.`, blocking: false, no: p.no });
   }
   for (const d of a.itDeps) {
     const tight = tightestNeed(d.uses, a.processes);
     if (tight && d.needRto != null && d.needRto > tight.rto) out.push({ text: `IT service “${d.name}” is asked back within ${hoursText(d.needRto)}, but “${tight.process.title}”, which cannot run without it, must be back within ${hoursText(tight.rto)}.`, blocking: false, no: tight.process.no });
   }
+  // A workaround is expected wherever a process depends on the item at High or Medium level.
+  const needsWorkaround = (uses: DependenceMap | undefined) => { const top = strongestUse(cleanUses(uses, a.processes)); return top === "High" || top === "Medium"; };
+  for (const d of a.itDeps) if (needsWorkaround(d.uses) && !d.workaround?.trim()) out.push({ text: `IT service “${d.name}”: record the workaround used while it is unavailable.`, blocking: false });
+  for (const d of resDeps) if (needsWorkaround(d.uses) && !d.recovery?.trim()) out.push({ text: `Resource “${d.desc}”: record the workaround used while it is unavailable.`, blocking: false });
   if (priority.length) {
-    for (const d of a.itDeps) if (!Object.keys(cleanUses(d.uses, a.processes)).length) out.push({ text: `IT service “${d.name}” is not linked to a process yet.`, blocking: false });
-    for (const d of resDeps) if (!Object.keys(cleanUses(d.uses, a.processes)).length) out.push({ text: `Resource “${d.desc}” is not linked to a process yet.`, blocking: false });
+    for (const d of a.itDeps) if (!Object.keys(cleanUses(d.uses, a.processes)).length) out.push({ text: `IT service “${d.name}”: set its criticality to at least one process.`, blocking: false });
+    for (const d of resDeps) if (!Object.keys(cleanUses(d.uses, a.processes)).length) out.push({ text: `Resource “${d.desc}”: set its criticality to at least one process.`, blocking: false });
   }
   return out;
 };
@@ -647,8 +651,8 @@ export const analysisApply = (a: ImpactAnalysis, cmd: AnalysisCommand, who: Acto
       if (cmd.level) uses[p.no] = cmd.level; else delete uses[p.no];
       const patch = <T extends { no: number; criticality: string }>(x: T): T => (x.no === cmd.no ? { ...x, uses, criticality: strongestUse(uses) ?? x.criticality } : x);
       const what = isIt ? "IT service" : "Resource";
-      const action = !cmd.level ? `${what} no longer tied to ${p.title}: ${name}` : was ? `Dependence of ${p.title} on ${name} changed` : `${what} tied to ${p.title}: ${name}`;
-      return done(isIt ? { itDeps: a.itDeps.map(patch) } : { resDeps: a.resDeps.map(patch) }, entry(who, c, action, { changes: [{ field: "Dependence", before: was ? dependenceText(was) : "Not used", after: cmd.level ? dependenceText(cmd.level) : "Not used" }] }));
+      const action = !cmd.level ? `${what} marked not applicable to ${p.title}: ${name}` : was ? `Criticality of ${name} to ${p.title} changed` : `${what} recorded for ${p.title}: ${name}`;
+      return done(isIt ? { itDeps: a.itDeps.map(patch) } : { resDeps: a.resDeps.map(patch) }, entry(who, c, action, { changes: [{ field: "Criticality to the process", before: was ?? "Not applicable", after: cmd.level ?? "Not applicable" }] }));
     }
 
     case "override": {
