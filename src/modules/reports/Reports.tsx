@@ -10,7 +10,7 @@ import { useBcm } from "@/store/bcm";
 import { useIsms } from "@/store/isms";
 import { STANDARDS } from "@/data/constants";
 import { KRIS, seedRisks } from "@/data/risks";
-import { dueDate, isOverdue, statusOf } from "@/lib/actions";
+import { dueDate, isOverdue, statusOf, trackerRows, trackerSummary } from "@/lib/actions";
 import { callAI } from "@/lib/ai";
 import { actionsCsv, complianceCsv } from "@/lib/assurance";
 import { riskInherent, riskResidual } from "@/lib/methodology";
@@ -39,6 +39,7 @@ export const Reports = ({ risks, navigate }: { risks: Risk[]; navigate: Navigate
   const [narrative, setNarrative] = useState("");
   const [busy, setBusy] = useState(false);
   const actions = useGrc((s) => s.actions);
+  const incidents = useGrc((s) => s.incidents);
   const settings = useGrc((s) => s.settings);
   // Continuity readiness and the security control figure are worked out from the live records.
   const analyses = useBcm((b) => b.analyses);
@@ -65,10 +66,13 @@ export const Reports = ({ risks, navigate }: { risks: Risk[]; navigate: Navigate
   const am = enriched.filter((r) => r.res === "Active Management");
   const cr = enriched.filter((r) => r.res === "Continuous Review");
   const top = [...enriched].sort((a, b) => b.score - a.score).slice(0, 8);
-  const overdue = actions.filter((a) => isOverdue(a, todayIso));
+  // Counted from the same list as the Corrective Actions tracker: actions raised there, in incident cases and in treatment plans.
+  const tracker = trackerSummary(trackerRows(actions, incidents, risks || seedRisks, todayIso), todayIso.slice(0, 4));
+  const overdue = { length: tracker.overdue };
   const critProc = toBiaRows(analyses).filter((b) => b.critical);
-  const rmScore = Math.max(0, Math.round(100 - (am.length * 14 + cr.length * 6)));
   const appetite = appetiteSummary(risks || seedRisks, settings, todayIso);
+  // Share of assessed risks that are within the appetite limit.
+  const rmScore = appetite.assessed ? Math.round((appetite.within / appetite.assessed) * 100) : 0;
 
   const genNarrative = async () => {
     setBusy(true); setNarrative("");
@@ -145,7 +149,7 @@ export const Reports = ({ risks, navigate }: { risks: Risk[]; navigate: Navigate
             <section>
               <div className="text-xs font-bold uppercase tracking-wider text-teal-300 mb-3">Posture at a glance</div>
               <div className="grid grid-cols-4 gap-3">
-                {[["Risk management", rmScore + "%"], ["Compliance", compAvg + "%"], ["Continuity readiness", readiness.pct + "%"], ["Security controls implemented", secPct + "%"]].map(([l, v]) => (
+                {[["Risks within appetite", rmScore + "%"], ["Compliance", compAvg + "%"], ["Continuity readiness", readiness.pct + "%"], ["Security controls implemented", secPct + "%"]].map(([l, v]) => (
                   <div key={l} className="rounded-xl bg-inset-2 p-3 text-center"><div className="text-2xl font-bold text-slate-100">{v}</div><div className="text-xs text-slate-500 mt-0.5">{l}</div></div>
                 ))}
               </div>
@@ -196,7 +200,7 @@ export const Reports = ({ risks, navigate }: { risks: Risk[]; navigate: Navigate
                 <ul className="text-sm text-slate-200 space-y-1.5">
                   <li className="flex justify-between"><span>Risks under Active Management</span><span className="font-semibold">{am.length}</span></li>
                   <li className="flex justify-between"><span>Risks under Continuous Review</span><span className="font-semibold">{cr.length}</span></li>
-                  <li className="flex justify-between"><span>Corrective actions overdue</span><span className="font-semibold text-rose-300">{overdue.length}</span></li>
+                  <li className="flex justify-between"><span>Actions overdue (all sources)</span><span className="font-semibold text-rose-300">{overdue.length}</span></li>
                   <li className="flex justify-between"><span>Time-critical processes</span><span className="font-semibold">{critProc.length}</span></li>
                   <li className="flex justify-between"><span>Risk indicators in breach (sample)</span><span className="font-semibold text-rose-300">{KRIS.filter(k => k.status === "Red").length}</span></li>
                 </ul>
@@ -242,7 +246,7 @@ export const Reports = ({ risks, navigate }: { risks: Risk[]; navigate: Navigate
         <FeatureTile icon={Shield} tone="progress" title="Risk register" text="Every risk with a released assessment, with all the register columns." meta={`${official.length} risks · drafts and unreleased assessments are left out`}>
           <button onClick={exportRegister} data-export="register" className={pillBtn}><Download size={12} /> Download CSV</button>
         </FeatureTile>
-        <FeatureTile icon={Wrench} tone="attention" title="Corrective actions" text="Every corrective action with its source, owner, dates, status, evidence and verification." meta={`${actions.length} actions · ${overdue.length} overdue`}>
+        <FeatureTile icon={Wrench} tone="attention" title="Corrective actions" text="Every corrective action with its source, owner, dates, status, evidence and verification." meta={`${actions.length} actions raised in the tracker · ${actions.filter((a) => isOverdue(a, todayIso)).length} overdue`}>
           <button onClick={exportActions} data-export="actions" className={pillBtn}><Download size={12} /> Download CSV</button>
         </FeatureTile>
         <FeatureTile icon={BookOpen} tone="neutral" title="Compliance status" text="Each requirement of the four standards with its status, evidence reference, assessor and next review." meta={`Integrated compliance ${compAvg}%`}>

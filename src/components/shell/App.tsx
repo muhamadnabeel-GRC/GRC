@@ -59,6 +59,17 @@ export default function App() {
   const official = useMemo(() => officialRisks(risks), [risks]);
   // Restore saved edits (risks, asset ratings, overrides, actions, audit trail) after mount.
   useEffect(() => { useGrc.persist.rehydrate(); }, []);
+  // The Escape key closes whichever side panel or dialog is on top, the same as clicking outside it.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const open = document.querySelectorAll<HTMLElement>("div.fixed.inset-0");
+      const top = open[open.length - 1];
+      if (top) top.click();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   useEffect(() => { useAssurance.persist.rehydrate(); }, []);
   useEffect(() => { useBcm.persist.rehydrate(); }, []);
   useEffect(() => { useIsms.persist.rehydrate(); }, []);

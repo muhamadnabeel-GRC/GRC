@@ -122,7 +122,7 @@ export const Policies = ({ risks, deptScope, navigate, openRisk, tab: tabProp, s
     { n: count["Imported, not approved"], l: "Imported, not approved here", c: "#885d29", go: "Imported, not approved" },
     { n: overdue, l: overdue === 1 ? "Review overdue" : "Reviews overdue", c: "#a04a4a", go: "Review due or overdue" },
     { n: scopedSug.filter((s) => s.status === "new").length, l: "Suggested risks to look at", c: "#86495f" },
-    { n: scopedSug.filter((s) => s.status === "added").length, l: "Added to the risk register", c: "#2f775a" },
+    { n: scopedSug.filter((s) => s.status === "added").length, l: "Raised as risks", c: "#2f775a" },
   ];
 
   /** Have the document's text read for the risks it raises (by the AI service, or a keyword scan when that is not connected). */

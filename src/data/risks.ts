@@ -7,7 +7,8 @@
  */
 import { sectionCode } from "@/data/org";
 import { averageControlRating, NO_CONTROL_RATING } from "@/lib/methodology";
-import { wfOf } from "@/lib/riskWorkflow";
+import { apply, wfOf } from "@/lib/riskWorkflow";
+import type { Actor, Command } from "@/lib/riskWorkflow";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 import type { ControlAutomation, ControlFrequency, ControlType, Kri, Risk, RiskControl, RiskCycle, RiskTier, RiskTreatment, TreatmentApproval, TreatmentEffectiveness, TreatmentStatus, Vote } from "@/types/domain";
 
@@ -225,8 +226,28 @@ const withDemoStates = (risks: Risk[]): Risk[] =>
         },
       };
     }
+    if (r.id === "ERM-007") {
+      // A treatment plan that has passed the Department Head and the Risk Specialist and now waits for the Risk Committee.
+      const it = "Information Technology";
+      return drive(r, [
+        [{ type: "submitPlan" }, { name: `${it} Champion`, title: `${it} Champion`, role: "Risk / BCM Champion", dept: it }, "2026-12-08T10:20"],
+        [{ type: "approvePlan", note: "Agreed with the plan and its dates." }, { name: `Head of ${it}`, title: `Head of ${it}`, role: "Department Head", dept: it }, "2026-12-09T14:05"],
+        [{ type: "approvePlan", note: "Checked against the appetite deadline. For the Risk Committee to decide." }, { name: "Amira Hassan", title: "GRC Director", role: "GRC Administrator", dept: "GRC" }, "2026-12-11T09:40"],
+      ]);
+    }
     return r;
   });
+
+/** Takes a sample risk through real workflow steps, so its state and history are exactly what the rules produce. A refused step leaves the risk as it was. */
+function drive(r: Risk, steps: [Command, Actor, string][]): Risk {
+  let cur = r;
+  for (const [cmd, actor, now] of steps) {
+    const res = apply(cur, cmd, actor, { now, settings: DEFAULT_SETTINGS });
+    if (!res.ok) return cur;
+    cur = res.risk;
+  }
+  return cur;
+}
 
 export const seedRisks: Risk[] = withDemoStates(build(SEEDS));
 

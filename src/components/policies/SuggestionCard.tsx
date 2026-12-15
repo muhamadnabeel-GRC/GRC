@@ -19,7 +19,7 @@ interface Props {
 }
 
 /** One risk proposed from a policy or procedure, with the reason and where it came from. */
-export const SuggestionCard = ({ s, docTitle, useLabel = "Add to risk register", onUse, onDismiss, onRestore, onOpenRisk, compact }: Props) => {
+export const SuggestionCard = ({ s, docTitle, useLabel = "Raise as a draft risk", onUse, onDismiss, onRestore, onOpenRisk, compact }: Props) => {
   const done = s.status !== "new";
   return (
     <div className={`rounded-xl border p-3.5 ${done ? "border-slate-700/60 bg-slate-900/20" : "border-violet-400/25 bg-violet-500/[0.05]"}`}>
@@ -62,7 +62,7 @@ export const SuggestionCard = ({ s, docTitle, useLabel = "Add to risk register",
         )}
         {s.status === "added" && (
           <span className="text-xs text-emerald-300 flex items-center gap-1.5">
-            <Check size={13} /> Added to the risk register
+            <Check size={13} /> Raised as a risk
             {s.riskId && (onOpenRisk ? <button onClick={onOpenRisk} className="font-mono underline underline-offset-2 hover:text-emerald-200">{s.riskId}</button> : <span className="font-mono">{s.riskId}</span>)}
           </span>
         )}
