@@ -641,6 +641,11 @@ export interface BiaItDependency {
   appRTO: string;
 }
 
+/** How much one process depends on a service or resource. High: it cannot run without it. Medium: it can run with a workaround. Low: little or no effect. */
+export type ProcessDependence = "High" | "Medium" | "Low";
+/** Process number → how much that process depends on the item. A process that is not listed does not use it. */
+export type DependenceMap = Record<number, ProcessDependence>;
+
 export interface BiaResourceDependency {
   no: number;
   type: string;
@@ -649,6 +654,10 @@ export interface BiaResourceDependency {
   minRecovery: number;
   criticality: string;
   recovery: string;
+  /** The processes that need this resource, and how much. */
+  uses?: DependenceMap;
+  /** Number needed by each point in time after the disruption (hours → number), where it builds up in stages. */
+  staged?: Partial<Record<number, number>>;
 }
 
 export interface BiaRiskRaised {
@@ -774,6 +783,10 @@ export interface ContinuityItDependency {
   canRto: number | null;
   /** Recovery point IT can deliver */
   canRpo: number | null;
+  /** The processes that rely on this service, and how much. */
+  uses?: DependenceMap;
+  /** What the processes do while the service is down. */
+  workaround?: string;
   /** Corrective action raised for the gap, so it is raised once only */
   gapActionId?: string;
   gapActionAt?: string;

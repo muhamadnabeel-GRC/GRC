@@ -19,7 +19,7 @@ import { addDays, addMonths, daysBetween } from "@/lib/settings";
 import type {
   AnalysisContent, Bcp, BiaDocument, BiaResourceDependency, BiaRow, ChangeEntry, ContinuityExercise, ContinuityItDependency, ContinuityLesson, ContinuityPlan,
   ContinuityProcess, ContinuityReturn, ContinuityRisk, ContinuityStage, ContinuityVersion, ExerciseFinding, ExerciseMeasure, ExerciseOutcome, ExerciseType,
-  ImpactAnalysis, InvocationStep, PlanContent, PlanInvocation, PlanStep, ProcessCriticality, Role,
+  DependenceMap, ImpactAnalysis, InvocationStep, PlanContent, PlanInvocation, PlanStep, ProcessCriticality, ProcessDependence, Role,
 } from "@/types/domain";
 
 export interface Actor {
@@ -163,6 +163,87 @@ export const plansFor = (id: string, plans: ContinuityPlan[]) => plans.filter((p
 /** Plans with an approved version that covers a process. */
 export const approvedPlansFor = (id: string, plans: ContinuityPlan[]) => plans.filter((p) => !!planInForce(p)?.covers.includes(id));
 
+/* ─────────────────────────── What each process depends on ─────────────────────────── */
+
+/** The three levels of dependence, strongest first, in the words shown on screen. */
+export const DEPENDENCE: readonly { level: ProcessDependence; short: string; text: string }[] = [
+  { level: "High", short: "Cannot run without it", text: "The process cannot continue without it." },
+  { level: "Medium", short: "Runs with a workaround", text: "The process can continue with a workaround or at reduced efficiency." },
+  { level: "Low", short: "Little or no effect", text: "Losing it has little or no impact on the process." },
+];
+const DEP_RANK: Record<ProcessDependence, number> = { High: 3, Medium: 2, Low: 1 };
+export const dependenceText = (level: ProcessDependence) => DEPENDENCE.find((d) => d.level === level)!.short;
+
+/** Keeps only links to processes that exist, with a valid level. */
+export const cleanUses = (uses: DependenceMap | undefined, processes: Pick<ContinuityProcess, "no">[]): DependenceMap => {
+  const out: DependenceMap = {};
+  for (const p of processes) { const v = uses?.[p.no]; if (v === "High" || v === "Medium" || v === "Low") out[p.no] = v; }
+  return out;
+};
+/** The strongest dependence any process has on an item; null when no process is linked. */
+export const strongestUse = (uses: DependenceMap | undefined): ProcessDependence | null => {
+  const levels = Object.values(uses ?? {});
+  return levels.length ? levels.reduce((a, b) => (DEP_RANK[b] > DEP_RANK[a] ? b : a)) : null;
+};
+const usesText = (uses: DependenceMap | undefined, processes: Pick<ContinuityProcess, "no" | "title">[]) =>
+  processes.filter((p) => uses?.[p.no]).map((p) => `${p.title} (${uses![p.no]})`).join("; ") || "No process";
+
+/** Critical and High processes, the one due back soonest first. */
+export const priorityProcesses = <P extends Pick<ContinuityProcess, "no" | "impacts" | "override">>(processes: P[]): P[] =>
+  processes.filter((p) => isPriority(effectiveCriticality(p))).sort((x, y) => (effectiveRto(x) ?? 1e9) - (effectiveRto(y) ?? 1e9) || x.no - y.no);
+
+export interface ProcessLinks {
+  it: { dep: ContinuityItDependency; level: ProcessDependence }[];
+  res: { dep: BiaResourceDependency; level: ProcessDependence }[];
+  risks: ContinuityRisk[];
+}
+type Linkable = Pick<AnalysisContent, "itDeps" | "resDeps"> & { risks?: ContinuityRisk[] };
+const byLevel = <T extends { level: ProcessDependence }>(x: T, y: T) => DEP_RANK[y.level] - DEP_RANK[x.level];
+/** The IT services, resources and continuity risks of one process. */
+export const processLinks = (a: Linkable, p: Pick<ContinuityProcess, "no" | "title">): ProcessLinks => ({
+  it: a.itDeps.filter((d) => d.uses?.[p.no]).map((d) => ({ dep: d, level: d.uses![p.no] })).sort(byLevel),
+  res: a.resDeps.filter((d) => d.uses?.[p.no]).map((d) => ({ dep: d, level: d.uses![p.no] })).sort(byLevel),
+  risks: (a.risks ?? []).filter((r) => r.process === p.title),
+});
+/** Items that are recorded for the department but not tied to any process still in the analysis. */
+export const unlinkedItems = (a: Linkable & Pick<AnalysisContent, "processes">) => ({
+  it: a.itDeps.filter((d) => !Object.keys(cleanUses(d.uses, a.processes)).length),
+  res: a.resDeps.filter((d) => !Object.keys(cleanUses(d.uses, a.processes)).length),
+  risks: (a.risks ?? []).filter((r) => !a.processes.some((p) => p.title === r.process)),
+});
+/** The shortest recovery time among the processes that cannot run without an item; null when there is none. */
+export const tightestNeed = (uses: DependenceMap | undefined, processes: ContinuityProcess[]): { rto: number; process: ContinuityProcess } | null => {
+  let best: { rto: number; process: ContinuityProcess } | null = null;
+  for (const p of processes) {
+    const rto = effectiveRto(p);
+    if (uses?.[p.no] === "High" && rto != null && (!best || rto < best.rto)) best = { rto, process: p };
+  }
+  return best;
+};
+
+export interface ProcessOverviewRow extends ProcessRow {
+  stage: ContinuityStage;
+  /** Version the figures are read from */
+  version: number;
+  it: number;
+  res: number;
+  risks: number;
+  /** Plans with an approved version that covers the process */
+  plans: string[];
+}
+/** Every process of every analysis with its result and what is tied to it: the organization-wide summary. */
+export const processOverview = (analyses: ImpactAnalysis[], plans: ContinuityPlan[] = []): ProcessOverviewRow[] =>
+  analyses.flatMap((a) => {
+    const content = analysisInForce(a) ?? a;
+    const rows = processRows([a]);
+    return content.processes.map((p, i) => {
+      const links = processLinks({ ...content, risks: a.risks }, p);
+      return { ...rows[i], stage: a.stage, version: analysisInForce(a)?.version ?? a.version, it: links.it.length, res: links.res.length, risks: links.risks.length, plans: approvedPlansFor(rows[i].id, plans).map((x) => x.id) };
+    });
+  });
+/** Order for a recovery list: soonest recovery time first, then Critical before High, then by department. */
+export const byRecoveryOrder = (x: ProcessRow, y: ProcessRow) => (x.rto ?? 1e9) - (y.rto ?? 1e9) || x.dept.localeCompare(y.dept) || x.no - y.no;
+
 /* ─────────────────────────── Checks before sending ─────────────────────────── */
 
 export interface Check {
@@ -181,7 +262,7 @@ export interface Check {
  * Department Head override counts as the reason), an IT service without the
  * recovery time and point the business needs. Flag only: no continuity plan.
  */
-export const analysisChecks = (a: Pick<ImpactAnalysis, "id" | "processes" | "itDeps">, plans: ContinuityPlan[]): Check[] => {
+export const analysisChecks = (a: Pick<ImpactAnalysis, "id" | "processes" | "itDeps"> & { resDeps?: BiaResourceDependency[] }, plans: ContinuityPlan[]): Check[] => {
   const out: Check[] = [];
   if (!a.processes.length) out.push({ text: "Add at least one process.", blocking: true });
   for (const p of a.processes) {
@@ -198,6 +279,20 @@ export const analysisChecks = (a: Pick<ImpactAnalysis, "id" | "processes" | "itD
     if (rto != null && rto < 48 && !plansFor(processId(a.id, p.no), plans).length) out.push({ text: `${name} has no continuity plan.`, blocking: false, no: p.no });
   }
   for (const d of a.itDeps) if (d.needRto == null || d.needRpo == null) out.push({ text: `IT service “${d.name}”: state the recovery time and the recovery point the business needs.`, blocking: true });
+  // Flags only: what the critical and high processes depend on, and whether the times agree.
+  const resDeps = a.resDeps ?? [];
+  const priority = priorityProcesses(a.processes.filter(hasImpacts));
+  for (const p of priority) {
+    if (!a.itDeps.some((d) => d.uses?.[p.no]) && !resDeps.some((d) => d.uses?.[p.no])) out.push({ text: `“${p.title}”: link the IT services and resources it depends on.`, blocking: false, no: p.no });
+  }
+  for (const d of a.itDeps) {
+    const tight = tightestNeed(d.uses, a.processes);
+    if (tight && d.needRto != null && d.needRto > tight.rto) out.push({ text: `IT service “${d.name}” is asked back within ${hoursText(d.needRto)}, but “${tight.process.title}”, which cannot run without it, must be back within ${hoursText(tight.rto)}.`, blocking: false, no: tight.process.no });
+  }
+  if (priority.length) {
+    for (const d of a.itDeps) if (!Object.keys(cleanUses(d.uses, a.processes)).length) out.push({ text: `IT service “${d.name}” is not linked to a process yet.`, blocking: false });
+    for (const d of resDeps) if (!Object.keys(cleanUses(d.uses, a.processes)).length) out.push({ text: `Resource “${d.desc}” is not linked to a process yet.`, blocking: false });
+  }
   return out;
 };
 
@@ -414,14 +509,16 @@ export type AnalysisCommand =
   /** Record that a continuity risk was sent to the enterprise register. */
   | { type: "linkRisk"; riskId: string; erm: string }
   /** Record that a corrective action was raised for a business–IT gap. */
-  | { type: "gapAction"; no: number; actionId: string };
+  | { type: "gapAction"; no: number; actionId: string }
+  /** Tie an IT service or a resource to a process, change how much the process depends on it, or (level null) untie it. */
+  | { type: "linkDep"; kind: "it" | "resource"; no: number; process: number; level: ProcessDependence | null };
 export type AnalysisCommandType = AnalysisCommand["type"];
 
 /** The commands this person may use on this analysis now. */
 export const analysisAllowed = (a: ImpactAnalysis, who: Actor): Set<AnalysisCommandType> => {
   const out = new Set<AnalysisCommandType>(routeAllowed(a, who));
   const prep = prepares(who, a.dept);
-  if (a.stage === "Draft" && prep) for (const k of ["saveProcess", "removeProcess", "saveItDep", "removeItDep", "saveResDep", "removeResDep"] as const) out.add(k);
+  if (a.stage === "Draft" && prep) for (const k of ["saveProcess", "removeProcess", "saveItDep", "removeItDep", "saveResDep", "removeResDep", "linkDep"] as const) out.add(k);
   if ((a.stage === "Draft" || a.stage === "With Department Head") && isHeadOf(who, a.dept)) { out.add("override"); out.add("clearOverride"); }
   if (speaksForIt(who) || (a.stage === "Draft" && prep)) out.add("itCapability");
   if (prep) { out.add("saveRisk"); out.add("linkRisk"); out.add("gapAction"); }
@@ -460,14 +557,18 @@ export const analysisApply = (a: ImpactAnalysis, cmd: AnalysisCommand, who: Acto
         ...(before && before.rpo !== next.rpo ? [{ field: "Recovery point", before: hoursText(before.rpo), after: hoursText(next.rpo) }] : []),
       ];
       const processes = before ? a.processes.map((x) => (x.no === no ? next : x)) : [...a.processes, next];
-      return done({ processes }, entry(who, c, before ? `Process changed: ${next.title}` : `Process added: ${next.title}`, { changes }));
+      if (!before && a.processes.some((x) => x.title.toLowerCase() === next.title.toLowerCase())) return fail(`There is already a process called “${next.title}” in this analysis.`);
+      // The continuity risks follow the process when it is renamed.
+      const risks = before && before.title !== next.title ? a.risks.map((r) => (r.process === before.title ? { ...r, process: next.title } : r)) : a.risks;
+      return done({ processes, risks }, entry(who, c, before ? `Process changed: ${next.title}` : `Process added: ${next.title}`, { changes }));
     }
     case "removeProcess": {
       const gone = a.processes.find((x) => x.no === cmd.no);
       if (!gone) return fail("That process is no longer in the analysis.");
       const e = need(cmd.reason, "A reason for removing the process");
       if (e) return fail(e);
-      return done({ processes: a.processes.filter((x) => x.no !== cmd.no) }, entry(who, c, `Process removed: ${gone.title}`, { reason: cmd.reason.trim() }));
+      const untie = <T extends { uses?: DependenceMap }>(d: T): T => { if (!d.uses?.[cmd.no]) return d; const uses = { ...d.uses }; delete uses[cmd.no]; return { ...d, uses }; };
+      return done({ processes: a.processes.filter((x) => x.no !== cmd.no), itDeps: a.itDeps.map(untie), resDeps: a.resDeps.map(untie) }, entry(who, c, `Process removed: ${gone.title}`, { reason: cmd.reason.trim() }));
     }
 
     case "saveItDep": {
@@ -477,11 +578,15 @@ export const analysisApply = (a: ImpactAnalysis, cmd: AnalysisCommand, who: Acto
       const before = d.no != null ? a.itDeps.find((x) => x.no === d.no) : undefined;
       if (d.no != null && !before) return fail("That IT service is no longer in the analysis.");
       const no = before ? before.no : Math.max(0, ...a.itDeps.map((x) => x.no)) + 1;
-      const next: ContinuityItDependency = { ...d, no, name: d.name.trim(), gapActionId: before?.gapActionId, gapActionAt: before?.gapActionAt, gapActionBy: before?.gapActionBy };
+      const uses = cleanUses(d.uses ?? before?.uses, a.processes);
+      const next: ContinuityItDependency = { ...d, no, name: d.name.trim(), uses, criticality: strongestUse(uses) ?? d.criticality, workaround: d.workaround?.trim() || undefined, gapActionId: before?.gapActionId, gapActionAt: before?.gapActionAt, gapActionBy: before?.gapActionBy };
+      const usedBy = (u: DependenceMap | undefined) => usesText(u, a.processes);
       const f = (label: string, x: number | null, y: number | null) => (x !== y ? [{ field: label, before: hoursText(x), after: hoursText(y) }] : []);
       const changes = before
-        ? [...f("Recovery time the business needs", before.needRto, next.needRto), ...f("Recovery point the business needs", before.needRpo, next.needRpo), ...f("Recovery time IT can deliver", before.canRto, next.canRto), ...f("Recovery point IT can deliver", before.canRpo, next.canRpo)]
-        : [{ field: "Business needs", before: "—", after: `back in ${hoursText(next.needRto)}, data loss up to ${hoursText(next.needRpo)}` }];
+        ? [...f("Recovery time the business needs", before.needRto, next.needRto), ...f("Recovery point the business needs", before.needRpo, next.needRpo), ...f("Recovery time IT can deliver", before.canRto, next.canRto), ...f("Recovery point IT can deliver", before.canRpo, next.canRpo),
+          ...(usedBy(before.uses) !== usedBy(uses) ? [{ field: "Processes that depend on it", before: usedBy(before.uses), after: usedBy(uses) }] : []),
+          ...((before.workaround ?? "") !== (next.workaround ?? "") ? [{ field: "Workaround", before: before.workaround || "—", after: next.workaround || "—" }] : [])]
+        : [{ field: "Business needs", before: "—", after: `back in ${hoursText(next.needRto)}, data loss up to ${hoursText(next.needRpo)}` }, ...(Object.keys(uses).length ? [{ field: "Processes that depend on it", before: "—", after: usedBy(uses) }] : [])];
       return done({ itDeps: before ? a.itDeps.map((x) => (x.no === no ? next : x)) : [...a.itDeps, next] }, entry(who, c, before ? `IT service changed: ${next.name}` : `IT service added: ${next.name}`, { changes }));
     }
     case "removeItDep": {
@@ -509,8 +614,17 @@ export const analysisApply = (a: ImpactAnalysis, cmd: AnalysisCommand, who: Acto
       if (e) return fail(e);
       const before = d.no != null ? a.resDeps.find((x) => x.no === d.no) : undefined;
       const no = before ? before.no : Math.max(0, ...a.resDeps.map((x) => x.no)) + 1;
-      const next: BiaResourceDependency = { ...d, no };
-      return done({ resDeps: before ? a.resDeps.map((x) => (x.no === no ? next : x)) : [...a.resDeps, next] }, entry(who, c, before ? `Resource changed: ${next.desc}` : `Resource added: ${next.desc}`, { changes: [{ field: "Needed to recover", before: before ? String(before.minRecovery) : "—", after: `${next.minRecovery} of ${next.bau}` }] }));
+      if (d.no != null && !before) return fail("That resource is no longer in the analysis.");
+      const uses = cleanUses(d.uses ?? before?.uses, a.processes);
+      const staged: Partial<Record<number, number>> = {};
+      for (const t of BIA_TF) { const v = d.staged?.[t]; if (v != null && v > 0) staged[t] = Math.round(v); }
+      const next: BiaResourceDependency = { ...d, no, desc: d.desc.trim(), uses, criticality: strongestUse(uses) ?? d.criticality, staged: Object.keys(staged).length ? staged : undefined };
+      const changes = [
+        ...(!before || before.minRecovery !== next.minRecovery || before.bau !== next.bau ? [{ field: "Needed to recover", before: before ? `${before.minRecovery} of ${before.bau}` : "—", after: `${next.minRecovery} of ${next.bau}` }] : []),
+        ...(usesText(before?.uses, a.processes) !== usesText(uses, a.processes) ? [{ field: "Processes that need it", before: before ? usesText(before.uses, a.processes) : "—", after: usesText(uses, a.processes) }] : []),
+        ...(before && before.recovery !== next.recovery ? [{ field: "How it is recovered", before: before.recovery || "—", after: next.recovery || "—" }] : []),
+      ];
+      return done({ resDeps: before ? a.resDeps.map((x) => (x.no === no ? next : x)) : [...a.resDeps, next] }, entry(who, c, before ? `Resource changed: ${next.desc}` : `Resource added: ${next.desc}`, { changes }));
     }
     case "removeResDep": {
       const gone = a.resDeps.find((x) => x.no === cmd.no);
@@ -518,6 +632,23 @@ export const analysisApply = (a: ImpactAnalysis, cmd: AnalysisCommand, who: Acto
       const e = need(cmd.reason, "A reason for removing the resource");
       if (e) return fail(e);
       return done({ resDeps: a.resDeps.filter((x) => x.no !== cmd.no) }, entry(who, c, `Resource removed: ${gone.desc}`, { reason: cmd.reason.trim() }));
+    }
+
+    case "linkDep": {
+      const p = a.processes.find((x) => x.no === cmd.process);
+      if (!p) return fail("That process is no longer in the analysis.");
+      const isIt = cmd.kind === "it";
+      const item: { no: number; uses?: DependenceMap } | undefined = isIt ? a.itDeps.find((x) => x.no === cmd.no) : a.resDeps.find((x) => x.no === cmd.no);
+      if (!item) return fail(isIt ? "That IT service is no longer in the analysis." : "That resource is no longer in the analysis.");
+      const name = isIt ? (item as ContinuityItDependency).name : (item as BiaResourceDependency).desc;
+      const was = item.uses?.[p.no] ?? null;
+      if (was === cmd.level) return fail("Nothing was changed.");
+      const uses = cleanUses(item.uses, a.processes);
+      if (cmd.level) uses[p.no] = cmd.level; else delete uses[p.no];
+      const patch = <T extends { no: number; criticality: string }>(x: T): T => (x.no === cmd.no ? { ...x, uses, criticality: strongestUse(uses) ?? x.criticality } : x);
+      const what = isIt ? "IT service" : "Resource";
+      const action = !cmd.level ? `${what} no longer tied to ${p.title}: ${name}` : was ? `Dependence of ${p.title} on ${name} changed` : `${what} tied to ${p.title}: ${name}`;
+      return done(isIt ? { itDeps: a.itDeps.map(patch) } : { resDeps: a.resDeps.map(patch) }, entry(who, c, action, { changes: [{ field: "Dependence", before: was ? dependenceText(was) : "Not used", after: cmd.level ? dependenceText(cmd.level) : "Not used" }] }));
     }
 
     case "override": {

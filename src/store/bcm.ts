@@ -16,7 +16,7 @@ import {
   type AnalysisCommand, type AnalysisResult, type ContinuityState, type ExerciseCommand, type ExerciseResult, type InvocationCommand, type InvocationResult, type PlanCommand, type PlanResult,
 } from "@/lib/continuity";
 import { nextActionId, useGrc } from "@/store/grc";
-import type { ActionPriority, ChangeEntry, ExerciseType } from "@/types/domain";
+import type { ActionPriority, ChangeEntry, ExerciseType, ImpactAnalysis } from "@/types/domain";
 
 export interface Outcome {
   ok: boolean;
@@ -74,6 +74,21 @@ const categoryOf = (cmd: string): string =>
     : cmd === "override" || cmd === "clearOverride" ? "Override"
     : ["record", "reschedule", "cancel", "addFinding", "findingAction", "tickStep", "standDown", "returnToNormal", "addLesson", "lessonAction"].includes(cmd) ? "Exercise"
     : "Assessment";
+
+/** Gives saved copies of the sample analyses the process links of the samples, where they have none of their own. */
+const adoptSampleLinks = (saved: ImpactAnalysis[]): ImpactAnalysis[] => {
+  const samples = initial().analyses;
+  return saved.map((a) => {
+    const sample = samples.find((x) => x.id === a.id);
+    if (!sample) return a;
+    const content = <C extends { itDeps: ImpactAnalysis["itDeps"]; resDeps: ImpactAnalysis["resDeps"] }>(c: C): C => ({
+      ...c,
+      itDeps: (c.itDeps ?? []).map((d) => { const m = sample.itDeps.find((t) => t.no === d.no && t.name === d.name); return m && !d.uses ? { ...d, uses: m.uses, workaround: d.workaround ?? m.workaround } : d; }),
+      resDeps: (c.resDeps ?? []).map((d) => { const m = sample.resDeps.find((t) => t.no === d.no && t.desc === d.desc); return m && !d.uses ? { ...d, uses: m.uses, staged: d.staged ?? m.staged } : d; }),
+    });
+    return { ...content(a), inForce: a.inForce ? content(a.inForce) : a.inForce };
+  });
+};
 
 export const useBcm = create<BcmState>()(
   persist(
@@ -228,6 +243,12 @@ export const useBcm = create<BcmState>()(
     {
       name: "keystone-bcm-v1",
       storage: createJSONStorage(() => localStorage),
+      version: 1,
+      // Version 1 ties IT services and resources to the processes that use them. Saved sample analyses take the sample links.
+      migrate: (state, from) => {
+        const s = state as Partial<BcmState>;
+        return from < 1 && s?.analyses ? { ...s, analyses: adoptSampleLinks(s.analyses) } : s;
+      },
       partialize: (s) => ({ analyses: s.analyses, plans: s.plans, exercises: s.exercises, invocations: s.invocations }),
       // Rehydrated from App after mount, so server and first client render match.
       skipHydration: true,

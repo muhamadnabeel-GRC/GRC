@@ -4,7 +4,7 @@ import { BCPS, BIA_FULL, BIA_RISK_LINKS, BIA_ROWS, SEED_ANALYSES, SEED_EXERCISES
 import {
   analysisAllowed, analysisApply, analysisChecks, analysisInForce, analysisProgress, authorisationsMissing, continuityReadiness, continuityTasks, effectiveCriticality, effectiveRto,
   exerciseAllowed, exerciseApply, exerciseObjectives, exerciseOutcome, exercisesDue, handshake, hoursText, invocationAllowed, invocationApply, invocationOutcome, itGaps, linkedRiskIds,
-  newAnalysis, newExercise, newInvocation, newPlan, planApply, planInForce, planProblems, planRto, planTimeWarning, processRows, reviewOf,
+  newAnalysis, newExercise, newInvocation, newPlan, planApply, planInForce, planProblems, planRto, planTimeWarning, priorityProcesses, processLinks, processOverview, processRows, reviewOf, strongestUse, tightestNeed, unlinkedItems,
   type Actor, type AnalysisCommand, type ContinuityState, type ExerciseCommand, type InvocationCommand, type PlanCommand, type ProcessInput,
 } from "./continuity";
 import { calcMTPD, calcRTO, critFromRTO } from "./methodology";
@@ -45,10 +45,88 @@ const start = (by: Actor = champion): ImpactAnalysis => {
   if (!res.ok) throw new Error(res.error);
   return res.analysis;
 };
-const itDep = { name: "Document system", desc: "Contract store", managedBy: "IT", poc: "IT service desk", criticality: "High" as const, needRto: 8, needRpo: 4, canRto: 8, canRpo: 4 };
+const itDep = { name: "Document system", desc: "Contract store", managedBy: "IT", poc: "IT service desk", criticality: "High" as const, needRto: 8, needRpo: 4, canRto: 8, canRpo: 4, uses: { 1: "High" as const } };
 /** A draft with one Critical process (back in 8h, tolerable 24h) and one IT service that meets the need. */
 const drafted = () => runA(start(), [[{ type: "saveProcess", process: process() }, champion], [{ type: "saveItDep", dep: itDep }, champion]]);
 const approved = () => runA(drafted(), [[{ type: "submit" }, champion], [{ type: "headApprove" }, head], [{ type: "approve" }, specialist]]);
+
+describe("impact analysis: what each process depends on", () => {
+  const res = { type: "People", desc: "Contract lawyers", bau: 4, minRecovery: 2, criticality: "Low", recovery: "Second reviewer from the sister team" };
+  /** Two priority processes (8h Critical, 24h High), one slow one, and one IT service tied to the first. */
+  const two = () => runA(drafted(), [
+    [{ type: "saveProcess", process: process({ title: "Court filings", impacts: impacts({ 24: 2, 48: 3 }), justification: "Filing dates are set by the court." }) }, champion],
+    [{ type: "saveProcess", process: process({ title: "Archive requests", impacts: impacts({ 48: 2, 168: 3 }), justification: "" }) }, champion],
+  ]);
+
+  it("ties services and resources to processes and reads them back per process", () => {
+    let a = runA(two(), [
+      [{ type: "saveResDep", dep: { ...res, uses: { 1: "High", 2: "Medium", 9: "High" }, staged: { 8: 2, 24: 3, 5: 9, 48: 0 } } }, champion],
+      [{ type: "linkDep", kind: "it", no: 1, process: 2, level: "Medium" }, champion],
+    ]);
+    assert.deepEqual(a.resDeps[0].uses, { 1: "High", 2: "Medium" }, "a link to a process that does not exist is dropped");
+    assert.deepEqual(a.resDeps[0].staged, { 8: 2, 24: 3 }, "only the standard points in time with a number are kept");
+    assert.equal(a.resDeps[0].criticality, "High", "the overall dependence is the strongest link");
+    assert.deepEqual(priorityProcesses(a.processes).map((p) => p.title), ["Contract review", "Court filings"]);
+    const second = processLinks(a, a.processes[1]);
+    assert.deepEqual([second.it.map((x) => [x.dep.name, x.level]), second.res.map((x) => [x.dep.desc, x.level])], [[["Document system", "Medium"]], [["Contract lawyers", "Medium"]]]);
+    assert.match(a.history.at(-1)!.action, /IT service tied to Court filings: Document system/);
+    assert.deepEqual(a.history.at(-1)!.changes, [{ field: "Dependence", before: "Not used", after: "Runs with a workaround" }]);
+    // change the level, then untie
+    assert.match(refusedA(a, { type: "linkDep", kind: "it", no: 1, process: 2, level: "Medium" }, champion), /Nothing was changed/);
+    a = runA(a, [[{ type: "linkDep", kind: "it", no: 1, process: 2, level: "High" }, champion], [{ type: "linkDep", kind: "resource", no: 1, process: 1, level: null }, champion]]);
+    assert.deepEqual([a.itDeps[0].uses, a.resDeps[0].uses, a.resDeps[0].criticality], [{ 1: "High", 2: "High" }, { 2: "Medium" }, "Medium"]);
+    assert.match(refusedA(a, { type: "linkDep", kind: "it", no: 7, process: 1, level: "High" }, champion), /no longer in the analysis/);
+    assert.match(refusedA(a, { type: "linkDep", kind: "it", no: 1, process: 9, level: "High" }, champion), /process is no longer/);
+    assert.equal(strongestUse({}), null);
+  });
+
+  it("only the preparers can tie items, and only while the analysis is a draft", () => {
+    refusedA(two(), { type: "linkDep", kind: "it", no: 1, process: 2, level: "High" }, staff);
+    refusedA(two(), { type: "linkDep", kind: "it", no: 1, process: 2, level: "High" }, otherHead);
+    const sent = runA(two(), [[{ type: "submit" }, champion]]);
+    refusedA(sent, { type: "linkDep", kind: "it", no: 1, process: 2, level: "High" }, champion);
+  });
+
+  it("flags a priority process with nothing tied to it, an item tied to nothing, and a service asked back later than its process", () => {
+    const a = runA(two(), [[{ type: "saveResDep", dep: res }, champion]]);
+    const flags = analysisChecks(a, []).filter((c) => !c.blocking).map((c) => c.text);
+    assert.ok(flags.includes("“Court filings”: link the IT services and resources it depends on."));
+    assert.ok(flags.includes("Resource “Contract lawyers” is not linked to a process yet."));
+    assert.ok(!flags.some((t) => t.includes("Archive requests”: link")), "a non-critical process does not need links");
+    assert.deepEqual(unlinkedItems(a).res.map((d) => d.desc), ["Contract lawyers"]);
+    // the service is asked back within 24h but the 8h process cannot run without it
+    const late = runA(a, [[{ type: "saveItDep", dep: { ...itDep, no: 1, needRto: 24, canRto: 24 } }, champion]]);
+    assert.deepEqual(tightestNeed(late.itDeps[0].uses, late.processes)?.rto, 8);
+    assert.ok(analysisChecks(late, []).some((c) => !c.blocking && /asked back within 24h, but “Contract review”, which cannot run without it, must be back within 8h/.test(c.text)));
+    assert.equal(analysisChecks(late, []).filter((c) => c.blocking).length, 0, "these are flags: they do not stop the analysis being sent");
+  });
+
+  it("a removed process is untied, a renamed one keeps its risks, and a second process cannot take the same name", () => {
+    let a = runA(two(), [
+      [{ type: "linkDep", kind: "it", no: 1, process: 2, level: "High" }, champion],
+      [{ type: "saveRisk", risk: { process: "Court filings", category: "Business Continuity", title: "Filing system down", desc: "", likelihood: 2, impact: 3, ctrl: 5, treatment: "", owner: "", target: "" } }, champion],
+      [{ type: "saveProcess", process: { ...process({ title: "Court and tribunal filings", impacts: impacts({ 24: 2, 48: 3 }), justification: "Filing dates are set by the court." }), no: 2 } }, champion],
+    ]);
+    assert.equal(a.risks[0].process, "Court and tribunal filings");
+    assert.equal(processLinks(a, a.processes[1]).risks.length, 1);
+    assert.match(refusedA(a, { type: "saveProcess", process: process({ title: "contract review" }) }, champion), /already a process called/);
+    a = runA(a, [[{ type: "removeProcess", no: 2, reason: "Moved to another department" }, champion]]);
+    assert.deepEqual(a.itDeps[0].uses, { 1: "High" });
+    assert.deepEqual(unlinkedItems(a).risks.map((r) => r.title), ["Filing system down"]);
+  });
+
+  it("the organization summary counts what is tied to each process, and every sample item is tied to a process", () => {
+    const rows = processOverview(SEED_ANALYSES, SEED_PLANS);
+    assert.equal(rows.length, SEED_ANALYSES.reduce((n, a) => n + (analysisInForce(a) ?? a).processes.length, 0));
+    const platform = rows.find((r) => r.id === "BIA-IT-P4")!;
+    assert.deepEqual([platform.it, platform.res, platform.risks, platform.plans], [4, 4, 1, ["BCP-IT-01"]]);
+    for (const a of SEED_ANALYSES) {
+      const loose = unlinkedItems(a);
+      assert.deepEqual([loose.it.length, loose.res.length, loose.risks.length], [0, 0, 0], `${a.id} has an item tied to no process`);
+      assert.equal(analysisChecks(a, SEED_PLANS).filter((c) => /link the IT services|not linked|asked back within/.test(c.text)).length, 0, `${a.id} has a dependency flag`);
+    }
+  });
+});
 
 describe("impact analysis: the approval path", () => {
   it("goes Champion → Department Head → Risk Specialist → Approved and records each step", () => {

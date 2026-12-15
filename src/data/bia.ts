@@ -10,7 +10,7 @@
  */
 import { toBcps, toBiaDocuments, toBiaRows, toRiskLinks } from "@/lib/continuity";
 import type {
-  Bcp, BiaDocument, BiaRow, ChangeEntry, ContinuityExercise, ContinuityItDependency, ContinuityPlan, ContinuityProcess, ContinuityRisk, ImpactAnalysis, ImpactMatrix, PlanInvocation,
+  Bcp, BiaDocument, BiaRow, ChangeEntry, ContinuityExercise, DependenceMap, ContinuityItDependency, ContinuityPlan, ContinuityProcess, ContinuityRisk, ImpactAnalysis, ImpactMatrix, PlanInvocation,
 } from "@/types/domain";
 
 const REP = "Publicity & Reputational", SVC = "Service & Operational", FIN = "Financial Loss", LEG = "Legal/Regulatory & Compliance", HS = "Health & Safety";
@@ -25,9 +25,10 @@ const head = (dept: string) => ({ by: `Head of ${dept}`, role: `Head of ${dept}`
 const proc = (no: number, title: string, desc: string, owner: string, o: Pick<ContinuityProcess, "impacts" | "rpo" | "justification"> & Partial<ContinuityProcess>): ContinuityProcess => ({
   no, title, desc, owner, location: "Head office", frequency: "Daily", hours: "08:00–15:00", peak: "—", personnel: 2, gap: null, ...o,
 });
-const it = (no: number, name: string, desc: string, managedBy: string, poc: string, criticality: ContinuityItDependency["criticality"], need: [number, number], can: [number | null, number | null]): ContinuityItDependency => ({
-  no, name, desc, managedBy, poc, criticality, needRto: need[0], needRpo: need[1], canRto: can[0], canRpo: can[1],
+const it = (no: number, name: string, desc: string, managedBy: string, poc: string, criticality: ContinuityItDependency["criticality"], need: [number, number], can: [number | null, number | null], uses: DependenceMap = {}, workaround?: string): ContinuityItDependency => ({
+  no, name, desc, managedBy, poc, criticality, needRto: need[0], needRpo: need[1], canRto: can[0], canRpo: can[1], uses, workaround,
 });
+const H = "High", M = "Medium", L = "Low";
 const risk = (id: string, process: string, title: string, desc: string, likelihood: number, impact: number, ctrl: number, erm: string | null, o: Partial<ContinuityRisk> = {}): ContinuityRisk => ({
   id, process, category: "Business Continuity", title, desc, likelihood, impact, ctrl, treatment: "", owner: "", target: "", erm, ...o,
 });
@@ -67,18 +68,18 @@ export const SEED_ANALYSES: ImpactAnalysis[] = [
       }),
     ],
     itDeps: [
-      it(1, "Internet service provider", "Primary connectivity provider", "IT", "Network team", "High", [2, 0], [2, 0]),
-      it(2, "Email platform", "Calendar, mail and collaboration back end", "Managed service", "IT service desk", "High", [8, 0.25], [4, 0.25]),
-      it(3, "Identity and access directory", "Sign-in and permissions for users and devices", "IT", "Identity team", "High", [2, 0], [2, 0]),
-      it(4, "Firewall and perimeter", "Monitors and controls network traffic", "IT", "Network team", "High", [2, 0.25], [2, 0.25]),
-      it(5, "Core database cluster", "Stores the platform's transaction data", "IT", "Database team", "High", [4, 1], [4, 4]),
-      it(6, "Primary data centre hosting", "Hosting for the network core and the platform", "IT", "Infrastructure team", "High", [2, 0], [8, 0]),
+      it(1, "Internet service provider", "Primary connectivity provider", "IT", "Network team", "High", [2, 0], [2, 0], { 3: H, 2: H, 4: H, 5: M, 1: M }, "Mobile data routers for the priority teams"),
+      it(2, "Email platform", "Calendar, mail and collaboration back end", "Managed service", "IT service desk", "High", [8, 0.25], [4, 0.25], { 2: H, 1: M }, "Phone and the approved messaging app for urgent approvals"),
+      it(3, "Identity and access directory", "Sign-in and permissions for users and devices", "IT", "Identity team", "High", [2, 0], [2, 0], { 4: H, 2: H, 5: H, 1: M }),
+      it(4, "Firewall and perimeter", "Monitors and controls network traffic", "IT", "Network team", "High", [2, 0.25], [2, 0.25], { 3: H, 5: H }),
+      it(5, "Core database cluster", "Stores the platform's transaction data", "IT", "Database team", "High", [4, 1], [4, 4], { 4: H }),
+      it(6, "Primary data centre hosting", "Hosting for the network core and the platform", "IT", "Infrastructure team", "High", [2, 0], [8, 0], { 3: H, 4: H, 5: M }),
     ],
     resDeps: [
-      { no: 1, type: "People", desc: "Platform engineers (on-call roster)", bau: 6, minRecovery: 2, criticality: "High", recovery: "Cross-trained backup roster and supplier support" },
-      { no: 2, type: "Facility", desc: "Primary data centre", bau: 1, minRecovery: 1, criticality: "High", recovery: "Fail over to the recovery site" },
-      { no: 3, type: "Equipment", desc: "Secure administration workstations", bau: 8, minRecovery: 3, criticality: "Medium", recovery: "Prepared spares at the recovery site" },
-      { no: 4, type: "Vendor / Supplier", desc: "Power and cooling maintenance supplier", bau: 2, minRecovery: 1, criticality: "Medium", recovery: "Call-out agreement with a four-hour response" },
+      { no: 1, type: "People", desc: "Platform engineers (on-call roster)", bau: 6, minRecovery: 2, criticality: "High", recovery: "Cross-trained backup roster and supplier support", uses: { 4: H, 3: H, 5: M }, staged: { 2: 2, 4: 2, 8: 3, 24: 4, 48: 6, 168: 6 } },
+      { no: 2, type: "Facility", desc: "Primary data centre", bau: 1, minRecovery: 1, criticality: "High", recovery: "Fail over to the recovery site", uses: { 3: H, 4: H } },
+      { no: 3, type: "Equipment", desc: "Secure administration workstations", bau: 8, minRecovery: 3, criticality: "Medium", recovery: "Prepared spares at the recovery site", uses: { 5: H, 4: M, 1: L } },
+      { no: 4, type: "Vendor / Supplier", desc: "Power and cooling maintenance supplier", bau: 2, minRecovery: 1, criticality: "Medium", recovery: "Call-out agreement with a four-hour response", uses: { 3: M, 4: M } },
     ],
     risks: [
       risk("BIA-IT-R1", "Core Service Platform (ERP/CRM)", "Data centre outage exceeding recovery objectives", "Failover to the recovery site is untested for two applications, so an outage may last longer than the recovery time objective.", 2, 5, 6, "ERM-010", { category: "Disaster Recovery", treatment: "Test the failover end to end and correct the plan", owner: "Jin Park", target: "2027-03-31" }),
@@ -110,13 +111,13 @@ export const SEED_ANALYSES: ImpactAnalysis[] = [
       }),
     ],
     itDeps: [
-      it(1, "CRM system", "Customer interaction records and queues", "Supplier", "IT service desk", "High", [8, 1], [8, 4]),
-      it(2, "Telephony and call routing", "Inbound call distribution", "IT", "Network team", "High", [8, 0.25], [4, 0.25]),
+      it(1, "CRM system", "Customer interaction records and queues", "Supplier", "IT service desk", "High", [8, 1], [8, 4], { 1: H, 2: H }, "Paper call log, keyed in after recovery"),
+      it(2, "Telephony and call routing", "Inbound call distribution", "IT", "Network team", "High", [8, 0.25], [4, 0.25], { 1: H, 2: L }, "Divert the main number to mobile soft-phones"),
     ],
     resDeps: [
-      { no: 1, type: "People", desc: "Customer service agents", bau: 18, minRecovery: 6, criticality: "High", recovery: "Reduced service, priority queue only" },
-      { no: 2, type: "Facility", desc: "Service centre floor", bau: 1, minRecovery: 1, criticality: "High", recovery: "Divert calls to mobile soft-phones; alternate room within eight hours" },
-      { no: 3, type: "Equipment", desc: "Agent workstations and headsets", bau: 14, minRecovery: 6, criticality: "Medium", recovery: "Laptops kept ready in the alternate room" },
+      { no: 1, type: "People", desc: "Customer service agents", bau: 18, minRecovery: 6, criticality: "High", recovery: "Reduced service, priority queue only", uses: { 1: H, 2: M }, staged: { 8: 6, 24: 9, 48: 12, 168: 18 } },
+      { no: 2, type: "Facility", desc: "Service centre floor", bau: 1, minRecovery: 1, criticality: "High", recovery: "Divert calls to mobile soft-phones; alternate room within eight hours", uses: { 1: H, 2: M } },
+      { no: 3, type: "Equipment", desc: "Agent workstations and headsets", bau: 14, minRecovery: 6, criticality: "Medium", recovery: "Laptops kept ready in the alternate room", uses: { 1: H, 2: M } },
     ],
     risks: [
       risk("BIA-OPS-R1", "Customer Service Delivery", "Loss of key personnel in critical processes", "Critical processes depend on single people without a trained stand-in.", 3, 4, 5, "ERM-005", { treatment: "Cross-train a stand-in for each key role", owner: "Khalid Rahman", target: "2027-02-26" }),
@@ -146,12 +147,12 @@ export const SEED_ANALYSES: ImpactAnalysis[] = [
       }),
     ],
     itDeps: [
-      it(1, "ERP core (finance modules)", "General ledger, payroll and payments", "IT", "IT service desk", "High", [24, 24], [4, 1]),
-      it(2, "Bank integration gateway", "Secure exchange of payment files", "Supplier", "Treasury officer", "High", [24, 24], [null, null]),
+      it(1, "ERP core (finance modules)", "General ledger, payroll and payments", "IT", "IT service desk", "High", [24, 24], [4, 1], { 1: H }, "Manual payroll run from the last approved pay file"),
+      it(2, "Bank integration gateway", "Secure exchange of payment files", "Supplier", "Treasury officer", "High", [24, 24], [null, null], { 1: H }),
     ],
     resDeps: [
-      { no: 1, type: "People", desc: "Payroll officers", bau: 3, minRecovery: 1, criticality: "High", recovery: "Second officer trained on the bank authorisation" },
-      { no: 2, type: "Vital Records", desc: "Signed payroll authorisation list", bau: 1, minRecovery: 1, criticality: "High", recovery: "Copy held by the Head of Finance" },
+      { no: 1, type: "People", desc: "Payroll officers", bau: 3, minRecovery: 1, criticality: "High", recovery: "Second officer trained on the bank authorisation", uses: { 1: H } },
+      { no: 2, type: "Vital Records", desc: "Signed payroll authorisation list", bau: 1, minRecovery: 1, criticality: "High", recovery: "Copy held by the Head of Finance", uses: { 1: H } },
     ],
     risks: [
       risk("BIA-FIN-R1", "Payroll Processing", "Manual payroll run fails when it is needed", "The manual payroll procedure has never been tried, so a system outage at month-end may delay salaries.", 3, 4, 8, null, { treatment: "Exercise the manual run once before the next year-end", owner: "Noor Aldin", target: "2027-03-31" }),

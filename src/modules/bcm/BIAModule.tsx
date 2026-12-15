@@ -5,15 +5,14 @@ import { Card } from "@/components/ui/Card";
 import { CardBand } from "@/components/ui/CardBand";
 import { InfoTip, MoreInfo } from "@/components/ui/InfoTip";
 import { Disclosure, StartHere } from "@/components/ui/Reveal";
-import { TabBar } from "@/components/ui/TabBar";
 import { DEPTS } from "@/data/org";
 import { callAI, parseJSON } from "@/lib/ai";
 import {
-  analysisAllowed, analysisChecks, analysisProgress, calculated, effectiveCriticality, effectiveRto, handshake, isPriority, plansFor, prepares, processId, waitingOn,
+  analysisAllowed, analysisChecks, analysisProgress, byRecoveryOrder, calculated, effectiveCriticality, effectiveRto, isPriority, plansFor, prepares, priorityProcesses, processId, processOverview,
   type AnalysisCommand, type ProcessInput,
 } from "@/lib/continuity";
-import { BIA_IMPACT_CATS, BIA_MATRIX_DEFS, BIA_TF, EMPTY_IMPACTS, RTO_PRIORITIZATION, calcMTPD, calcRTO, catMTPD, catRTO, critFromRTO, rtoPriority, tfLabel } from "@/lib/methodology";
-import { ItServicesTab, ResourcesTab, RisksTab } from "@/modules/bcm/BIAParts";
+import { BIA_IMPACT_CATS, BIA_MATRIX_DEFS, BIA_TF, EMPTY_IMPACTS, calcMTPD, calcRTO, catMTPD, catRTO, critFromRTO, rtoPriority, tfLabel } from "@/lib/methodology";
+import { AllProcesses, CriticalProcesses, DepartmentsView, StepSwitch, TierBoard, type StepItem } from "@/modules/bcm/BIAViews";
 import { Checks, Chip, CritPill, Fact, Field, HistoryFold, HoursInput, ReasonBox, ReviewChip, RoutePanel, StagePill, VersionList, ghostBtn, hoursText, inputCls, linkBtn, primaryBtn, say, selectCls, smallBtn, smallGhost, useActor, when } from "@/modules/bcm/ui";
 import { useBcm } from "@/store/bcm";
 import { SCORE_CHIP, impactLevel } from "@/styles/theme";
@@ -280,27 +279,16 @@ export const ProcessesTab = ({ a, can, run }: { a: ImpactAnalysis; can: Set<stri
 };
 
 /** Processes grouped by how quickly they must be back: the order in which they are recovered. */
-export const PrioritiesTab = ({ a }: { a: ImpactAnalysis }) => (
-  <Card className="p-5">
-    <CardBand title="Recovery priorities" hint="Processes grouped by how quickly they must be back. This is the order in which they are recovered after a disruption." />
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      {RTO_PRIORITIZATION.map((tier) => {
-        const inTier = a.processes.filter((p) => rtoPriority(effectiveRto(p))?.t === tier.t);
-        return (
-          <div key={tier.t} className="rounded-2xl border border-line overflow-hidden">
-            <div className="px-3 py-2 text-white text-xs font-semibold flex items-center justify-between" style={{ background: tier.c }}><span>{tier.t}</span><span>{inTier.length} {inTier.length === 1 ? "process" : "processes"}</span></div>
-            <div className="p-2.5 space-y-1.5 min-h-[60px]">
-              <div className="text-xs text-slate-400">{tier.label.split(" - ")[1]}</div>
-              {inTier.map((p) => <div key={p.no} className="text-xs text-slate-200 bg-inset-2 rounded-lg px-2 py-1 flex items-center justify-between gap-2"><span className="truncate" title={p.title}>{p.title}</span><span className="text-slate-500 flex-shrink-0">{hoursText(effectiveRto(p))}</span></div>)}
-              {inTier.length === 0 && <div className="text-xs text-slate-500">None</div>}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-    <p className="text-xs text-slate-500 mt-3">Worked out from the recovery time of each process on the first tab.</p>
-  </Card>
-);
+export const PrioritiesTab = ({ a, onPick }: { a: ImpactAnalysis; onPick?: (no: number) => void }) => {
+  const priority = priorityProcesses(a.processes);
+  return (
+    <Card className="p-5">
+      <CardBand title="Recovery priorities" hint="Critical and high processes grouped by how quickly they must be back. This is the order in which they are recovered after a disruption." />
+      <TierBoard items={priority.map((p) => ({ key: String(p.no), title: p.title, sub: effectiveCriticality(p), rto: effectiveRto(p), onClick: onPick ? () => onPick(p.no) : undefined }))} />
+      <p className="text-xs text-slate-500 mt-3">Worked out from the recovery time of each process in step 1. {a.processes.length - priority.length > 0 ? `${a.processes.length - priority.length} non-critical or unrated ${a.processes.length - priority.length === 1 ? "process is" : "processes are"} not listed.` : ""} {onPick ? "Click a process to see what it depends on." : ""}</p>
+    </Card>
+  );
+};
 
 /** Who prepared, signed off and approved the analysis; its versions; its change history. */
 export const RecordTab = ({ a }: { a: ImpactAnalysis }) => (
@@ -326,20 +314,25 @@ export const RecordTab = ({ a }: { a: ImpactAnalysis }) => (
   </div>
 );
 
-const DETAIL_TABS = ["Processes and impacts", "Recovery priorities", "IT services", "Resources", "Continuity risks", "Versions and history"] as const;
-type DetailTab = (typeof DETAIL_TABS)[number];
+type DetailStep = "processes" | "priorities" | "dependencies" | "record";
+const DETAIL_STEPS: readonly StepItem<DetailStep>[] = [
+  { key: "processes", n: 1, title: "Processes and impacts", hint: "Every process of the department, rated for impact over time." },
+  { key: "priorities", n: 2, title: "Recovery priorities", hint: "The critical and high processes, in the order they are recovered." },
+  { key: "dependencies", n: 3, title: "Dependencies and risks", hint: "For each critical process: IT services, resources and continuity risks." },
+  { key: "record", title: "Versions and history", hint: "Who prepared and approved it, and every change." },
+];
 
-export const AnalysisDetail = ({ a, onBack, openRisk, risks }: { a: ImpactAnalysis; onBack: () => void; openRisk: (r: Risk) => void; risks: Risk[] }) => {
+export const AnalysisDetail = ({ a, onBack, openRisk, risks, focus }: { a: ImpactAnalysis; onBack?: () => void; openRisk: (r: Risk) => void; risks: Risk[]; focus?: number | null }) => {
   const me = useActor();
   const plans = useBcm((s) => s.plans);
-  const [tab, setTab] = useState<DetailTab>("Processes and impacts");
+  const [step, setStep] = useState<DetailStep>(focus != null ? "dependencies" : "processes");
+  const [pick, setPick] = useState<number | null>(focus ?? null);
   const can = analysisAllowed(a, me) as Set<string>;
   const run = (cmd: AnalysisCommand, done?: string) => say(useBcm.getState().analysisCommand(a.id, cmd), done);
   const checks = analysisChecks(a, plans);
-  const gaps = handshake(a).filter((g) => g.status === "gap").length;
   return (
     <div data-analysis={a.id}>
-      <button type="button" onClick={onBack} className="text-sm text-teal-300 font-medium flex items-center gap-1 mb-3 hover:underline"><ChevronRight size={14} className="rotate-180" /> All impact analyses</button>
+      {onBack && <button type="button" onClick={onBack} className="text-sm text-teal-300 font-medium flex items-center gap-1 mb-3 hover:underline"><ChevronRight size={14} className="rotate-180" /> All departments</button>}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div><div className="text-xs font-mono text-slate-400">{a.id} · version {a.version}</div><h2 className="text-lg font-semibold text-slate-100">{a.dept}: business impact analysis</h2></div>
         <div className="flex flex-wrap items-center gap-2"><StagePill stage={a.stage} returned={a.returned} inForce={a.inForce?.version} /><ReviewChip nextReview={a.nextReview} /></div>
@@ -351,38 +344,57 @@ export const AnalysisDetail = ({ a, onBack, openRisk, risks }: { a: ImpactAnalys
         </RoutePanel>
       </Card>
 
-      <TabBar tabs={DETAIL_TABS} active={tab} onChange={setTab} />
-      {tab === "Processes and impacts" && <ProcessesTab a={a} can={can} run={run} />}
-      {tab === "Recovery priorities" && <PrioritiesTab a={a} />}
-      {tab === "IT services" && <ItServicesTab a={a} can={can} run={run} gapCount={gaps} />}
-      {tab === "Resources" && <ResourcesTab a={a} can={can} run={run} />}
-      {tab === "Continuity risks" && <RisksTab a={a} can={can} run={run} openRisk={openRisk} risks={risks} />}
-      {tab === "Versions and history" && <RecordTab a={a} />}
+      <StepSwitch steps={DETAIL_STEPS} active={step} onChange={setStep} />
+      {step === "processes" && <ProcessesTab a={a} can={can} run={run} />}
+      {step === "priorities" && <PrioritiesTab a={a} onPick={(no) => { setPick(no); setStep("dependencies"); }} />}
+      {step === "dependencies" && <CriticalProcesses key={pick ?? "first"} a={a} can={can} run={run} openRisk={openRisk} risks={risks} focus={pick} />}
+      {step === "record" && <RecordTab a={a} />}
     </div>
   );
 };
 
-/** Business impact analyses: one per department, read from and saved to the continuity store. */
+type OrgStep = "processes" | "priorities" | "departments";
+const ORG_STEPS: readonly StepItem<OrgStep>[] = [
+  { key: "processes", n: 1, title: "All processes", hint: "Every process with the result of its impact analysis." },
+  { key: "priorities", n: 2, title: "Priorities", hint: "Critical and high processes across departments, in recovery order." },
+  { key: "departments", n: 3, title: "By department", hint: "Each department's critical processes with their IT services, resources and risks." },
+];
+
+/**
+ * Business impact analysis. Someone who sees every department works in three
+ * steps: all processes, their priorities, then department by department down
+ * to what each critical process depends on. Someone who belongs to one
+ * department opens that department's analysis directly, in the same steps.
+ */
 export const BIAModule = ({ deptScope, openRisk, risks }: { deptScope: string | null; openRisk: (r: Risk) => void; risks: Risk[] }) => {
   const me = useActor();
   const analyses = useBcm((s) => s.analyses);
   const plans = useBcm((s) => s.plans);
   const [selId, setSelId] = useState<string | null>(null);
+  const [step, setStep] = useState<OrgStep>("processes");
+  const [openDept, setOpenDept] = useState<string | null>(null);
+  const [focus, setFocus] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
   const [form, setForm] = useState({ dept: deptScope ?? "", division: "", nature: "Initial analysis" });
-  const sel = analyses.find((x) => x.id === selId);
-  if (sel) return <AnalysisDetail a={sel} onBack={() => setSelId(null)} openRisk={openRisk} risks={risks} />;
 
   const list = analyses.filter((x) => !deptScope || x.dept === deptScope);
+  const sel = analyses.find((x) => x.id === selId);
+  if (sel) return <AnalysisDetail key={sel.id} a={sel} onBack={() => setSelId(null)} openRisk={openRisk} risks={risks} />;
+  // One department in view: its analysis is the screen.
+  if (deptScope && list.length === 1) return <AnalysisDetail key={list[0].id} a={list[0]} openRisk={openRisk} risks={risks} />;
+
   const free = DEPTS.filter((d) => (!deptScope || d === deptScope) && prepares(me, d) && !analyses.some((x) => x.dept === d));
   const start = () => {
     const res = useBcm.getState().startAnalysis(form);
     if (say(res, "Impact analysis started as a draft. Add the department's processes next.") && res.id) { setSelId(res.id); setStarting(false); }
   };
+  const rows = processOverview(list, plans);
+  const toDept = (analysisId: string, no: number | null) => { setOpenDept(analysisId); setFocus(no); setStep("departments"); };
+  const missing = deptScope ? [] : DEPTS.filter((d) => !analyses.some((x) => x.dept === d));
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-bia-org>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <StartHere>Start here: open an impact analysis to see where it stands and what it needs. {list.length} {list.length === 1 ? "analysis" : "analyses"}{deptScope ? ` for ${deptScope}` : " across the organisation"}.</StartHere>
+        <StartHere>Work through the three steps: {rows.length} {rows.length === 1 ? "process" : "processes"} in {list.length} impact {list.length === 1 ? "analysis" : "analyses"}{deptScope ? ` for ${deptScope}` : " across the organization"}.</StartHere>
         {free.length > 0 && <button type="button" data-cmd="startAnalysis" onClick={() => { setForm((f) => ({ ...f, dept: deptScope ?? free[0] })); setStarting((v) => !v); }} className={primaryBtn}><Plus size={14} /> Start an impact analysis</button>}
       </div>
 
@@ -401,33 +413,24 @@ export const BIAModule = ({ deptScope, openRisk, risks }: { deptScope: string | 
         </Card>
       )}
 
-      <div className="grid md:grid-cols-2 gap-3">
-        {list.map((a) => {
-          const rtos = a.processes.map(effectiveRto).filter((x): x is number => x != null);
-          const minRto = rtos.length ? Math.min(...rtos) : null;
-          const priority = a.processes.filter((p) => isPriority(effectiveCriticality(p))).length;
-          const blocking = analysisChecks(a, plans).filter((c) => c.blocking).length;
-          const gaps = handshake(a).filter((g) => g.status === "gap").length;
-          return (
-            <Card key={a.id} className="p-5" onClick={() => setSelId(a.id)}>
-              <div className="flex items-start justify-between gap-2" data-analysis-card={a.id}>
-                <div><div className="text-xs font-mono text-slate-400">{a.id} · version {a.version}</div><div className="font-semibold text-slate-100 mt-0.5">{a.dept}</div></div>
-                <StagePill stage={a.stage} returned={a.returned} inForce={a.inForce?.version} />
-              </div>
-              <div className="text-sm text-slate-400 mt-1">{a.stage === "Approved" ? `Approved by ${a.versions[a.versions.length - 1]?.approvedBy ?? "—"}` : `Waiting for ${waitingOn(a)}`}</div>
-              <div className="flex flex-wrap gap-1.5 mt-3">
-                <Chip>{a.processes.length} {a.processes.length === 1 ? "process" : "processes"} analysed</Chip>
-                {priority > 0 && <Chip tone="warn">{priority} critical or high {priority === 1 ? "process" : "processes"}</Chip>}
-                {minRto != null && <Chip>Fastest recovery needed: {hoursText(minRto)}</Chip>}
-                {gaps > 0 && <Chip tone="bad">{gaps} IT recovery {gaps === 1 ? "gap" : "gaps"}</Chip>}
-                {a.stage === "Draft" && blocking > 0 && <Chip tone="bad">{blocking} {blocking === 1 ? "item" : "items"} to complete before sending</Chip>}
-                <ReviewChip nextReview={a.nextReview} />
-              </div>
-            </Card>
-          );
-        })}
-        {!list.length && <Card className="p-6 text-sm text-slate-400">No impact analysis yet{deptScope ? ` for ${deptScope}` : ""}.</Card>}
-      </div>
+      {deptScope && !list.length && <Card className="p-6 text-sm text-slate-400">No impact analysis for {deptScope} yet. {free.length ? "Start one to list the department's processes and rate their impact." : "The department's Champion or Head starts it."}</Card>}
+      {(!deptScope || list.length > 0) && <StepSwitch steps={ORG_STEPS} active={step} onChange={setStep} />}
+
+      {step === "processes" && list.length > 0 && <AllProcesses rows={rows} showDept={!deptScope} onOpen={(r) => toDept(r.analysisId, isPriority(r.criticality) ? r.no : null)} />}
+
+      {step === "priorities" && (
+        <Card className="p-5">
+          <CardBand title="Recovery priorities across the organization" hint="Critical and high processes from every department, grouped by how quickly they must be back. Click one to open it in its department." tip={<InfoTip term="Recovery priority" text="Platinum: back within 2 hours. Gold: within 4 hours. Silver: within 8 hours. Bronze: over 8 hours. The tier follows the recovery time objective of the process." />} />
+          <TierBoard items={rows.filter((r) => isPriority(r.criticality)).sort(byRecoveryOrder).map((r) => ({ key: r.id, title: r.title, sub: `${r.dept} · ${r.criticality}${r.analysisApproved ? "" : " · not approved yet"}`, rto: r.rto, onClick: () => toDept(r.analysisId, r.no) }))} />
+        </Card>
+      )}
+
+      {step === "departments" && (
+        <>
+          <DepartmentsView analyses={list} openId={openDept} setOpenId={(id) => { setOpenDept(id); setFocus(null); }} focus={focus} onRecord={setSelId} openRisk={openRisk} risks={risks} />
+          {missing.length > 0 && <p className="text-xs text-slate-500">No impact analysis yet for: {missing.join(", ")}.</p>}
+        </>
+      )}
     </div>
   );
 };
