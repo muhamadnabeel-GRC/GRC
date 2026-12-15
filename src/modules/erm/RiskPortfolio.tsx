@@ -58,7 +58,7 @@ const AppetiteBand = ({ rows, goRegister }: { rows: RegisterRow[]; goRegister: (
   const total = Math.max(1, a.assessed);
   return (
     <Card className="overflow-hidden" data-appetite-band>
-      <CardBand icon={ShieldCheck} tone={a.noPlan + a.overdue > 0 ? "attention" : "done"} title="Risk appetite check" hint={`${a.above} of ${a.assessed} assessed risks are above appetite.`} tip={`${appetiteStatement(settings)} A risk above appetite needs an approved mitigation plan, finished within ${settings.treatmentMonths} months of the date it was found, or an approved acceptance with an end date.`} />
+      <CardBand icon={ShieldCheck} tone={a.noPlan + a.overdue > 0 ? "attention" : "done"} title="Risk appetite check" pad={0} flush hint={`${a.above} of ${a.assessed} assessed risks are above appetite.`} tip={<InfoTip term="Risk appetite" text={`${appetiteStatement(settings)} A risk above appetite needs an approved mitigation plan, finished within ${settings.treatmentMonths} months of the date it was found, or an approved acceptance with an end date.`} />} />
       <div className="px-5 pb-4 pt-3">
         <div className="flex h-3 w-full gap-0.5 rounded-full overflow-hidden bg-inset" role="img" aria-label={parts.map((p) => `${p.label}: ${p.n}`).join("; ")}>
           {parts.filter((p) => p.n > 0).map((p) => <div key={p.key} style={{ width: `${(p.n / total) * 100}%`, background: p.color }} />)}

@@ -1,8 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
-import { CalendarClock, Pencil, Plus, Trash2, Wrench } from "lucide-react";
+import { CalendarClock, FileText, Paperclip, Pencil, Plus, Trash2, Wrench } from "lucide-react";
 import { AiTextAssist } from "@/components/ai/AiTextAssist";
 import { Card } from "@/components/ui/Card";
+import { EVIDENCE_RULE, EvidenceUpload, fileSize, type PickedFile } from "@/components/ui/EvidenceUpload";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { controlAdequacyLabel } from "@/lib/methodology";
 import { acceptanceBarred, acceptanceRoute, allowed, appetiteOf, wfOf } from "@/lib/riskWorkflow";
 import { addMonths, isAboveAppetite } from "@/lib/settings";
@@ -87,20 +89,55 @@ const ProgressForm = ({ row, t, onDone }: { row: RegisterRow; t: RiskTreatment; 
   const [completion, setCompletion] = useState(t.completion);
   const [remarks, setRemarks] = useState(t.remarks ?? "");
   const [evidence, setEvidence] = useState(t.evidence ?? "");
+  const [files, setFiles] = useState<PickedFile[]>([]);
+  const onFile = t.evidenceFiles ?? [];
+  const completing = status === "Completed";
   const save = () => {
-    if (runRisk(row.id, { type: "progress", ref: t.ref, status, completion, remarks, evidence }, status === "Completed" ? `Action ${t.ref} completed` : `Progress saved on ${t.ref}`)) onDone();
+    if (runRisk(row.id, { type: "progress", ref: t.ref, status, completion, remarks, evidence, files }, completing ? `Action ${t.ref} completed` : files.length ? `Progress and evidence saved on ${t.ref}` : `Progress saved on ${t.ref}`)) onDone();
   };
   return (
-    <div className="mt-3 rounded-xl border border-sky-400/40 bg-sky-500/[0.05] p-3 space-y-2 reveal">
+    <div data-progress-form className="mt-3 rounded-xl border border-sky-400/40 bg-sky-500/[0.05] p-3 space-y-3 reveal">
       <div className="grid sm:grid-cols-3 gap-3">
         <Field label="Status"><select value={status} onChange={(e) => setStatus(e.target.value as TreatmentStatus)} className={selectCls}>{STATUS.map((x) => <option key={x}>{x}</option>)}</select></Field>
-        <Field label="Completion percentage"><input type="number" min={0} max={100} step={5} value={status === "Completed" ? 100 : completion} disabled={status === "Completed"} onChange={(e) => setCompletion(Number(e.target.value))} className={inputCls} /></Field>
+        <Field label="Completion percentage"><input type="number" min={0} max={100} step={5} value={completing ? 100 : completion} disabled={completing} onChange={(e) => setCompletion(Number(e.target.value))} className={inputCls} /></Field>
         <Field label="Progress note"><input value={remarks} onChange={(e) => setRemarks(e.target.value)} className={inputCls} placeholder="What was done, what is blocking" /></Field>
       </div>
-      <Field label={status === "Completed" ? "Evidence (required to complete)" : "Evidence so far"} tip="What shows the work is done: a record number, a file name, a link or where the document is kept.">
-        <input value={evidence} onChange={(e) => setEvidence(e.target.value)} className={inputCls} placeholder="e.g. Change record CHG-104; test report in the shared folder" />
-      </Field>
+      <div className="rounded-xl border border-line bg-inset px-3 py-2.5 space-y-2.5">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+          <Paperclip size={13} className="text-teal-300" />
+          {completing ? "Evidence (required to complete)" : "Evidence for this update"}
+          <InfoTip term="Evidence" text={`Upload what shows the latest progress: a report, a screenshot, a signed record. ${EVIDENCE_RULE} Each file is kept with who added it, when, and the completion reported. Files are never removed, so the trail stays complete. To complete the action, upload a file or write where the record is kept.`} />
+        </div>
+        <EvidenceUpload files={files} onChange={setFiles} taken={onFile.map((x) => x.name)} />
+        <Field label="Reference or note (optional if a file is uploaded)" tip="A record number, a link or where the document is kept.">
+          <input value={evidence} onChange={(e) => setEvidence(e.target.value)} className={inputCls} placeholder="e.g. Change record CHG-104; test report in the shared folder" />
+        </Field>
+        {onFile.length > 0 && <div className="text-[11px] text-slate-500">Already on file: {onFile.length} {onFile.length === 1 ? "file" : "files"}, shown on the action above.</div>}
+      </div>
       <div className="flex gap-2"><button onClick={save} className={primaryBtn}>Save progress</button><button onClick={onDone} className={ghostBtn}>Cancel</button></div>
+    </div>
+  );
+};
+
+/** The files uploaded with progress updates, newest first. */
+const EvidenceFiles = ({ t }: { t: RiskTreatment }) => {
+  const files = [...(t.evidenceFiles ?? [])].reverse();
+  if (!files.length) return null;
+  return (
+    <div data-evidence-files className="col-span-2 md:col-span-4">
+      <span className="text-slate-500">Evidence files ({files.length})</span>
+      <ul className="mt-1 grid sm:grid-cols-2 gap-1.5">
+        {files.map((f, i) => (
+          <li key={f.name} className="flex items-center gap-2 rounded-lg border border-line bg-inset-2 px-2.5 py-1.5 min-w-0">
+            <FileText size={14} className="text-teal-300 flex-shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="text-slate-100 truncate" title={f.name}>{f.name}</div>
+              <div className="text-[11px] text-slate-500 truncate">{f.at.slice(0, 10)} · {f.by} · at {f.completion}% · {fileSize(f.sizeKb)}</div>
+            </div>
+            {i === 0 && <span className="text-[10px] rounded-full px-1.5 py-0.5 font-medium bg-teal-900 text-teal-200 flex-shrink-0">Latest</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };
@@ -292,7 +329,8 @@ const Detail = ({ row }: { row: RegisterRow }) => {
                     <div><span className="text-slate-500">Completion</span><Progress value={t.completion} overdue={t.status !== "Completed" && !!t.end && t.end < today} /></div>
                     <div><span className="text-slate-500">Effectiveness</span><div className="text-slate-200">{t.effectiveness}{t.effectivenessBy ? ` · ${t.effectivenessBy}` : ""}</div></div>
                     <div><span className="text-slate-500">Target rating</span><div className={t.rating === null ? "text-slate-400" : ratingTone(t.rating)}>{t.rating === null ? "Not assessed yet" : controlAdequacyLabel(t.rating)}</div></div>
-                    <div><span className="text-slate-500">Evidence</span><div className={t.evidence ? "text-slate-200" : "text-slate-500"}>{t.evidence || "None yet"}</div></div>
+                    <div><span className="text-slate-500">Evidence</span><div className={t.evidence || t.evidenceFiles?.length ? "text-slate-200" : "text-slate-500"}>{t.evidence || (t.evidenceFiles?.length ? `${t.evidenceFiles.length} ${t.evidenceFiles.length === 1 ? "file" : "files"} uploaded` : "None yet")}</div></div>
+                    <EvidenceFiles t={t} />
                     {t.remarks && <div className="col-span-2 md:col-span-4"><span className="text-slate-500">Remarks</span><div className="text-slate-300">{t.remarks}</div></div>}
                   </div>
                   {working?.ref !== t.ref && (

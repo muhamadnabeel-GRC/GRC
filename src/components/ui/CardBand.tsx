@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { TONES, type Tone } from "@/styles/theme";
 
 interface CardBandProps {
@@ -50,7 +51,7 @@ export const CardBand = ({ title, hint, icon: Icon, num, tip, tone = "neutral", 
       <Box className="block min-w-[10rem] flex-1">
         <Box className="flex items-center gap-2 flex-wrap">
           <Title className="text-[15px] font-semibold text-slate-50 leading-tight">{title}</Title>
-          {tip}
+          {typeof tip === "string" ? <InfoTip text={tip} /> : tip}
           {count !== undefined && (
             <span className="text-[11px] font-semibold rounded-full px-2 py-0.5 tabular-nums" data-band-count
               style={count > 0 ? { background: c.to, color: "#ffffff" } : { background: "rgba(44, 46, 58,0.07)", color: "#56607a" }}>

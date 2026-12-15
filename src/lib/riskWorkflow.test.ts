@@ -247,6 +247,30 @@ describe("mitigation plan", () => {
     assert.equal(wfOf(reopened).plan.status, "Draft");
     assert.equal(appetiteOf(reopened, DEFAULT_SETTINGS, "2026-03-02").code, "no-plan");
   });
+  it("keeps uploaded evidence files with who, when and the completion reported", () => {
+    const r = withApprovedPlan();
+    const ref = r.treatments[0].ref;
+    const owner: Actor = { name: "Action Owner", title: "Officer", role: "Normal Staff", dept: "Operations" };
+    assert.match(refused(r, { type: "progress", ref, status: "In Process", completion: 30, files: [{ name: "notes.exe", sizeKb: 20 }] }, owner), /only .* files are accepted/);
+    assert.match(refused(r, { type: "progress", ref, status: "In Process", completion: 30, files: [{ name: "video.mp4", sizeKb: 20 * 1024 }] }, owner), /MB or smaller/);
+    let next = run(r, [[{ type: "progress", ref, status: "In Process", completion: 30, remarks: "Design agreed", files: [{ name: "design-signoff.pdf", sizeKb: 240 }] }, owner]]);
+    const first = next.treatments[0].evidenceFiles!;
+    assert.equal(first.length, 1);
+    assert.deepEqual({ name: first[0].name, by: first[0].by, completion: first[0].completion }, { name: "design-signoff.pdf", by: "Action Owner", completion: 30 });
+    assert.ok(first[0].at);
+    const last = wfOf(next).history.at(-1)!;
+    assert.match(last.action, /with evidence/);
+    assert.ok(last.changes!.some((x) => x.field === "Evidence file added" && x.after === "design-signoff.pdf"));
+    // a file alone counts as a change, the same name twice is refused, and earlier files are kept
+    assert.match(refused(next, { type: "progress", ref, status: "In Process", completion: 30, remarks: "Design agreed", files: [{ name: "design-signoff.pdf", sizeKb: 240 }] }, owner), /already on this action/);
+    next = run(next, [[{ type: "progress", ref, status: "In Process", completion: 30, remarks: "Design agreed", files: [{ name: "test-run.png", sizeKb: 90 }] }, owner]]);
+    assert.deepEqual(next.treatments[0].evidenceFiles!.map((x) => x.name), ["design-signoff.pdf", "test-run.png"]);
+    // an uploaded file is enough to complete the action
+    next = run(next, [[{ type: "progress", ref, status: "Completed", completion: 100 }, owner]]);
+    assert.equal(next.treatments[0].status, "Completed");
+    const fresh = run(r, [[{ type: "progress", ref, status: "Completed", completion: 100, files: [{ name: "handover.docx", sizeKb: 55 }] }, owner]]);
+    assert.equal(fresh.treatments[0].evidenceFiles![0].completion, 100);
+  });
   it("needs evidence to complete an action, and completion does not change the rating", () => {
     const r = withApprovedPlan();
     const ref = r.treatments[0].ref;

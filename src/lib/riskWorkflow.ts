@@ -11,6 +11,7 @@
  * Pure rules, no screen or storage code: the store applies them and the
  * screens ask `allowed()` which buttons to show.
  */
+import { evidenceProblem } from "@/lib/incidents";
 import { NO_CONTROL_RATING, RESIDUAL_RISK_LEVEL, averageControlRating, matrixRating, residualLevel, riskFinal, riskInherent, riskResidual } from "@/lib/methodology";
 import { completeRisk, nextControlRef, nextRiskId, nextRiskRef, nextTreatmentRef } from "@/lib/riskRegister";
 import { categoryGroup } from "@/lib/riskTaxonomy";
@@ -230,7 +231,7 @@ export type Command =
   | { type: "approvePlan"; note?: string }
   | { type: "returnPlan"; reason: string }
   | { type: "revisePlan"; reason: string }
-  | { type: "progress"; ref: string; status: TreatmentStatus; completion: number; remarks?: string; evidence?: string }
+  | { type: "progress"; ref: string; status: TreatmentStatus; completion: number; remarks?: string; evidence?: string; files?: { name: string; sizeKb: number }[] }
   | { type: "effectiveness"; ref: string; effectiveness: TreatmentEffectiveness; rating: number | null }
   | { type: "closePlan"; note?: string }
   | { type: "requestExtension"; newDate: string; reason: string }
@@ -532,7 +533,7 @@ export const apply = (r: Risk, cmd: Command, a: Actor, c: Ctx): Result => {
       // Approval, progress and effectiveness are set by their own steps, never typed in.
       const clean: RiskTreatment = before
         ? { ...before, name: t.name.trim(), description: t.description, owner: t.owner, start: t.start, end: t.end, cost: t.cost, rating: t.rating, remarks: t.remarks }
-        : { ...t, name: t.name.trim(), ref: nextTreatmentRef(r), approval: "Proposed", status: "Planned", completion: 0, effectiveness: "Not assessed", evidence: undefined, completedAt: undefined, effectivenessBy: undefined };
+        : { ...t, name: t.name.trim(), ref: nextTreatmentRef(r), approval: "Proposed", status: "Planned", completion: 0, effectiveness: "Not assessed", evidence: undefined, evidenceFiles: undefined, completedAt: undefined, effectivenessBy: undefined };
       const treatments = before ? list.map((x) => (x.ref === clean.ref ? clean : x)) : [...list, clean];
       const changes = before ? diff(before as unknown as Record<string, unknown>, clean as unknown as Record<string, unknown>, TREATMENT_LABELS) : [{ field: "Action added", before: "—", after: `${clean.ref} ${clean.name}` }];
       if (before && !changes.length && (before.remarks ?? "") === (clean.remarks ?? "")) return fail("Nothing was changed.");
@@ -589,12 +590,19 @@ export const apply = (r: Risk, cmd: Command, a: Actor, c: Ctx): Result => {
       if (!prepares(a, r) && t.owner !== a.name) return fail("Only the action owner, the Champion or the Department Head can update this action.");
       const completing = cmd.status === "Completed";
       const evidence = (cmd.evidence ?? t.evidence ?? "").trim();
-      if (completing && !evidence) return fail("Add the evidence that shows the action is done before completing it.");
+      const added = cmd.files ?? [];
+      for (const f of added) { const problem = evidenceProblem(f.name, f.sizeKb); if (problem) return fail(problem); }
+      const kept = t.evidenceFiles ?? [];
+      const repeat = added.find((f, i) => kept.some((k) => k.name === f.name) || added.findIndex((x) => x.name === f.name) !== i);
+      if (repeat) return fail(`A file called “${repeat.name}” is already on this action. Rename the new one so both can be told apart.`);
+      if (completing && !evidence && kept.length + added.length === 0) return fail("Add the evidence that shows the action is done before completing it: upload a file or write where the record is kept.");
       const completion = completing ? 100 : Math.min(99, Math.max(0, Math.round(cmd.completion) || 0));
-      const next: RiskTreatment = { ...t, status: cmd.status, completion, remarks: cmd.remarks ?? t.remarks, evidence: evidence || undefined, completedAt: completing ? (t.completedAt ?? today) : undefined };
+      const evidenceFiles = added.length ? [...kept, ...added.map((f) => ({ name: f.name, sizeKb: f.sizeKb, by: a.name, at: c.now, completion }))] : t.evidenceFiles;
+      const next: RiskTreatment = { ...t, status: cmd.status, completion, remarks: cmd.remarks ?? t.remarks, evidence: evidence || undefined, evidenceFiles, completedAt: completing ? (t.completedAt ?? today) : undefined };
       const changes = diff(t as unknown as Record<string, unknown>, next as unknown as Record<string, unknown>, { status: "Status", completion: "Completion %", evidence: "Evidence", remarks: "Remarks" });
+      if (added.length) changes.push({ field: added.length === 1 ? "Evidence file added" : "Evidence files added", before: kept.length ? `${kept.length} on file` : "—", after: added.map((f) => f.name).join(", ") });
       if (!changes.length) return fail("Nothing was changed.");
-      return done(r, w, entry(a, c, completing ? `Action ${t.ref} completed with evidence` : `Progress updated on action ${t.ref}`, { changes }), c, { treatments: (r.treatments ?? []).map((x) => (x.ref === t.ref ? next : x)) });
+      return done(r, w, entry(a, c, completing ? `Action ${t.ref} completed with evidence` : added.length ? `Progress updated on action ${t.ref}, with evidence` : `Progress updated on action ${t.ref}`, { changes }), c, { treatments: (r.treatments ?? []).map((x) => (x.ref === t.ref ? next : x)) });
     }
     case "effectiveness": {
       const t = (r.treatments ?? []).find((x) => x.ref === cmd.ref);

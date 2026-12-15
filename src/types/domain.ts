@@ -87,6 +87,18 @@ export type TreatmentApproval = "Proposed" | "Approved";
 export type TreatmentStatus = "Planned" | "In Process" | "Completed";
 export type TreatmentEffectiveness = "Not assessed" | "Effective" | "Partially effective" | "Not effective";
 
+/** One file uploaded as evidence of progress on a mitigation action. */
+export interface TreatmentEvidenceFile {
+  name: string;
+  /** Size in kilobytes. */
+  sizeKb: number;
+  by: string;
+  /** Date and time it was uploaded. */
+  at: string;
+  /** Completion reported in the same update (0–100). */
+  completion: number;
+}
+
 /** An additional control being put in place ("Risk treatment" block of the register). */
 export interface RiskTreatment {
   /** e.g. FIN_AC1 */
@@ -109,6 +121,8 @@ export interface RiskTreatment {
   remarks?: string;
   /** What shows the action is done (file name, record reference, link). Required to complete it. */
   evidence?: string;
+  /** Files uploaded with progress updates, oldest first. They are kept as a trail and never removed. */
+  evidenceFiles?: TreatmentEvidenceFile[];
   completedAt?: string;
   /** Department Head who judged the effectiveness. */
   effectivenessBy?: string;
