@@ -5,6 +5,7 @@ import { FeatureTile } from "@/components/ui/FeatureTile";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { LEARN } from "@/data/constants";
 import { SidePanelSurface } from "@/components/ui/SidePanel";
+import { MyTraining } from "@/modules/learning/MyTraining";
 
 /* Each guide wears the colour of the management system it belongs to. */
 const GUIDE = {
@@ -21,6 +22,7 @@ export const Learning = ({ navigate }) => {
   return (
     <div>
       <SectionTitle icon={GraduationCap} title="Learning & Development" sub="Short, practical guides. Read the steps, then open the module to do it for real." />
+      <MyTraining navigate={navigate} />
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         {Object.entries(LEARN).map(([k, v]) => (
           <FeatureTile key={k} icon={GUIDE[k]?.icon || BookOpen} tone={GUIDE[k]?.tone || "neutral"} title={v.title} text={GUIDE[k]?.text} meta={`${v.steps.length}-step guide`} cta="Start guide" onClick={() => setLearn(k)} />

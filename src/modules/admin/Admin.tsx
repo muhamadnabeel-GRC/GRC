@@ -10,6 +10,8 @@ import { useAssurance } from "@/store/assurance";
 import { useBcm } from "@/store/bcm";
 import { useGrc } from "@/store/grc";
 import { useIsms } from "@/store/isms";
+import { useCompetence } from "@/store/competence";
+import { useOrgContext } from "@/store/orgContext";
 import { RatingMethod } from "./RatingMethod";
 import { Rules } from "./Rules";
 import { WhoApproves } from "./WhoApproves";
@@ -38,6 +40,8 @@ const ResetDemo = () => {
     useBcm.getState().resetDemo();
     useIsms.getState().resetDemo();
     useAssurance.getState().resetDemo();
+    useOrgContext.getState().resetDemo();
+    useCompetence.getState().resetDemo();
     setSure(false);
     toast("The demonstration data is back to its starting point.", "success");
   };

@@ -151,25 +151,42 @@ export const raiseGapAction = (
 
 /* ─────────────────────────── Governance calendar ─────────────────────────── */
 
-export const GOV_KINDS: readonly GovEventKind[] = ["Risk Committee meeting", "Champions meeting", "Champion reports", "Consolidated report", "Programme indicators"];
+/** The meetings and reports the framework requires each year. */
+export const CYCLE_KINDS: readonly GovEventKind[] = ["Risk Committee meeting", "Champions meeting", "Champion reports", "Consolidated report", "Programme indicators"];
+/** The activities of the annual programme plan: what the risk team sets out to do in the year. */
+export const PROGRAMME_KINDS: readonly GovEventKind[] = ["Management review", "Training or awareness", "Register and analysis review", "Exercise or drill", "Audit or inspection", "Programme activity"];
+export const GOV_KINDS: readonly GovEventKind[] = [...CYCLE_KINDS, ...PROGRAMME_KINDS];
 
-/** What the framework requires of each kind of item. */
+/** What the framework requires of each kind of item, or what the item is for. */
 export const GOV_RULE: Record<GovEventKind, string> = {
   "Risk Committee meeting": "The Risk Committee meets twice a year.",
   "Champions meeting": "The Risk Specialist meets the Champions twice a year.",
   "Champion reports": "Champions report to the Risk Specialist every six months.",
   "Consolidated report": "The Risk Specialist gives the Risk Committee a consolidated report at least once a year.",
   "Programme indicators": "Programme indicators are reported every quarter.",
+  "Management review": "Top management reviews the three management systems at planned intervals. Record the full review under Management reviews.",
+  "Training or awareness": "A training or awareness session for leaders, Champions or staff. Attendance by Champions is recorded under Champions & competence.",
+  "Register and analysis review": "Department risk registers and impact analyses are reviewed at least once a year.",
+  "Exercise or drill": "A continuity exercise, recovery test or emergency drill. The result of a plan exercise is recorded in Business Continuity.",
+  "Audit or inspection": "An internal or external audit, or an inspection. Findings are raised as corrective actions.",
+  "Programme activity": "Any other planned activity of the yearly programme.",
 };
 
-export const isMeeting = (k: GovEventKind): boolean => k === "Risk Committee meeting" || k === "Champions meeting";
+const MEETINGS: readonly GovEventKind[] = ["Risk Committee meeting", "Champions meeting", "Management review", "Training or awareness"];
+/** A meeting or a session: something with a date held, attendees and an outcome. */
+export const isMeeting = (k: GovEventKind): boolean => MEETINGS.includes(k);
+export const isProgramme = (k: GovEventKind): boolean => PROGRAMME_KINDS.includes(k);
+/** The word for "done" that fits the kind: a meeting is held, a report delivered, an activity completed. */
+export const doneWord = (k: GovEventKind): "Held" | "Delivered" | "Completed" => (isMeeting(k) ? "Held" : isProgramme(k) ? "Completed" : "Delivered");
+/** What the item is, for a sentence: "the meeting", "the report", "the activity". */
+export const kindNoun = (k: GovEventKind): "meeting" | "report" | "activity" => (isMeeting(k) ? "meeting" : isProgramme(k) ? "activity" : "report");
 
 /** Planned until it is held; overdue once the due date has passed without it. */
 export const eventStatus = (e: Pick<GovEvent, "due" | "held">, today: string): GovEventStatus => (e.held ? "Held" : e.due < today ? "Overdue" : "Planned");
 /** The status in the words used on screen: a report is "Delivered" where a meeting is "Held". */
 export const eventStatusLabel = (e: Pick<GovEvent, "due" | "held" | "kind">, today: string): string => {
   const s = eventStatus(e, today);
-  return s === "Held" && !isMeeting(e.kind) ? "Delivered" : s;
+  return s === "Held" ? doneWord(e.kind) : s;
 };
 
 /** The framework's cycle for one year: what is due and when. */
@@ -185,6 +202,30 @@ export const cycleFor = (year: number): { kind: GovEventKind; title: string; due
   { kind: "Risk Committee meeting", title: "Risk Committee meeting, second half", due: `${year}-12-10` },
   { kind: "Consolidated report", title: "Consolidated report to the Risk Committee", due: `${year}-12-10` },
   { kind: "Programme indicators", title: "Programme indicators, fourth quarter", due: `${year}-12-31` },
+];
+
+/**
+ * A starting point for the year's programme plan: the activities a risk, continuity
+ * and security programme usually runs. Dates are suggestions and each can be moved.
+ */
+export const programmeFor = (year: number): { kind: GovEventKind; title: string; due: string }[] => [
+  { kind: "Programme activity", title: "Annual programme plan approved", due: `${year}-01-20` },
+  { kind: "Management review", title: "Management review of the three systems", due: `${year}-01-27` },
+  { kind: "Training or awareness", title: "Awareness session for the leadership team", due: `${year}-02-05` },
+  { kind: "Programme activity", title: "Champions and their backups confirmed for the year", due: `${year}-02-12` },
+  { kind: "Training or awareness", title: "Training session for Champions", due: `${year}-02-24` },
+  { kind: "Register and analysis review", title: "Department risk registers reviewed", due: `${year}-03-15` },
+  { kind: "Register and analysis review", title: "Impact analyses reviewed and consolidated", due: `${year}-03-31` },
+  { kind: "Programme activity", title: "Service-level review with critical suppliers", due: `${year}-04-15` },
+  { kind: "Exercise or drill", title: "Evacuation drill", due: `${year}-04-22` },
+  { kind: "Audit or inspection", title: "Internal audit of the management systems", due: `${year}-05-12` },
+  { kind: "Programme activity", title: "Emerging risks update", due: `${year}-07-15` },
+  { kind: "Exercise or drill", title: "IT recovery test", due: `${year}-09-15` },
+  { kind: "Training or awareness", title: "Awareness campaign for all staff", due: `${year}-09-28` },
+  { kind: "Programme activity", title: "Policies and framework reviewed", due: `${year}-10-12` },
+  { kind: "Audit or inspection", title: "External audit", due: `${year}-10-26` },
+  { kind: "Programme activity", title: "Follow-up of mitigation plans", due: `${year}-11-09` },
+  { kind: "Programme activity", title: "Programme plan for next year drafted", due: `${year}-12-07` },
 ];
 
 export type EventResult = { ok: true; event: GovEvent } | Refused;
@@ -204,10 +245,10 @@ export const scheduleEvent = (input: EventInput, id: string, a: Actor, now: stri
 };
 
 /** Adds the items of a year's cycle that are not on the calendar yet. Refused when the year is already complete. */
-export const addCycle = (year: number, existing: GovEvent[], a: Actor, now: string): { ok: true; events: GovEvent[] } | Refused => {
+export const addCycle = (year: number, existing: GovEvent[], a: Actor, now: string, items: { kind: GovEventKind; title: string; due: string }[] = cycleFor(year)): { ok: true; events: GovEvent[] } | Refused => {
   if (!canRecordGovernance(a)) return no(GOV_ONLY);
   if (!Number.isInteger(year) || year < 2000 || year > 2100) return no("Give a valid year.");
-  const missing = cycleFor(year).filter((c) => !existing.some((e) => e.kind === c.kind && e.title === c.title && e.due.slice(0, 4) === String(year)));
+  const missing = items.filter((c) => !existing.some((e) => e.kind === c.kind && e.title === c.title && e.due.slice(0, 4) === String(year)));
   if (!missing.length) return no(`The ${year} cycle is already on the calendar.`);
   const ids = existing.map((e) => e.id);
   const events = missing.map((c) => {
@@ -235,7 +276,7 @@ export interface HeldInput {
 }
 
 const heldProblem = (e: GovEvent, input: HeldInput, today: string): string | null => {
-  if (!isDate(input.date)) return isMeeting(e.kind) ? "Give the date the meeting was held." : "Give the date the report was delivered.";
+  if (!isDate(input.date)) return `Give the date the ${kindNoun(e.kind)} was ${doneWord(e.kind).toLowerCase()}.`;
   if (input.date > today) return "That date is in the future. Record it once it has happened.";
   if (isMeeting(e.kind)) {
     if (!input.attendees.trim()) return "List who attended.";
@@ -252,7 +293,7 @@ export const recordHeld = (e: GovEvent, input: HeldInput, a: Actor, now: string)
   if (problem) return no(problem);
   const was = eventStatus(e, now.slice(0, 10));
   const held = { date: input.date, attendees: input.attendees.trim(), decisions: input.decisions.trim(), recordedBy: a.name, recordedAt: now };
-  return { ok: true, event: { ...e, held, sample: undefined, history: [...e.history, line(a, now, isMeeting(e.kind) ? "Meeting recorded as held" : "Report recorded as delivered", { from: was, to: isMeeting(e.kind) ? "Held" : "Delivered", changes: diff([["Date", "", held.date]]) })] } };
+  return { ok: true, event: { ...e, held, sample: undefined, history: [...e.history, line(a, now, `${kindNoun(e.kind)[0].toUpperCase()}${kindNoun(e.kind).slice(1)} recorded as ${doneWord(e.kind).toLowerCase()}`, { from: was, to: doneWord(e.kind), changes: diff([["Date", "", held.date]]) })] } };
 };
 
 /** Corrects what was recorded for a held item. A reason is required and the old values stay in the history. */

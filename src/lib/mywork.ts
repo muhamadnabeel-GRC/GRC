@@ -6,9 +6,11 @@
  * and this file only gathers those lists into one, most urgent first.
  */
 import { actionTasks } from "@/lib/actions";
+import { competenceTasks, type CompetenceState } from "@/lib/competence";
 import { continuityTasks, type ContinuityState } from "@/lib/continuity";
 import { needsMe as incidentNeedsMe } from "@/lib/incidents";
 import { ismsTasks } from "@/lib/isms";
+import { contextTasks, type OrgContextRecord } from "@/lib/orgContext";
 import { policyTasks } from "@/lib/policyDraft";
 import { riskTasks } from "@/lib/riskWorkflow";
 import type { Asset, CorrectiveAction, GrcSettings, InfosecRisk, PolicyDoc, PolicyDraft, Risk, Role } from "@/types/domain";
@@ -23,7 +25,7 @@ export interface WorkItem {
   /** The record the work is on: ERM-004, CA-029, INC-012 */
   id: string;
   /** The kind of work, used for the filter chips */
-  kind: "Risk" | "Corrective action" | "Incident" | "Policy" | "Continuity" | "Information security";
+  kind: "Risk" | "Corrective action" | "Incident" | "Policy" | "Continuity" | "Information security" | "Governance" | "Training";
   /** The record's title */
   title: string;
   /** What this person is asked to do */
@@ -32,7 +34,7 @@ export interface WorkItem {
   overdue: boolean;
   sev: WorkSeverity;
   /** Where the work is done */
-  go: { module: string; tab?: string; focus?: string };
+  go: { module: string; tab?: string; focus?: string; view?: string };
 }
 
 export interface WorkInput {
@@ -49,6 +51,10 @@ export interface WorkInput {
   assets: Asset[];
   ismsRisks: InfosecRisk[];
   soa?: SoaStatement;
+  /** The context of the organization, when it is held */
+  orgContext?: OrgContextRecord;
+  /** Champion roles, training, quizzes and assessments, when they are held */
+  competence?: CompetenceState;
 }
 
 const RISK_TAB: Record<string, string> = { approvals: "Approvals & Reviews", assess: "Assessment Workshop", controls: "Controls & Reassessment", treatment: "Treatment" };
@@ -95,6 +101,20 @@ export const buildMyWork = (i: WorkInput): WorkItem[] => {
 
   for (const t of ismsTasks({ assets: i.assets, ismsRisks: i.ismsRisks, settings: i.settings, soa: i.soa }, user, today))
     out.push({ key: `isms:${t.id}`, id: t.id.split(":")[0], kind: "Information security", title: t.title, what: t.what, due: t.due, overdue: t.overdue, sev: t.sev, go: { module: "Information Security", tab: t.tab } });
+
+  if (i.orgContext)
+    for (const t of contextTasks(i.orgContext, user, today, i.risks.map((r) => r.id)))
+      out.push({ key: `context:${t.id}:${t.what}`, id: "Context", kind: "Governance", title: t.title, what: t.what, due: t.due, overdue: t.overdue, sev: t.sev, go: { module: "Governance", tab: "Organization context" } });
+
+  if (i.competence) {
+    const isChampion = user.role === "Risk / BCM Champion";
+    for (const t of competenceTasks(i.competence, user, today))
+      out.push({
+        key: `competence:${t.id}:${t.what}`, id: t.id, kind: "Training", title: t.title, what: t.what, due: t.due, overdue: t.overdue, sev: t.sev,
+        // A champion does their own training in Learning & Development. Everyone else works in Governance.
+        go: isChampion && t.area === "training" ? { module: "Learning & Development" } : { module: "Governance", tab: "Champions & competence", view: t.area, focus: t.id },
+      });
+  }
 
   return out.sort((a, b) => Number(b.overdue) - Number(a.overdue) || ORDER[a.sev] - ORDER[b.sev] || (a.due ?? "9999").localeCompare(b.due ?? "9999"));
 };

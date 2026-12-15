@@ -1275,7 +1275,10 @@ export interface ClauseAssessment {
   history: ChangeEntry[];
 }
 
-export type GovEventKind = "Risk Committee meeting" | "Champions meeting" | "Champion reports" | "Consolidated report" | "Programme indicators";
+export type GovEventKind =
+  | "Risk Committee meeting" | "Champions meeting" | "Champion reports" | "Consolidated report" | "Programme indicators"
+  // Activities of the annual programme plan
+  | "Management review" | "Training or awareness" | "Register and analysis review" | "Exercise or drill" | "Audit or inspection" | "Programme activity";
 /** Overdue is never stored: it is worked out from the due date. */
 export type GovEventStatus = "Planned" | "Held" | "Overdue";
 

@@ -29,7 +29,7 @@ export const LandingHub = ({ navigate, role }) => {
         <div className="relative flex flex-col items-center text-center">
           <GrcEmblem />
           <h1 className="text-4xl md:text-5xl font-semibold tracking-tight mt-1 pb-1"><Wordmark hero /></h1>
-          <p className="mt-4 text-sm md:text-base text-slate-300 max-w-2xl">One integrated platform where enterprise risk, business continuity and information security work as a single connected system, with AI support for drafting, review and reporting.</p>
+          <p className="mt-4 text-sm md:text-base text-slate-300 max-w-2xl">Risk, continuity and security as one connected system, with AI built in.</p>
         </div>
       </div>
 

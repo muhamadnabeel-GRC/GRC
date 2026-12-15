@@ -24,6 +24,10 @@ import { useBcm } from "@/store/bcm";
 import { personaFor, useGrc } from "@/store/grc";
 import { useAssessedStandards, useAssurance } from "@/store/assurance";
 import { useIsms } from "@/store/isms";
+import { useOrgContext } from "@/store/orgContext";
+import { useCompetence, useCompetenceRecords } from "@/store/competence";
+import { competenceSummary, competenceSummaryLine } from "@/lib/competence";
+import { contextBrief } from "@/lib/orgContext";
 import { ActivityLog } from "@/modules/activity/ActivityLog";
 import { Admin } from "@/modules/admin/Admin";
 import { BCM } from "@/modules/bcm/BCM";
@@ -55,6 +59,8 @@ export default function App() {
   const actions = useGrc(s => s.actions);
   const standards = useAssessedStandards();
   const bcmAnalyses = useBcm(s => s.analyses), bcmPlans = useBcm(s => s.plans), bcmExercises = useBcm(s => s.exercises);
+  const orgContext = useOrgContext((s) => s.record);
+  const competence = useCompetenceRecords();
   const readiness = useMemo(() => continuityReadiness({ analyses: bcmAnalyses, plans: bcmPlans, exercises: bcmExercises }, new Date().toISOString().slice(0, 10)), [bcmAnalyses, bcmPlans, bcmExercises]);
   // Other modules read the official register only: risks approved into it with a released assessment.
   const official = useMemo(() => officialRisks(risks), [risks]);
@@ -74,6 +80,8 @@ export default function App() {
   useEffect(() => { useAssurance.persist.rehydrate(); }, []);
   useEffect(() => { useBcm.persist.rehydrate(); }, []);
   useEffect(() => { useIsms.persist.rehydrate(); }, []);
+  useEffect(() => { useOrgContext.persist.rehydrate(); }, []);
+  useEffect(() => { useCompetence.persist.rehydrate(); }, []);
   // The acting user for audit entries follows the role selector until real auth lands.
   useEffect(() => { useGrc.getState().setUser(personaFor(role, myDept)); }, [role, myDept]);
   const addRisk = (r) => useGrc.getState().addRisk(r);
@@ -84,6 +92,7 @@ export default function App() {
   const [isTab, setIsTab] = useState("Journey");
   const [polTab, setPolTab] = useState("Document library");
   const [incTab, setIncTab] = useState("Dashboard");
+  const [govTab, setGovTab] = useState("Organization chart");
   const [cmdOpen, setCmdOpen] = useState(false);
 
   // Where a link wants a page to open: a dashboard view, or the risk register already filtered.
@@ -92,13 +101,14 @@ export default function App() {
 
   const navigate = ({ module: m, tab, filter, view, focus }) => {
     setModule(m);
-    setJump({ dashTab: m === "Dashboard" ? tab : undefined, dashView: m === "Dashboard" ? view : undefined, ermFilter: m === "Enterprise Risk" ? filter : undefined, ermFocus: m === "Enterprise Risk" ? focus : undefined });
+    setJump({ dashTab: m === "Dashboard" ? tab : undefined, dashView: m === "Dashboard" ? view : undefined, ermFilter: m === "Enterprise Risk" ? filter : undefined, ermFocus: m === "Enterprise Risk" ? focus : undefined, govView: m === "Governance" ? view : undefined, govFocus: m === "Governance" ? focus : undefined });
     if (tab) {
       if (m === "Enterprise Risk") setErmTab(tab);
       if (m === "Business Continuity") setBcmTab(tab);
       if (m === "Information Security") setIsTab(tab);
       if (m === "Policies & Procedures") setPolTab(tab);
       if (m === "Incidents & Issues") setIncTab(tab);
+      if (m === "Governance") setGovTab(tab);
     }
   };
 
@@ -109,8 +119,8 @@ export default function App() {
 
   const aiContext = useMemo(() => {
     const e = official.map(r => ({ ...r, res: riskResidual(r) }));
-    return `${e.length} risks (${e.filter(r => r.res === "Active Management").length} Active Management, ${e.filter(r => r.res === "Continuous Review").length} Continuous Review); KRI breaches: ${KRIS.filter(k => k.status === "Red").map(k => k.name).join("; ")}; overdue actions: ${actions.filter(a => isOverdue(a, new Date().toISOString().slice(0, 10))).map(a => a.id + " " + a.desc).join("; ")}; continuity readiness ${readiness.pct}% (${readiness.ready} of ${readiness.total} critical and high processes ready); compliance (met counts in full, partly met counts half): ${standards.map(s => `${s.name} ${standardCompliance(s).pct}%`).join(", ")}; integrated compliance ${integratedCompliance(systemCompliance(standards))}%. Current user role: ${role}, viewing module: ${module}.`;
-  }, [official, actions, standards, readiness, role, module]);
+    return `${e.length} risks (${e.filter(r => r.res === "Active Management").length} Active Management, ${e.filter(r => r.res === "Continuous Review").length} Continuous Review); KRI breaches: ${KRIS.filter(k => k.status === "Red").map(k => k.name).join("; ")}; overdue actions: ${actions.filter(a => isOverdue(a, new Date().toISOString().slice(0, 10))).map(a => a.id + " " + a.desc).join("; ")}; continuity readiness ${readiness.pct}% (${readiness.ready} of ${readiness.total} critical and high processes ready); compliance (met counts in full, partly met counts half): ${standards.map(s => `${s.name} ${standardCompliance(s).pct}%`).join(", ")}; integrated compliance ${integratedCompliance(systemCompliance(standards))}%. ${contextBrief(orgContext, risks.map(r => r.id))} Champions and competence: ${competenceSummaryLine(competenceSummary(competence, new Date().toISOString().slice(0, 10)))} Current user role: ${role}, viewing module: ${module}.`;
+  }, [official, risks, actions, standards, readiness, orgContext, competence, role, module]);
 
   return (
     <div className="h-screen flex text-slate-100 app-canvas">
@@ -190,7 +200,7 @@ export default function App() {
         <main className="flex-1 overflow-y-auto">
           <div className="p-6 pl-9 lg:pr-8 lg:pl-11 lg:py-7 min-h-full">
           {module === "Home" && <LandingHub navigate={navigate} role={role} />}
-          {module === "Governance" && <Governance navigate={navigate} />}
+          {module === "Governance" && <Governance navigate={navigate} openRisk={setSelRisk} tab={govTab} setTab={setGovTab} view={jump.govView} focus={jump.govFocus} />}
           {module === "Dashboard" && <DashboardModule risks={official} role={role} startTab={jump.dashTab} startView={jump.dashView} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}
           {module === "My Work" && <MyWork navigate={navigate} />}
           {module === "Learning & Development" && <Learning navigate={navigate} />}

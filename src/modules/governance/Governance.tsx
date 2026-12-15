@@ -1,25 +1,28 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowRight, BellRing, Building2, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Gavel, Info, Landmark, Layers, Network, Search, UserRound, Users, X } from "lucide-react";
+import { ArrowRight, BellRing, BookOpenCheck, Building2, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Gavel, GraduationCap, Info, Landmark, Layers, ListChecks, Network, Search, UserRound, Users, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { GOVERNANCE, ORG, allStaff } from "@/data/org";
 import { canRecordGovernance } from "@/lib/assurance";
 import { officialRisks } from "@/lib/riskWorkflow";
 import { ReadOnlyNote } from "@/modules/admin/parts";
+import { Champions, type ChampionsView } from "@/modules/governance/Champions";
 import { DecisionsLog } from "@/modules/governance/DecisionsLog";
 import { GovernanceCalendar } from "@/modules/governance/GovernanceCalendar";
 import { ManagementReviews } from "@/modules/governance/ManagementReviews";
+import { OrgContext } from "@/modules/governance/OrgContext";
+import { ProgrammeStatus } from "@/modules/governance/ProgrammeStatus";
 import { NotifyModal, REMINDER } from "@/modules/governance/NotifyModal";
 import { useGrc } from "@/store/grc";
-import type { Navigate, OrgNode, StaffMember } from "@/types/domain";
+import type { Navigate, OrgNode, Risk, StaffMember } from "@/types/domain";
 import { SidePanelSurface } from "@/components/ui/SidePanel";
 import { CardBand } from "@/components/ui/CardBand";
 import { TabBar } from "@/components/ui/TabBar";
 
-const TABS = ["Organization chart", "Calendar", "Decisions", "Management reviews"] as const;
+const TABS = ["Organization chart", "Organization context", "Champions & competence", "Calendar", "Programme status", "Decisions", "Management reviews"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_ICONS = { "Organization chart": Network, Calendar: CalendarDays, Decisions: Gavel, "Management reviews": ClipboardList };
+const TAB_ICONS = { "Organization chart": Network, "Organization context": BookOpenCheck, "Champions & competence": GraduationCap, Calendar: CalendarDays, "Programme status": ListChecks, Decisions: Gavel, "Management reviews": ClipboardList };
 
 /* ════════════════════ GOVERNANCE — organization chart ════════════════════
    Board → Director General → divisions (side by side) → departments →
@@ -85,12 +88,14 @@ const Level = ({ color, children }: { color: string; children: ReactNode }) => (
   <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color }}>{children}</span>
 );
 
-export const Governance = ({ navigate }: { navigate: Navigate }) => {
+export const Governance = ({ navigate, openRisk, tab: tabProp, setTab: setTabProp, view, focus }: { navigate: Navigate; openRisk?: (r: Risk) => void; tab?: string; setTab?: (t: string) => void; view?: string; focus?: string }) => {
   const risks = useGrc((s) => s.risks);
   const user = useGrc((s) => s.user);
   const activity = useGrc((s) => s.activity);
   const canRecord = canRecordGovernance(user);
-  const [tab, setTab] = useState<Tab>("Organization chart");
+  const [ownTab, setOwnTab] = useState<Tab>("Organization chart");
+  const tab: Tab = (TABS as readonly string[]).includes(tabProp ?? "") ? (tabProp as Tab) : ownTab;
+  const setTab = (t: Tab) => { setOwnTab(t); setTabProp?.(t); };
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [sel, setSel] = useState<StaffMember | null>(null);
   const [notify, setNotify] = useState<StaffMember | null>(null);
@@ -191,10 +196,13 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
   return (
     <div>
       <SectionTitle icon={Network} title="Governance & Accountability"
-        sub="Who leads what, the yearly cycle of meetings and reports, the decisions taken and the management reviews." />
+        sub="Who leads what, the context the organization works in, its Champions and their competence, the year's programme and the decisions taken." />
       <TabBar tabs={TABS} icons={TAB_ICONS} active={tab} onChange={setTab} />
 
-      {tab !== "Organization chart" && !canRecord && <div className="mb-4"><ReadOnlyNote>You can read these records. Only the Risk Specialist and the Risk Committee can add to them or change them.</ReadOnlyNote></div>}
+      {(tab === "Calendar" || tab === "Decisions" || tab === "Management reviews") && !canRecord && <div className="mb-4"><ReadOnlyNote>You can read these records. Only the Risk Specialist and the Risk Committee can add to them or change them.</ReadOnlyNote></div>}
+      {tab === "Organization context" && <OrgContext openRisk={openRisk} navigate={navigate} />}
+      {tab === "Champions & competence" && <Champions key={`${view ?? "roles"}:${focus ?? ""}`} navigate={navigate} focus={focus} view={view === "training" || view === "tracker" || view === "roles" ? (view as ChampionsView) : undefined} />}
+      {tab === "Programme status" && <ProgrammeStatus navigate={navigate} />}
       {tab === "Calendar" && <GovernanceCalendar canRecord={canRecord} />}
       {tab === "Decisions" && <DecisionsLog canRecord={canRecord} navigate={navigate} />}
       {tab === "Management reviews" && <ManagementReviews canRecord={canRecord} />}

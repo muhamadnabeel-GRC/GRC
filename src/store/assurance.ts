@@ -12,7 +12,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { STANDARDS } from "@/data/constants";
 import {
-  addCycle as addCycleRule, addDecision as addDecisionRule, amendReview as amendReviewRule, assessClause, correctHeld as correctHeldRule, cycleFor, isMeeting, nextRef,
+  addCycle as addCycleRule, addDecision as addDecisionRule, amendReview as amendReviewRule, assessClause, correctHeld as correctHeldRule, cycleFor, doneWord, isMeeting, kindNoun, nextRef, programmeFor,
   raiseDecisionAction as raiseDecisionActionRule, raiseGapAction as raiseGapActionRule, recordHeld as recordHeldRule, recordReview as recordReviewRule,
   rescheduleEvent as rescheduleEventRule, scheduleEvent as scheduleEventRule, updateDecision as updateDecisionRule,
   type ActionInput, type AssessInput, type DecisionInput, type DecisionPatch, type EventInput, type HeldInput, type ReviewInput,
@@ -44,11 +44,31 @@ const SAMPLE_HELD: Record<string, { date: string; attendees: string; decisions: 
   "Champions report to the Risk Specialist, second half": { date: "2026-11-30", attendees: "", decisions: "All department reports received." },
 };
 
+/** What was recorded for the activities of the 2026 programme plan. */
+const SAMPLE_DONE: Record<string, { date: string; attendees: string; decisions: string }> = {
+  "Annual programme plan approved": { date: "2026-01-19", attendees: "", decisions: "Plan for 2026 approved by the Risk Committee Chair." },
+  "Management review of the three systems": { date: "2026-01-27", attendees: "Senior management, Amira Hassan (Risk Specialist)", decisions: "Priorities for 2026 confirmed: impact analyses for every department, and a recovery test for the critical IT services." },
+  "Awareness session for the leadership team": { date: "2026-02-05", attendees: "Department Heads and division directors", decisions: "Each Department Head to name a Champion and a backup." },
+  "Champions and their backups confirmed for the year": { date: "2026-02-16", attendees: "", decisions: "Champions confirmed for every department. Two backups still to be named." },
+  "Training session for Champions": { date: "2026-02-24", attendees: "Amira Hassan and the department Champions", decisions: "Online quiz assigned to everyone who attended." },
+  "Department risk registers reviewed": { date: "2026-03-18", attendees: "", decisions: "All seven department registers reviewed with their Champions." },
+  "Impact analyses reviewed and consolidated": { date: "2026-04-02", attendees: "", decisions: "Analyses in hand for four departments. The remaining three are scheduled." },
+  "Service-level review with critical suppliers": { date: "2026-04-15", attendees: "", decisions: "Recovery commitments confirmed with the hosting and printing suppliers." },
+  "Evacuation drill": { date: "2026-04-22", attendees: "", decisions: "Building cleared in under seven minutes. Two assembly-point signs to be replaced." },
+  "Internal audit of the management systems": { date: "2026-05-14", attendees: "", decisions: "Three findings raised as corrective actions." },
+  "Emerging risks update": { date: "2026-07-15", attendees: "", decisions: "Use of public AI tools added to the watch list." },
+  "IT recovery test": { date: "2026-09-15", attendees: "", decisions: "Recovery objectives met for the services tested." },
+  "Awareness campaign for all staff": { date: "2026-09-30", attendees: "All staff, by email and intranet", decisions: "Campaign on reporting incidents and near misses." },
+  "Policies and framework reviewed": { date: "2026-10-12", attendees: "", decisions: "Framework confirmed with no change to the appetite limit." },
+  "External audit": { date: "2026-10-27", attendees: "", decisions: "No major nonconformity. One observation on exercise records." },
+  "Follow-up of mitigation plans": { date: "2026-11-10", attendees: "", decisions: "Overdue actions escalated to their Department Heads." },
+};
+
 const sampleCalendar = (): GovEvent[] =>
-  cycleFor(2026).map((c, i) => {
-    const h = SAMPLE_HELD[c.title];
-    const history = [sampleLine("2026-01-05T09:00", SPECIALIST, SPECIALIST_ROLE, "Added with the 2026 cycle")];
-    if (h) history.push(sampleLine(`${h.date}T16:00`, SPECIALIST, SPECIALIST_ROLE, isMeeting(c.kind) ? "Meeting recorded as held" : "Report recorded as delivered"));
+  [...cycleFor(2026), ...programmeFor(2026)].map((c, i) => {
+    const h = SAMPLE_HELD[c.title] ?? SAMPLE_DONE[c.title];
+    const history = [sampleLine("2026-01-05T09:00", SPECIALIST, SPECIALIST_ROLE, isMeeting(c.kind) || !SAMPLE_DONE[c.title] ? "Added with the 2026 cycle" : "Added with the 2026 programme plan")];
+    if (h) history.push(sampleLine(`${h.date}T16:00`, SPECIALIST, SPECIALIST_ROLE, `${kindNoun(c.kind)[0].toUpperCase()}${kindNoun(c.kind).slice(1)} recorded as ${doneWord(c.kind).toLowerCase()}`));
     return { id: `GC-${String(i + 1).padStart(3, "0")}`, ...c, sample: true, history, ...(h ? { held: { ...h, recordedBy: SPECIALIST, recordedAt: `${h.date}T16:00` } } : {}) };
   });
 
@@ -161,7 +181,7 @@ export const useAssurance = create<AssuranceState>()(
         return { ok: true, id };
       },
       addCycle: (year) => {
-        const res = addCycleRule(year, get().calendar, actor(), nowLocal());
+        const res = addCycleRule(year, get().calendar, actor(), nowLocal(), [...cycleFor(year), ...programmeFor(year)]);
         if (!res.ok) return res;
         set((s) => ({ calendar: [...s.calendar, ...res.events] }));
         log({ action: "added to the governance calendar", object: `${year} cycle`, module: "Governance", category: "Governance", dept: "GRC", detail: `${res.events.length} items added for ${year}` });
@@ -182,7 +202,7 @@ export const useAssurance = create<AssuranceState>()(
         const res = recordHeldRule(e, input, actor(), nowLocal());
         if (!res.ok) return res;
         set((s) => ({ calendar: s.calendar.map((x) => (x.id === id ? res.event : x)) }));
-        log({ action: isMeeting(e.kind) ? "recorded as held" : "recorded as delivered", object: id, module: "Governance", category: "Governance", dept: "GRC", detail: `${e.title}, ${input.date}${input.decisions.trim() ? `. ${input.decisions.trim()}` : ""}` });
+        log({ action: `recorded as ${doneWord(e.kind).toLowerCase()}`, object: id, module: "Governance", category: "Governance", dept: "GRC", detail: `${e.title}, ${input.date}${input.decisions.trim() ? `. ${input.decisions.trim()}` : ""}` });
         return { ok: true };
       },
       correctHeld: (id, input, reason) => {
