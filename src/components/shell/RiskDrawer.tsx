@@ -1,18 +1,20 @@
 "use client";
 import type { ReactNode } from "react";
-import { AlertTriangle, GitMerge, Gauge, ShieldCheck, Users, Wrench, X } from "lucide-react";
+import { GitMerge, Gauge, ShieldCheck, Users, Wrench, X } from "lucide-react";
 import { RiskLinkagePanel } from "@/components/linkage/RiskLinkagePanel";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Dot, Pill } from "@/components/ui/Pill";
 import { TierBadge } from "@/components/ui/TierBadge";
 import type { GlossaryKey } from "@/lib/glossary";
 import { riskLinkage } from "@/lib/linkage";
-import { controlAdequacyLabel, controlIsAdequate, impactLabel, likelihoodLabel, treatmentMandatory } from "@/lib/methodology";
+import { controlAdequacyLabel, controlIsAdequate, impactLabel, likelihoodLabel } from "@/lib/methodology";
 import { registerRow } from "@/lib/riskRegister";
+import { lifecycleOf } from "@/lib/riskWorkflow";
 import { useLinkageContext } from "@/store/useLinkage";
 import { LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import type { Asset, Risk } from "@/types/domain";
 import { SidePanelSurface } from "@/components/ui/SidePanel";
+import { RiskWorkflowCard } from "@/modules/erm/workflow";
 
 interface RiskDrawerProps {
   risk: Risk | null;
@@ -76,7 +78,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
               <Pill map={RES_COLORS} label={res} />
               <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-inset text-slate-300">
                 <Dot color={LIFE_COLORS[risk.lifecycle] || "#56607a"} />
-                {risk.lifecycle}
+                {lifecycleOf(risk, new Date().toISOString().slice(0, 10))}
               </span>
             </div>
           </div>
@@ -85,15 +87,7 @@ export const RiskDrawer = ({ risk: selected, risks, onClose, openAsset }: RiskDr
           </button>
         </div>
         <p className="text-sm text-slate-300 mt-4 leading-relaxed">{risk.statement}</p>
-
-        {treatmentMandatory(res) && (
-          <div className="mt-4 rounded-xl border border-orange-400/30 bg-orange-500/10 px-3.5 py-2.5 flex gap-2.5">
-            <AlertTriangle size={15} className="text-orange-300 flex-shrink-0 mt-0.5" />
-            <div className="text-xs text-orange-100">
-              <b>Treatment plan required.</b> A “{res}” risk needs a mitigation plan (or documented acceptance) with an owner, target date and approval before it can move to Monitoring.
-            </div>
-          </div>
-        )}
+        <div className="mt-4"><RiskWorkflowCard riskId={risk.id} plain /></div>
 
         {/* ── 1 · Assessment ── */}
         <Section n={1} title="How serious is it?" hint="Impact and likelihood give the inherent rating; current controls give the residual level; additional controls give the target." tip="residual" color="#a3532b" icon={<Gauge size={14} />}>

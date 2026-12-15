@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { isCounted, toLinkedIncident } from "@/lib/incidents";
-import { BCPS, BIA_RISK_LINKS, BIA_ROWS } from "@/data/bia";
+import { toBcps, toBiaRows, toRiskLinks } from "@/lib/continuity";
+import { useBcm } from "@/store/bcm";
 import { KRIS } from "@/data/risks";
 import type { LinkageContext } from "@/lib/linkage";
 import { useGrc } from "@/store/grc";
 import type { Risk } from "@/types/domain";
 
-/** The live linkage context: static registers plus the editable records in the store. */
+/** The live linkage context: every register is read from the stores, so a change in one module shows in the others. */
 export const useLinkageContext = (risks: Risk[]): LinkageContext => {
   const assets = useGrc((s) => s.assets);
   const overrides = useGrc((s) => s.overrides);
@@ -15,19 +16,26 @@ export const useLinkageContext = (risks: Risk[]): LinkageContext => {
   const events = useGrc((s) => s.incidents);
   // Accepted events only: drafts, pending reports, duplicates and reports not accepted are not incidents.
   const incidents = useMemo(() => events.filter(isCounted).map(toLinkedIncident), [events]);
+  // Continuity: processes, plans and their links to risks come from the live impact analyses, plans and exercises.
+  const analyses = useBcm((b) => b.analyses);
+  const plans = useBcm((b) => b.plans);
+  const exercises = useBcm((b) => b.exercises);
+  const processes = useMemo(() => toBiaRows(analyses), [analyses]);
+  const bcps = useMemo(() => toBcps({ plans, exercises }), [plans, exercises]);
+  const biaRiskLinks = useMemo(() => toRiskLinks(analyses), [analyses]);
   return useMemo(
     () => ({
       risks,
       assets,
       ismsRisks,
-      processes: BIA_ROWS,
-      bcps: BCPS,
+      processes,
+      bcps,
       kris: KRIS,
       actions,
       incidents,
-      biaRiskLinks: BIA_RISK_LINKS,
+      biaRiskLinks,
       overrides,
     }),
-    [risks, assets, ismsRisks, overrides, actions, incidents],
+    [risks, assets, ismsRisks, overrides, actions, incidents, processes, bcps, biaRiskLinks],
   );
 };

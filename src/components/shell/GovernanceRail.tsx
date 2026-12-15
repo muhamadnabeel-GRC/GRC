@@ -17,7 +17,7 @@ const GovernanceRail = ({ open, setOpen, goTo }) => {
             <Network size={16} className="text-teal-300" />
             <h3 className="font-semibold text-slate-100 text-sm">Governance & Accountability</h3>
           </div>
-          <p className="text-xs text-slate-500 mb-4">Every record traces to an owner, approver and escalation path. Hover a role for its live accountability card.</p>
+          <p className="text-xs text-slate-500 mb-4">The roles of the governance structure and what each one approves. The counts are sample data. Hover a role for its card.</p>
           <div className="space-y-1.5">
             {GOVERNANCE.map(g => (
               <div key={g.id} className="relative" onMouseEnter={() => setHover(g.id)} onMouseLeave={() => setHover(null)}>
@@ -32,8 +32,8 @@ const GovernanceRail = ({ open, setOpen, goTo }) => {
                   </div>
                   {(g.pending > 0 || g.overdue > 0) && (
                     <div className="flex gap-1 flex-shrink-0">
-                      {g.pending > 0 && <span className="text-xs bg-amber-900 text-amber-300 rounded-full px-1.5 font-semibold">{g.pending}</span>}
-                      {g.overdue > 0 && <span className="text-xs bg-rose-900 text-rose-300 rounded-full px-1.5 font-semibold">{g.overdue}</span>}
+                      {g.pending > 0 && <span title={`${g.pending} pending approvals (sample)`} className="text-xs bg-amber-900 text-amber-300 rounded-full px-1.5 font-semibold">{g.pending} pending</span>}
+                      {g.overdue > 0 && <span title={`${g.overdue} overdue approvals (sample)`} className="text-xs bg-rose-900 text-rose-300 rounded-full px-1.5 font-semibold">{g.overdue} overdue</span>}
                     </div>
                   )}
                 </div>
@@ -42,7 +42,7 @@ const GovernanceRail = ({ open, setOpen, goTo }) => {
                     <div className="font-semibold text-sm text-slate-100">{g.person.name}</div>
                     <div className="text-xs text-slate-500 mb-2">{g.person.title} · {g.role}</div>
                     {g.approves.length > 0 && <>
-                      <div className="text-xs font-semibold text-slate-300 mt-2 mb-1">Approval authority</div>
+                      <div className="text-xs font-semibold text-slate-300 mt-2 mb-1">Approval authority (sample)</div>
                       <div className="flex flex-wrap gap-1">{g.approves.map(a => <span key={a} className="text-xs bg-inset-2 text-slate-300 rounded-full px-2 py-0.5">{a}</span>)}</div>
                     </>}
                     <div className="grid grid-cols-4 gap-1 mt-3 text-center">
@@ -54,10 +54,10 @@ const GovernanceRail = ({ open, setOpen, goTo }) => {
                       ))}
                     </div>
                     <div className="flex gap-2 mt-3 text-xs">
-                      <span className="flex items-center gap-1 text-amber-300"><Clock size={12} /> {g.pending} pending</span>
-                      <span className="flex items-center gap-1 text-rose-300"><AlertTriangle size={12} /> {g.overdue} overdue</span>
+                      <span className="flex items-center gap-1 text-amber-300"><Clock size={12} /> {g.pending} pending approvals (sample)</span>
+                      <span className="flex items-center gap-1 text-rose-300"><AlertTriangle size={12} /> {g.overdue} overdue approvals (sample)</span>
                     </div>
-                    <button onClick={() => goTo("Administration")} className="mt-3 w-full text-xs font-medium text-teal-300 bg-teal-900 hover:bg-teal-900 rounded-lg py-1.5 transition-colors">Open role workspace</button>
+                    <button onClick={() => goTo("Administration")} className="mt-3 w-full text-xs font-medium text-teal-300 bg-teal-900 hover:bg-teal-900 rounded-lg py-1.5 transition-colors">See who approves what</button>
                   </div>
                 )}
               </div>

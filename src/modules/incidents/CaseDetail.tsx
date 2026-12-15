@@ -3,20 +3,25 @@ import { CardBand } from "@/components/ui/CardBand";
 import { useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Bell, Check, ClipboardList, FileSearch, FileText, History, Link2, ListChecks, Lock, MessageSquare, Paperclip, Plus, UserRound } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Disclosure, Reveal } from "@/components/ui/Reveal";
+import { ChangeHistory } from "@/components/workflow/ChangeHistory";
+import { ProgressTrack } from "@/components/workflow/ProgressTrack";
 import { DEPTS } from "@/data/org";
 import {
-  ACTION_STATUSES, ACTION_TYPES, HSE_EVENT_TYPES, HSE_PATH, PRIORITIES, RISK_OUTCOMES, RISK_PATH, SEVERITIES,
-  actionDone, actionOverdue, ackOverdue, allowed, canSee, canSeeInvestigation, canSeeRestricted, closureGaps, hseFields, isEnded, isHseTeam, isOwner,
-  isReporter, isSpecialist, needsMe, nextActor, responsibleTeam, waitingFor,
+  ACK_HOURS, ACTION_STATUSES, ACTION_TYPES, HSE_EVENT_TYPES, PRIORITIES, RESPONSE_LEVELS, RISK_OUTCOMES, SEVERITIES,
+  ackState, actionDone, actionOverdue, actionRights, allowed, canSee, canSeeEvidence, canSeeInvestigation, canSeeRestricted, caseProgress, closureGaps, closureRoute,
+  followUpActions, hseFields, isEnded, isHseTeam, isInvestigator, isReporter, isSpecialist, isTeamOnlyEntry, mayConfirmLevel3, myOpenActions, needsMe, nextActor,
+  reportState, responseLead, responsibleTeam, toChangeEntries, waitingFor,
   type Command, type CommandType,
 } from "@/lib/incidents";
+import { wfOf } from "@/lib/riskWorkflow";
 import { RISK_CATEGORIES } from "@/lib/riskTaxonomy";
 import { toast } from "@/lib/toast";
 import { useGrc } from "@/store/grc";
 import type { NavTarget, Risk, Role } from "@/types/domain";
-import type { Amount, HseEventType, IncidentAction, IncidentEvent, IncidentSeverity, Investigation, ResponsePriority, RiskOutcomeType } from "@/types/incident";
-import { Field, Line, PriorityPill, SeverityPill, StatusPill, StreamChip, Tag, eventTime, ghostBtn, inputCls, linkBtn, nowLocal, primaryBtn, selectCls, when } from "./ui";
+import type { Amount, HseEventType, IncidentAction, IncidentEvent, IncidentSeverity, Investigation, ResponseLevel, ResponsePriority, RiskOutcomeType } from "@/types/incident";
+import { CaseStatusPill, Field, LevelPill, Line, PriorityPill, SeverityPill, StreamChip, Tag, eventTime, ghostBtn, inputCls, linkBtn, nowLocal, primaryBtn, reportName, reportShort, selectCls, when } from "./ui";
 
 const money = (a: Amount) => (a.kind === "Unknown" ? "Not known yet" : `AED ${(a.value ?? 0).toLocaleString("en-US")}${a.kind === "Estimated" ? " (estimated)" : ""}`);
 const ownerOptions = (dept: string) => [`${dept} Champion`, `Head of ${dept}`, ...DEPTS.filter((d) => d !== dept).map((d) => `${d} Champion`)];
@@ -56,9 +61,25 @@ const SeverityPriority = ({ severity, priority, set }: { severity: IncidentSever
     <Field label="Severity (confirmed)">
       <select className={selectCls} value={severity} onChange={(e) => set({ severity: e.target.value as IncidentSeverity })}>{SEVERITIES.map((s) => <option key={s}>{s}</option>)}</select>
     </Field>
-    <Field label="Response priority" hint="Sets how long the owner has to acknowledge.">
+    <Field label="Response priority" hint={`Sets how long the owner has to acknowledge: ${PRIORITIES.map((p) => `${p} ${ACK_HOURS[p]} ${ACK_HOURS[p] === 1 ? "hour" : "hours"}`).join(", ")}. The deadline is shown on the case; nobody is reminded automatically.`}>
       <select className={selectCls} value={priority} onChange={(e) => set({ priority: e.target.value as ResponsePriority })}>{PRIORITIES.map((s) => <option key={s}>{s}</option>)}</select>
     </Field>
+  </>
+);
+
+/** The response level and, for Level 2 and 3, the reason. `canConfirm` is false for someone who can only propose Level 3. */
+const LevelFields = ({ level, reason, canConfirm, set }: { level: ResponseLevel; reason: string; canConfirm: boolean; set: (p: { responseLevel?: ResponseLevel; levelReason?: string }) => void }) => (
+  <>
+    <Field label={<>Response level <InfoTip term="Response level" text={RESPONSE_LEVELS.map((l) => `${l.label}: ${l.text} Led by: ${l.lead}.`).join(" ")} /></>} hint="Decides who leads the response.">
+      <select className={selectCls} data-f="responseLevel" value={level} onChange={(e) => set({ responseLevel: Number(e.target.value) as ResponseLevel })}>
+        {RESPONSE_LEVELS.map((l) => <option key={l.level} value={l.level}>{l.label}: {l.text}</option>)}
+      </select>
+    </Field>
+    {level > 1 && (
+      <Field label={`Why Level ${level}?`} hint={level === 3 && !canConfirm ? "Level 3 is recorded as proposed. The Risk Specialist or the Risk Committee confirms it; until then the case is led as Level 2." : "A reason is recorded for Level 2 and Level 3."}>
+        <input className={inputCls} data-f="levelReason" value={reason} onChange={(e) => set({ levelReason: e.target.value })} />
+      </Field>
+    )}
   </>
 );
 
@@ -66,11 +87,13 @@ const VerifyForm = ({ inc, risks, run, onCancel }: { inc: IncidentEvent; risks: 
   const [v, setV] = useState({
     owner: `${inc.dept} Champion`,
     category: inc.risk.category === "Unsure" ? "" : inc.risk.category,
-    outcomeType: (inc.risk.outcomeType || "Unsure") as RiskOutcomeType,
+    outcomeType: (inc.risk.outcomeType === "Unsure" ? "" : inc.risk.outcomeType) as RiskOutcomeType | "",
     severity: (inc.severity || "Medium") as IncidentSeverity,
     priority: (inc.priority || "Normal") as ResponsePriority,
     riskId: inc.risk.riskId ?? "",
     note: "",
+    responseLevel: 1 as ResponseLevel,
+    levelReason: "",
   });
   const set = (p: Partial<typeof v>) => setV((c) => ({ ...c, ...p }));
   return (
@@ -85,21 +108,25 @@ const VerifyForm = ({ inc, risks, run, onCancel }: { inc: IncidentEvent; risks: 
             {RISK_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
           </select>
         </Field>
-        <Field label="Outcome type (confirmed)">
-          <select className={selectCls} value={v.outcomeType} onChange={(e) => set({ outcomeType: e.target.value as RiskOutcomeType })}>{RISK_OUTCOMES.map((o) => <option key={o.id}>{o.id}</option>)}</select>
+        <Field label={<>Outcome type (confirmed) <InfoTip term="Outcome type" text={RISK_OUTCOMES.filter((o) => o.id !== "Unsure").map((o) => `${o.id}: ${o.text}`).join(" ")} /></>} hint={inc.risk.outcomeType === "Unsure" ? "The reporter was unsure. Choose the type." : "A root-cause analysis is required for losses of medium severity and above, rapidly recovered losses and near misses."}>
+          <select className={selectCls} data-f="outcomeType" value={v.outcomeType} onChange={(e) => set({ outcomeType: e.target.value as RiskOutcomeType })}>
+            <option value="">Choose…</option>
+            {RISK_OUTCOMES.filter((o) => o.id !== "Unsure").map((o) => <option key={o.id}>{o.id}</option>)}
+          </select>
         </Field>
-        <Field label="Linked risk in the register" hint={inc.risk.proposedRisk ? "The reporter proposed a new risk. Link an existing one, or keep the proposal." : undefined}>
+        <Field label="Linked risk in the register" hint={inc.risk.proposedRisk ? "The reporter proposed a new risk. Link an existing one, or keep the proposal: it is then drafted in the risk register and goes through the normal approval there." : undefined}>
           <select className={selectCls} data-f="riskId" value={v.riskId} onChange={(e) => set({ riskId: e.target.value })}>
             <option value="">{inc.risk.proposedRisk ? "Keep the proposed new risk" : "Choose…"}</option>
             {risks.filter((r) => r.dept === inc.dept).map((r) => <option key={r.id} value={r.id}>{r.id} · {r.title}</option>)}
           </select>
         </Field>
         <SeverityPriority severity={v.severity} priority={v.priority} set={set} />
+        <LevelFields level={v.responseLevel} reason={v.levelReason} canConfirm set={set} />
         <Field label="Note for the owner (optional)" className="sm:col-span-2">
           <input className={inputCls} value={v.note} onChange={(e) => set({ note: e.target.value })} />
         </Field>
       </div>
-      <FormButtons cta="Verify and assign" onCancel={onCancel} onSubmit={() => run({ type: "verify", ...v, riskId: v.riskId || null }, `Verified and assigned to ${v.owner}.`)} />
+      <FormButtons cta="Verify and assign" onCancel={onCancel} onSubmit={() => run({ type: "verify", ...v, outcomeType: v.outcomeType || "Unsure", riskId: v.riskId || null }, `Verified and assigned to ${v.owner}.`)} />
     </FormBox>
   );
 };
@@ -110,6 +137,8 @@ const TriageForm = ({ inc, run, onCancel }: { inc: IncidentEvent; run: (c: Comma
     severity: (inc.severity || "Medium") as IncidentSeverity,
     priority: (inc.priority || "Normal") as ResponsePriority,
     eventType: (inc.hse.eventType || "Hazard observation") as HseEventType,
+    responseLevel: 1 as ResponseLevel,
+    levelReason: "",
   });
   const set = (p: Partial<typeof v>) => setV((c) => ({ ...c, ...p }));
   return (
@@ -122,9 +151,52 @@ const TriageForm = ({ inc, run, onCancel }: { inc: IncidentEvent; run: (c: Comma
           <select className={selectCls} value={v.eventType} onChange={(e) => set({ eventType: e.target.value as HseEventType })}>{HSE_EVENT_TYPES.map((o) => <option key={o.id}>{o.id}</option>)}</select>
         </Field>
         <SeverityPriority severity={v.severity} priority={v.priority} set={set} />
+        <LevelFields level={v.responseLevel} reason={v.levelReason} canConfirm={false} set={set} />
       </div>
       <FormButtons cta="Triage and assign" onCancel={onCancel} onSubmit={() => run({ type: "triage", ...v }, `Triaged and assigned to ${v.owner}.`)} />
     </FormBox>
+  );
+};
+
+/** After triage: a change of severity, priority or outcome type needs a reason and is kept in the history. */
+const ReclassifyForm = ({ inc, run, onCancel }: { inc: IncidentEvent; run: (c: Command, done: string) => void; onCancel: () => void }) => {
+  const [v, setV] = useState({ severity: (inc.severity || "Medium") as IncidentSeverity, priority: (inc.priority || "Normal") as ResponsePriority, outcomeType: inc.risk.outcomeType });
+  const set = (p: Partial<typeof v>) => setV((c) => ({ ...c, ...p }));
+  return (
+    <ReasonForm title="Change the severity, the priority or the outcome type" label="Reason for the change" hint="The old and new values, your name and this reason are kept in the case history." cta="Save the change" onCancel={onCancel}
+      onSubmit={(reason) => run({ type: "reclassify", severity: v.severity, priority: v.priority, outcomeType: inc.stream === "Risk" && v.outcomeType ? v.outcomeType : undefined, reason }, "Change saved and recorded in the history.")}>
+      <div className="grid sm:grid-cols-3 gap-4 mb-3">
+        <Field label="Severity">
+          <select className={selectCls} data-f="severity" value={v.severity} onChange={(e) => set({ severity: e.target.value as IncidentSeverity })}>{SEVERITIES.map((s) => <option key={s}>{s}</option>)}</select>
+        </Field>
+        <Field label="Response priority">
+          <select className={selectCls} data-f="priority" value={v.priority} onChange={(e) => set({ priority: e.target.value as ResponsePriority })}>{PRIORITIES.map((s) => <option key={s}>{s}</option>)}</select>
+        </Field>
+        {inc.stream === "Risk" && (
+          <Field label="Outcome type">
+            <select className={selectCls} data-f="outcomeType" value={v.outcomeType} onChange={(e) => set({ outcomeType: e.target.value as RiskOutcomeType })}>{RISK_OUTCOMES.filter((o) => o.id !== "Unsure").map((o) => <option key={o.id}>{o.id}</option>)}</select>
+          </Field>
+        )}
+      </div>
+    </ReasonForm>
+  );
+};
+
+const LevelForm = ({ inc, canConfirm, run, onCancel }: { inc: IncidentEvent; canConfirm: boolean; run: (c: Command, done: string) => void; onCancel: () => void }) => {
+  const current = inc.responseLevel;
+  const confirming = !!current?.awaitingConfirmation && canConfirm;
+  const [level, setLevel] = useState<ResponseLevel>(confirming ? 3 : current?.level === 1 ? 2 : 1);
+  return (
+    <ReasonForm title={confirming ? "Confirm or change the proposed Level 3" : "Change the response level"} label="Reason" cta={confirming && level === 3 ? "Confirm Level 3" : "Set the level"} onCancel={onCancel}
+      hint={level === 3 && !canConfirm ? "Level 3 is recorded as proposed. The Risk Specialist or the Risk Committee confirms it; until then the case is led as Level 2." : "The reason and the levels before and after are kept in the case history."}
+      onSubmit={(reason) => run({ type: "setResponseLevel", level, reason }, level === 3 && !canConfirm ? "Level 3 proposed. It waits for the Risk Specialist or the Risk Committee." : `Response level set to Level ${level}.`)}>
+      {confirming && <p className="text-sm text-slate-300 mb-3">Proposed by {current!.by}: {current!.reason}</p>}
+      <Field label="Response level" className="mb-3">
+        <select className={selectCls} data-f="responseLevel" value={level} onChange={(e) => setLevel(Number(e.target.value) as ResponseLevel)}>
+          {RESPONSE_LEVELS.filter((l) => confirming || l.level !== current?.level).map((l) => <option key={l.level} value={l.level}>{l.label}: {l.text} Led by: {l.lead}.</option>)}
+        </select>
+      </Field>
+    </ReasonForm>
   );
 };
 
@@ -162,18 +234,28 @@ const InvestigationForm = ({ inc, run, onCancel }: { inc: IncidentEvent; run: (c
   );
 };
 
-const ActionForm = ({ inc, action, caseOwner, run, onCancel }: { inc: IncidentEvent; action: IncidentAction | null; caseOwner: boolean; run: (c: Command, done: string) => void; onCancel: () => void }) => {
+/**
+ * One form, two kinds of answer. The people who manage the case (`rights.manage`) decide what the action is:
+ * its type, description, owner, due date and critical flag. The person doing it reports the status,
+ * a progress note and the evidence. Only the team that runs the stream can close it (`rights.close`).
+ */
+const ActionForm = ({ inc, action, rights, run, onCancel }: { inc: IncidentEvent; action: IncidentAction | null; rights: { manage: boolean; close: boolean }; run: (c: Command, done: string) => void; onCancel: () => void }) => {
   const [v, setV] = useState<IncidentAction>(
-    action ?? { ref: "", type: "Corrective Action", title: "", details: "", owner: inc.owner ?? "", due: "", status: "Open", progress: 0, blocker: "", evidence: "", critical: false },
+    action ?? { ref: "", type: "Corrective Action", title: "", details: "", owner: inc.owner ?? "", due: "", status: "Open", progress: 0, blocker: "", evidence: "", critical: false, note: "" },
   );
+  const [reason, setReason] = useState("");
   const set = (p: Partial<IncidentAction>) => setV((c) => ({ ...c, ...p }));
+  const done = v.status === "Completed with evidence" || v.status === "Closed";
+  const statuses = ACTION_STATUSES.filter((s) => s !== "Closed" || rights.close || action?.status === "Closed");
+  // Changing what was agreed about an existing action needs a reason.
+  const changed = action ? [action.type !== v.type && "type", action.due !== v.due && "due date", action.critical !== v.critical && "critical flag"].filter(Boolean) : [];
   return (
     <FormBox title={action ? `Update action ${action.ref}` : "Add an action"}>
       <div className="grid sm:grid-cols-2 gap-4">
-        {caseOwner && (
+        {rights.manage && (
           <>
             <Field label="Type" hint="Corrective fixes what happened. Preventive stops it happening again.">
-              <select className={selectCls} value={v.type} onChange={(e) => set({ type: e.target.value as IncidentAction["type"] })}>{ACTION_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+              <select className={selectCls} data-f="actionType" value={v.type} onChange={(e) => set({ type: e.target.value as IncidentAction["type"] })}>{ACTION_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
             </Field>
             <Field label="Action">
               <input className={inputCls} data-f="actionTitle" value={v.title} onChange={(e) => set({ title: e.target.value })} />
@@ -187,33 +269,42 @@ const ActionForm = ({ inc, action, caseOwner, run, onCancel }: { inc: IncidentEv
             </Field>
           </>
         )}
-        <Field label="Status">
+        <Field label="Status" hint={rights.close ? "Choose Closed once you have checked the evidence." : `“Completed with evidence” is the last step for the person doing the action. The ${responsibleTeam(inc.stream)} checks the evidence and closes it.`}>
           <select className={selectCls} data-f="actionStatus" value={v.status}
             onChange={(e) => { const status = e.target.value as IncidentAction["status"]; set({ status, progress: status === "Completed with evidence" || status === "Closed" ? 100 : v.progress }); }}>
-            {ACTION_STATUSES.map((s) => <option key={s}>{s}</option>)}
+            {statuses.map((s) => <option key={s}>{s}</option>)}
           </select>
         </Field>
         <Field label="Progress (0 to 100%)">
           <input type="number" min={0} max={100} step={10} className={inputCls} value={v.progress} onChange={(e) => set({ progress: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
+        </Field>
+        <Field label="Progress note (optional)" hint="Where the work stands, in a sentence." className="sm:col-span-2">
+          <input className={inputCls} data-f="actionNote" value={v.note ?? ""} onChange={(e) => set({ note: e.target.value })} />
         </Field>
         {v.status === "Blocked" && (
           <Field label="What is blocking it?" className="sm:col-span-2">
             <input className={inputCls} value={v.blocker} onChange={(e) => set({ blocker: e.target.value })} />
           </Field>
         )}
-        {(v.status === "Completed with evidence" || v.status === "Closed") && (
-          <Field label="Completion evidence" hint="What proves it is done: a document, a log, a signed checklist." className="sm:col-span-2">
+        {done && (
+          <Field label="Completion evidence" hint="What proves it is done: a document, a log, a signed checklist. Required to mark an action done." className="sm:col-span-2">
             <input className={inputCls} data-f="actionEvidence" value={v.evidence} onChange={(e) => set({ evidence: e.target.value })} />
           </Field>
         )}
-        {caseOwner && (
+        {rights.manage && (
           <label className="sm:col-span-2 flex items-start gap-2 text-sm text-slate-200">
-            <input type="checkbox" className="mt-1" checked={v.critical} onChange={(e) => set({ critical: e.target.checked })} />
+            <input type="checkbox" className="mt-1" data-f="actionCritical" checked={v.critical} onChange={(e) => set({ critical: e.target.checked })} />
             <span>Critical action <span className="block text-xs text-slate-400">The case cannot close while a critical action is open, unless the approver accepts it with a reason.</span></span>
           </label>
         )}
+        {changed.length > 0 && (
+          <Field label={`Why is the ${changed.join(" and the ")} changing?`} hint="The old and new values and this reason are kept in the case history." className="sm:col-span-2">
+            <input className={inputCls} data-f="actionReason" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+        )}
       </div>
-      <FormButtons cta={action ? "Save action" : "Add action"} onCancel={onCancel} onSubmit={() => run({ type: "saveAction", action: v }, action ? `Action ${action.ref} updated.` : "Action added.")} />
+      {action && !rights.manage && <p className="text-xs text-slate-500 mt-3">The type, owner, due date and critical flag of an action are set by the investigator or the {responsibleTeam(inc.stream)}.</p>}
+      <FormButtons cta={action ? "Save action" : "Add action"} onCancel={onCancel} onSubmit={() => run({ type: "saveAction", action: v, reason }, action ? `Action ${action.ref} updated.` : "Action added.")} />
     </FormBox>
   );
 };
@@ -230,46 +321,6 @@ const RiskReviewForm = ({ inc, risks, run, onCancel }: { inc: IncidentEvent; ris
         </select>
       </Field>
     </ReasonForm>
-  );
-};
-
-/* ─────────────────────────── Progress strip ─────────────────────────── */
-
-const pathPosition = (inc: IncidentEvent): number => {
-  const path = inc.stream === "Risk" ? RISK_PATH : HSE_PATH;
-  const at = (s: IncidentEvent["status"] | undefined) => (s ? path.indexOf(s) : -1);
-  const working = inc.stream === "Risk" ? 2 : 3;
-  if (at(inc.status) >= 0) return at(inc.status);
-  if (inc.status === "On hold") return Math.max(at(inc.heldFrom), 0);
-  if (inc.status === "Reopened" || (inc.status === "Returned" && inc.returnedTo === "owner")) return working;
-  return 0;
-};
-
-const Progress = ({ inc }: { inc: IncidentEvent }) => {
-  const path = inc.stream === "Risk" ? RISK_PATH : HSE_PATH;
-  const pos = pathPosition(inc);
-  const offPath = !path.includes(inc.status);
-  return (
-    <div>
-      <ol className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" aria-label="Progress of the case">
-        {path.map((s, i) => {
-          const done = i < pos || inc.status === "Closed";
-          const current = i === pos && inc.status !== "Closed";
-          return (
-            <li key={s} aria-current={current ? "step" : undefined}
-              className={`rounded-xl border px-3 py-2 ${current ? "border-teal-400/70 bg-teal-500/10" : done ? "border-line bg-inset" : "border-dashed border-slate-600"}`}>
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-semibold ${done ? "text-white" : current ? "bg-teal-900 text-teal-300" : "bg-inset-2 text-slate-500"}`} style={done ? { background: "#3d9674" } : undefined}>
-                  {done ? <Check size={10} /> : i + 1}
-                </span>
-                {done ? "Done" : current ? (offPath ? inc.status : "Now") : "To come"}
-              </div>
-              <div className={`text-xs font-medium mt-1 ${current || done ? "text-slate-100" : "text-slate-500"}`}>{s}</div>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
   );
 };
 
@@ -295,6 +346,7 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
   const inc = useGrc((s) => s.incidents.find((x) => x.id === id));
   const risks = useGrc((s) => s.risks);
   const incidentCommand = useGrc((s) => s.incidentCommand);
+  const settings = useGrc((s) => s.settings);
   const [open, setOpen] = useState<Open | null>(null);
   const [comment, setComment] = useState({ text: "", restricted: false });
   const [now] = useState(nowLocal);
@@ -332,11 +384,23 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
   const linkedRisk = risks.find((r) => r.id === (inc.risk.riskId ?? inc.riskReview?.riskId));
   const openActions = inc.actions.filter((x) => !actionDone(x));
   const overdue = inc.actions.filter((x) => actionOverdue(x, today()));
-  const history = team || isSpecialist(user) || isHseTeam(user) ? inc.history : inc.history.filter((h) => !/^(Action |Investigation )/.test(h.action));
+  const route = closureRoute(inc);
+  const lead = responseLead(inc);
+  const ack = ackState(inc, now);
+  const report = reportState(inc, today(), settings);
+  // The report deadline and its review are for the people handling the case, not for the person who reported it.
+  const reportText = report && team ? reportShort(report, inc.status === "Closed") : "";
+  const reportLate = !!report?.late && !!reportText;
+  const followUps = followUpActions(inc);
+  const myActions = myOpenActions(inc, user);
+  const confirmLevel = !!inc.responseLevel?.awaitingConfirmation && mayConfirmLevel3(user) && can.has("setResponseLevel");
+  const steps = caseProgress(inc, now).map((st) => ({ ...st, note: st.note?.replace(/\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?/g, (d) => when(d.replace(" ", "T"))) }));
+  const history = team || isSpecialist(user) || isHseTeam(user) ? inc.history : inc.history.filter((h) => !isTeamOnlyEntry(h));
   const comments = inc.comments.filter((c) => !c.restricted || team);
   const notifications = team || isSpecialist(user) || isHseTeam(user) ? inc.notifications : inc.notifications.filter((n) => n.to === user.name);
-  const evidence = inc.evidence.filter((e) => !e.restricted || restricted);
+  const evidence = inc.evidence.filter((e) => canSeeEvidence(inc, e, user));
   const hiddenEvidence = inc.evidence.length - evidence.length;
+  const newAction = actionRights(inc, null, user);
   const review = inc.riskReview;
   const reviewOpen = !!review && (review.status === "Requested" || review.status === "In review");
 
@@ -356,6 +420,9 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
     otherBtn("duplicate", "Mark as a duplicate"),
     otherBtn("correctStream", `Move to ${risk ? "HSE Incident" : "Risk Incident"}`),
     otherBtn("return", "Return for corrections"),
+    otherBtn("reviewRca", "Send the report back"),
+    otherBtn("reclassify", risk ? "Change severity, priority or outcome type" : "Change severity or priority"),
+    !confirmLevel && otherBtn("setResponseLevel", "Change the response level"),
     otherBtn("requestRiskReview", "Ask for a risk review"),
     otherBtn("riskReviewNotRequired", "Risk review not required"),
     otherBtn("reassign", "Reassign"),
@@ -371,11 +438,13 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-sm font-semibold text-slate-200" data-case-ref>{inc.ref}</span>
             <StreamChip stream={inc.stream} />
-            <StatusPill status={inc.status} />
+            <CaseStatusPill inc={inc} />
             <SeverityPill level={inc.severity} />
             <PriorityPill level={inc.priority} />
+            <LevelPill inc={inc} />
             {inc.urgent && <Tag tone="rose">Urgent help requested</Tag>}
-            {ackOverdue(inc, now) && <Tag tone="clay">Acknowledgement overdue</Tag>}
+            {ack?.state === "overdue" && <Tag tone="clay">Acknowledgement overdue</Tag>}
+            {reportLate && report?.status === "Not sent" && <Tag tone="clay">Incident report late</Tag>}
           </div>
           <h2 className="text-lg font-semibold text-slate-50 mt-2">{inc.title}</h2>
           <div className="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-4 gap-y-1">
@@ -385,7 +454,33 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
             <span>Handled by the {responsibleTeam(inc.stream)}</span>
             <span>Owner: {inc.owner ?? "not assigned yet"}</span>
           </div>
-          <div className="mt-4"><Progress inc={inc} /></div>
+          <dl className="mt-3 grid sm:grid-cols-3 gap-x-6 gap-y-2 text-xs" data-case-facts>
+            <div>
+              <dt className="text-slate-500 flex items-center gap-1">Response level <InfoTip term="Response level" text={RESPONSE_LEVELS.map((l) => `${l.label}: ${l.text} Led by: ${l.lead}.`).join(" ")} /></dt>
+              <dd className="text-slate-100 mt-0.5">
+                {lead ? <>{lead.label} · led by {lead.lead}<span className="block text-slate-400">{lead.text}{inc.responseLevel?.reason && (team || isSpecialist(user) || isHseTeam(user)) ? ` Reason: ${inc.responseLevel.reason}` : ""}</span></> : "Set when the report is triaged"}
+              </dd>
+            </div>
+            {ack && (
+              <div>
+                <dt className="text-slate-500">Acknowledgement by the owner</dt>
+                <dd className="mt-0.5 text-slate-100" style={ack.state === "missed" || ack.state === "overdue" ? { color: "#884623", fontWeight: 600 } : undefined}>
+                  {ack.state === "met" ? `In time: ${when(ack.at)}` : ack.state === "missed" ? `Late: ${when(ack.at)}` : ack.state === "overdue" ? "Missed: not acknowledged yet" : "Not acknowledged yet"}
+                  <span className="block text-slate-400 font-normal">{ack.state === "waiting" ? "Due" : "Was due"} by {when(ack.due)}</span>
+                </dd>
+              </div>
+            )}
+            {reportText && report && (
+              <div>
+                <dt className="text-slate-500 flex items-center gap-1">{reportName(report)} <InfoTip term="Incident report" text={`The investigator sends the incident report to the Risk Specialist within ${settings.rcaBusinessDays} working days of discovery. A root-cause analysis is part of it for losses of medium severity and above, rapidly recovered losses and near misses; the Risk Specialist approves the root cause, or sends it back, before the case can close.`} /></dt>
+                <dd className="mt-0.5 text-slate-100" style={reportLate ? { color: "#884623", fontWeight: 600 } : undefined}>
+                  {reportText}
+                  {!report.rcaRequired && <span className="block text-slate-400 font-normal">A root-cause review is not required for this case.</span>}
+                </dd>
+              </div>
+            )}
+          </dl>
+          <div className="mt-5"><ProgressTrack steps={steps} label="Progress of the case" /></div>
           {(inc.status === "Not accepted" || inc.status === "Duplicate" || inc.status === "Returned" || inc.status === "On hold") && (
             <p className="mt-3 text-sm text-slate-300">
               <b>{inc.status === "Not accepted" ? `Not accepted${inc.notAcceptedAs ? ` (${inc.notAcceptedAs})` : ""}` : inc.status === "Returned" ? `Returned to the ${inc.returnedTo === "reporter" ? "reporter" : "owner"}` : inc.status}:</b>{" "}
@@ -401,6 +496,15 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
         <CardBand icon={ClipboardList} tone={mine ? "done" : "neutral"} title="What happens next" hint={mine ? "This case is waiting for you" : "Who has the case now"} />
         <p className="text-sm text-slate-100"><span className="text-slate-400">Waiting for:</span> {waitingFor(inc)}</p>
         {reviewOpen && <p className="text-sm text-slate-100 mt-1"><span className="text-slate-400">Linked risk review ({review!.status.toLowerCase()}):</span> waiting for the Risk Specialist. It does not hold up this case.</p>}
+        {inc.responseLevel?.awaitingConfirmation && <p className="text-sm text-slate-100 mt-1"><span className="text-slate-400">Level 3 (crisis) proposed by {inc.responseLevel.by}:</span> waiting for the Risk Specialist or the Risk Committee to confirm it. Until then the case is led as Level 2.</p>}
+        {isInvestigator(inc, user) && !route.why && (inc.status === "Closure requested" || inc.status === "Head approved" || inc.status === "HSE review") && (
+          <p className="text-xs text-slate-500 mt-1">You investigated this case, so its closure is decided by someone else.</p>
+        )}
+        {myActions.length > 0 && !can.has("requestClosure") && (
+          <p className="text-sm mt-2" style={{ color: "#26634d" }} data-my-actions>
+            You have {myActions.length} open {myActions.length === 1 ? "action" : "actions"} on this case{inc.status === "Closed" ? ", carried on after closure" : ""}. Update {myActions.length === 1 ? "it" : "them"} under “Actions” below: status, progress note and evidence.
+          </p>
+        )}
 
         {mine ? (
           <>
@@ -413,7 +517,10 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
                 ) : (
                   <ul className="mt-1 space-y-1">{gaps.map((g) => <li key={g} className="text-sm text-slate-200 flex gap-2"><span className="text-slate-500">○</span>{g}</li>)}</ul>
                 )}
-                <p className="text-xs text-slate-500 mt-2">Record findings under “Investigation” and actions under “Actions”, further down this page.</p>
+                <p className="text-xs text-slate-500 mt-2">
+                  Record findings under “Investigation” and actions under “Actions”, further down this page.
+                  {risk && report?.rcaRequired && " The root cause is reviewed before closure: send the incident report once the findings and the root cause are recorded."}
+                </p>
               </div>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
@@ -421,13 +528,16 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
               {mainBtn("verify", "Verify and assign")}
               {!inc.owner && mainBtn("triage", "Triage and assign")}
               {mainBtn("acknowledge", "Acknowledge the assignment", () => run({ type: "acknowledge" }, "Assignment acknowledged. The case is now yours to investigate."))}
+              {mainBtn("submitRca", report?.rcaRequired ? "Send the incident report and root cause" : "Send the incident report", () => run({ type: "submitRca" }, report?.rcaRequired ? "Incident report sent. The root cause is now waiting to be reviewed." : "Incident report sent."))}
               {can.has("requestClosure") && (
-                <button type="button" data-cmd="requestClosure" disabled={gaps.length > 0} className={primaryBtn} onClick={() => run({ type: "requestClosure" }, risk ? "Closure requested. The Department Head has been alerted." : "Sent for HSE review.")}>
+                <button type="button" data-cmd="requestClosure" disabled={gaps.length > 0} className={primaryBtn} onClick={() => run({ type: "requestClosure" }, risk ? "Closure requested." : "Sent for HSE review.")}>
                   {risk ? "Request closure" : "Send for HSE review"} <ArrowRight size={14} />
                 </button>
               )}
-              {mainBtn("approve", "Approve the closure", () => run({ type: "approve" }, "Closure approved. The Risk Specialist will verify and close."))}
-              {mainBtn("close", risk ? "Verify and close" : "Verify evidence and close", () => run({ type: "close" }, `${inc.ref} is closed.`))}
+              {mainBtn("reviewRca", "Approve the root cause", () => run({ type: "reviewRca", approve: true, reason: "" }, "Root cause approved. The owner can now request closure."))}
+              {confirmLevel && mainBtn("setResponseLevel", "Confirm or change Level 3")}
+              {mainBtn("approve", "Approve the closure", () => run({ type: "approve" }, "Closure approved."))}
+              {mainBtn("close", route.closer === "Department Head" ? "Approve and close" : risk ? "Verify and close" : "Verify evidence and close", () => run({ type: "close" }, openActions.length ? `${inc.ref} is closed. ${openActions.length} follow-up ${openActions.length === 1 ? "action stays" : "actions stay"} open with ${openActions.length === 1 ? "its owner" : "their owners"}.` : `${inc.ref} is closed.`))}
               {mainBtn("startRiskReview", "Start the risk review", () => run({ type: "startRiskReview" }, "Risk review started."))}
               {mainBtn("completeRiskReview", "Complete the risk review")}
               {mainBtn("resume", "Resume the case", () => run({ type: "resume" }, "Case resumed."))}
@@ -452,6 +562,9 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
         {is("verify") && <VerifyForm inc={inc} risks={risks} run={run} onCancel={close} />}
         {is("triage") && <TriageForm inc={inc} run={run} onCancel={close} />}
         {is("reassign") && <ReassignForm inc={inc} run={run} onCancel={close} />}
+        {is("reclassify") && <ReclassifyForm inc={inc} run={run} onCancel={close} />}
+        {is("setResponseLevel") && <LevelForm inc={inc} canConfirm={mayConfirmLevel3(user)} run={run} onCancel={close} />}
+        {is("reviewRca") && <ReasonForm title="Send the incident report back" label="What needs to be corrected?" hint="The owner sees this reason and sends the report again." cta="Send it back" onCancel={close} onSubmit={(reason) => run({ type: "reviewRca", approve: false, reason }, "Report sent back to the owner.")} />}
         {is("completeRiskReview") && <RiskReviewForm inc={inc} risks={risks} run={run} onCancel={close} />}
         {is("returnToReporter") && <ReasonForm title="Ask the reporter to clarify" label="What do you need from the reporter?" cta="Return to the reporter" onCancel={close} onSubmit={(reason) => run({ type: "returnToReporter", reason }, "Returned to the reporter.")} />}
         {is("duplicate") && <ReasonForm title="Mark as a duplicate" label="Which report does this duplicate?" hint="Give the other reference. A duplicate is kept as a record but is not counted." cta="Mark as duplicate" onCancel={close} onSubmit={(reason) => run({ type: "duplicate", reason }, "Marked as a duplicate.")} />}
@@ -485,8 +598,13 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
               <Line label="Why a risk matter">{inc.risk.relevance}</Line>
               <Line label="Linked risk">
                 {linkedRisk ? (
-                  <button type="button" className={`${linkBtn} !text-sm !whitespace-normal text-left`} onClick={() => navigate({ module: "Enterprise Risk", tab: "Risk Register" })}>{linkedRisk.id} · {linkedRisk.title}</button>
-                ) : inc.risk.proposedRisk ? `New risk proposed: ${inc.risk.proposedRisk}` : ""}
+                  <>
+                    <button type="button" className={`${linkBtn} !text-sm !whitespace-normal text-left`} onClick={() => navigate({ module: "Enterprise Risk", tab: "Risk Register" })}>{linkedRisk.id} · {linkedRisk.title}</button>
+                    {wfOf(linkedRisk).stage !== "Registered" && (
+                      <span className="block text-xs text-slate-400 mt-0.5" data-raised-risk>{inc.risk.proposedRisk ? "Drafted from this report. " : ""}Not in the risk register yet: {wfOf(linkedRisk).stage.toLowerCase()}.</span>
+                    )}
+                  </>
+                ) : inc.risk.riskId ? inc.risk.riskId : inc.risk.proposedRisk ? `New risk proposed: ${inc.risk.proposedRisk}` : ""}
               </Line>
               <Line label="Impact ratings">
                 {[["Financial", inc.risk.impacts.financial], ["Reputation", inc.risk.impacts.reputational], ["Disruption", inc.risk.impacts.disruption], ["Staff", inc.risk.impacts.staff]].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(" · ")}
@@ -524,6 +642,7 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
             <Line label="Root cause">{inc.investigation.rootCause}</Line>
             <Line label="Lessons learned">{inc.investigation.lessons}</Line>
             {risk && <Line label="Risk review outcome">{inc.investigation.riskReviewOutcome}</Line>}
+            {risk && reportText && report && <Line label={reportName(report)}>{`${reportText}${inc.rca?.status === "Sent back" && inc.rca.reason ? `\nSent back by ${inc.rca.decidedBy}: ${inc.rca.reason}` : inc.rca?.status === "Approved" && inc.rca.decidedBy ? `\nApproved by ${inc.rca.decidedBy}, ${when(inc.rca.decidedAt)}` : ""}`}</Line>}
           </dl>
           {can.has("saveInvestigation") && !is("saveInvestigation") && (
             <button type="button" data-cmd="saveInvestigation" className={`${ghostBtn} mt-3`} onClick={() => setOpen({ kind: "saveInvestigation" })}>{inc.investigation.at ? "Edit the findings" : "Record the findings"}</button>
@@ -535,17 +654,18 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
       )}
 
       <Disclosure key={`act-${user.name}-${inc.status}`} title="Actions" icon={<ListChecks size={16} />} defaultOpen={can.has("saveAction") || can.has("acceptAction")}
-        sub="Corrective actions fix what happened. Preventive actions stop it happening again."
+        sub={`Corrective actions fix what happened. Preventive actions stop it happening again. The person doing an action reports its status and evidence; the ${responsibleTeam(inc.stream)} checks the evidence and closes it.`}
         badge={<>
           <Tag tone="grey">{inc.actions.length} {inc.actions.length === 1 ? "action" : "actions"}</Tag>
-          {openActions.length > 0 && <Tag tone="blue">{openActions.length} still open</Tag>}
-          {overdue.length > 0 && <Tag tone="clay">{overdue.length} overdue</Tag>}
+          {openActions.length > 0 && <Tag tone={followUps.length ? "sand" : "blue"}>{followUps.length ? `${followUps.length} follow-up ${followUps.length === 1 ? "action" : "actions"} open after closure` : `${openActions.length} ${openActions.length === 1 ? "action" : "actions"} still open`}</Tag>}
+          {overdue.length > 0 && <Tag tone="clay">{overdue.length} {overdue.length === 1 ? "action" : "actions"} overdue</Tag>}
         </>}>
         {inc.actions.length === 0 && <p className="text-sm text-slate-400">No actions have been recorded yet.</p>}
         <div className="space-y-2">
           {inc.actions.map((x) => {
             const late = actionOverdue(x, today());
-            const editable = can.has("saveAction") && (isOwner(inc, user) || x.owner === user.name);
+            const rights = actionRights(inc, x, user);
+            const editable = rights.update;
             const editing = open?.kind === "action" && open.ref === x.ref;
             const accepting = open?.kind === "acceptAction" && open.ref === x.ref;
             return (
@@ -561,8 +681,10 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
                   <span>Owner: {x.owner}</span>
                   <span style={late ? { color: "#884623", fontWeight: 600 } : undefined}>Due {when(x.due)}{late ? " (overdue)" : ""}</span>
                   <span>{x.progress}% done</span>
+                  {x.note && <span>Note: {x.note}</span>}
                   {x.blocker && <span>Blocked by: {x.blocker}</span>}
                   {x.evidence && <span>Evidence: {x.evidence}</span>}
+                  {x.verified && <span>Evidence checked and action closed by {x.verified.by}, {when(x.verified.at)}</span>}
                   {x.acceptance && <span>Accepted as open by {x.acceptance.by}: {x.acceptance.reason}</span>}
                 </div>
                 {!editing && !accepting && (editable || (can.has("acceptAction") && x.critical && !actionDone(x) && !x.acceptance)) && (
@@ -573,16 +695,16 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
                     )}
                   </div>
                 )}
-                {editing && <ActionForm inc={inc} action={x} caseOwner={isOwner(inc, user)} run={run} onCancel={close} />}
+                {editing && <ActionForm inc={inc} action={x} rights={rights} run={run} onCancel={close} />}
                 {accepting && <ReasonForm title={`Accept closing with ${x.ref} still open`} label="Reason" hint="Your name, the time and this reason are recorded on the action." cta="Accept" onCancel={close} onSubmit={(reason) => run({ type: "acceptAction", ref: x.ref, reason }, "Acceptance recorded.")} />}
               </div>
             );
           })}
         </div>
-        {can.has("saveAction") && isOwner(inc, user) && !(open?.kind === "action" && open.ref === null) && (
+        {newAction.manage && !(open?.kind === "action" && open.ref === null) && (
           <button type="button" data-act="add-action" className={`${ghostBtn} mt-3`} onClick={() => setOpen({ kind: "action", ref: null })}><Plus size={14} /> Add an action</button>
         )}
-        {open?.kind === "action" && open.ref === null && <ActionForm inc={inc} action={null} caseOwner run={run} onCancel={close} />}
+        {open?.kind === "action" && open.ref === null && <ActionForm inc={inc} action={null} rights={newAction} run={run} onCancel={close} />}
       </Disclosure>
 
       {review && (
@@ -599,7 +721,7 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
         </Disclosure>
       )}
 
-      <Disclosure title="Evidence" icon={<Paperclip size={16} />} sub="Files attached to the case. In this demo only the file names are kept."
+      <Disclosure title="Evidence" icon={<Paperclip size={16} />} sub="Files attached to the case. Only the file names are kept here, not the files. A restricted file stays restricted if the case moves to the other type."
         badge={<Tag tone="grey">{inc.evidence.length} {inc.evidence.length === 1 ? "file" : "files"}</Tag>}>
         {evidence.length === 0 && hiddenEvidence === 0 && <p className="text-sm text-slate-400">No files were attached.</p>}
         <ul className="space-y-1.5">
@@ -614,20 +736,18 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
         {hiddenEvidence > 0 && <p className="text-sm text-slate-400 mt-2 flex items-center gap-1.5"><Lock size={13} /> {hiddenEvidence} restricted {hiddenEvidence === 1 ? "file is" : "files are"} visible to the HSE team only.</p>}
       </Disclosure>
 
-      <Disclosure title="Alerts sent" icon={<Bell size={16} />} sub="Who was told, and how. In this demo alerts are recorded here, not actually sent."
-        badge={<Tag tone="grey">{notifications.length} {notifications.length === 1 ? "alert" : "alerts"}</Tag>}>
-        {notifications.length === 0 ? <p className="text-sm text-slate-400">No alerts to show.</p> : (
+      <Disclosure title="Notices" icon={<Bell size={16} />} sub="Who is told about each step. A notice appears in the portal for that person: nothing is sent by email or to a phone."
+        badge={<Tag tone="grey">{notifications.length} {notifications.length === 1 ? "notice" : "notices"}</Tag>}>
+        {notifications.length === 0 ? <p className="text-sm text-slate-400">No notices to show.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-slate-500"><th className="py-1.5 pr-3 font-medium">When</th><th className="py-1.5 pr-3 font-medium">Alert</th><th className="py-1.5 pr-3 font-medium">Sent to</th><th className="py-1.5 pr-3 font-medium">Sent by</th><th className="py-1.5 font-medium">Delivery</th></tr></thead>
+              <thead><tr className="text-left text-xs text-slate-500"><th className="py-1.5 pr-3 font-medium">When</th><th className="py-1.5 pr-3 font-medium">Notice</th><th className="py-1.5 font-medium">Shown in the portal to</th></tr></thead>
               <tbody>
                 {notifications.map((n, i) => (
                   <tr key={i} className="border-t border-line align-top">
                     <td className="py-1.5 pr-3 text-xs text-slate-500 whitespace-nowrap">{when(n.at)}</td>
                     <td className="py-1.5 pr-3 text-slate-100">{n.event}</td>
-                    <td className="py-1.5 pr-3 text-slate-300">{n.to}</td>
-                    <td className="py-1.5 pr-3 text-xs text-slate-400">{n.channels.join(", ")}</td>
-                    <td className="py-1.5 text-xs"><Tag tone={n.delivery === "Delivered" ? "green" : "clay"}>{n.delivery}</Tag>{n.note && <div className="text-slate-500 mt-1 max-w-xs">{n.note}</div>}</td>
+                    <td className="py-1.5 text-slate-300">{n.to}</td>
                   </tr>
                 ))}
               </tbody>
@@ -636,20 +756,9 @@ export const CaseDetail = ({ id, back, edit, navigate, actAs }: Props) => {
         )}
       </Disclosure>
 
-      <Disclosure title="History" icon={<History size={16} />} sub="Every decision on the case: who, when and why. It cannot be edited."
+      <Disclosure title="History" icon={<History size={16} />} sub="Every decision on the case: who, when, why, and the values before and after. It cannot be edited."
         badge={<Tag tone="grey">{history.length} {history.length === 1 ? "entry" : "entries"}</Tag>}>
-        <ol className="space-y-2.5">
-          {[...history].reverse().map((h, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: "#3073b4" }} />
-              <div className="min-w-0">
-                <div className="text-sm text-slate-100">{h.action}</div>
-                <div className="text-xs text-slate-500">{h.by} ({h.role}) · {when(h.at)}{h.before || h.after ? ` · ${[h.before, h.after].filter(Boolean).join(" → ")}` : ""}</div>
-                {h.reason && <div className="text-xs text-slate-300 mt-0.5">Reason: {h.reason}</div>}
-              </div>
-            </li>
-          ))}
-        </ol>
+        <ChangeHistory entries={toChangeEntries(history)} empty="Nothing has been recorded on this case yet." limit={8} />
       </Disclosure>
 
       <Disclosure title="Comments" icon={<MessageSquare size={16} />} sub="Messages between the people on the case."

@@ -1,25 +1,86 @@
-// @ts-nocheck
-import { GitBranch, Globe, Layers, Network, PlugZap, Settings, UserCheck } from "lucide-react";
-import { FeatureTile } from "@/components/ui/FeatureTile";
-import { InfoTip } from "@/components/ui/InfoTip";
+"use client";
+import { useState } from "react";
+import { GitBranch, Grid3x3, RotateCcw, Scale, Settings, SlidersHorizontal } from "lucide-react";
+import { Card } from "@/components/ui/Card";
+import { CardBand } from "@/components/ui/CardBand";
 import { SectionTitle } from "@/components/ui/SectionTitle";
+import { TabBar } from "@/components/ui/TabBar";
+import { toast } from "@/lib/toast";
+import { useAssurance } from "@/store/assurance";
+import { useBcm } from "@/store/bcm";
+import { useGrc } from "@/store/grc";
+import { useIsms } from "@/store/isms";
+import { RatingMethod } from "./RatingMethod";
+import { Rules } from "./Rules";
+import { WhoApproves } from "./WhoApproves";
 
-/* One short line stays on the tile; the full description opens from the "?" beside the title. */
-const AREAS = [
-  { icon: Network, tone: "teal", t: "Governance structure editor", s: "Who sits where, and who approves what.", d: "Drag-and-drop hierarchy. Assign people, delegates, approval and escalation authority per role. The structure drives permissions, workflows and dashboards everywhere." },
-  { icon: GitBranch, tone: "progress", t: "Workflow engine", s: "The approval steps each record goes through.", d: "Configurable approval chains for risk proposal, assessment, treatment, acceptance, BIA, BCP and SoA approval and incident escalation, with delegation, time limits and return for clarification." },
-  { icon: Layers, tone: "plum", t: "Risk taxonomy & methodology", s: "Categories, scoring scales and appetite.", d: "Configure categories, scoring scales, impact dimensions, the residual matrix and appetite thresholds. Changes are versioned and need GRC Owner approval." },
-  { icon: UserCheck, tone: "done", t: "Training & competency", s: "What each role must know, and who has done it.", d: "Required competency per governance role (basic, intermediate, advanced), assigned trainings, quiz scores, exercise participation and certification status." },
-  { icon: Globe, tone: "neutral", t: "Standards manager", s: "Add a standard and map its clauses.", d: "Add any future standard, define its clauses and the documents, processes and evidence each one needs, and map them to live modules." },
-  { icon: PlugZap, tone: "attention", t: "Integrations", s: "Connections to the other systems you use.", d: "Service desk (incidents), business intelligence dashboards, chat and email (notifications and approvals), and import and export with finance and other GRC tools." },
+const TABS = ["Rules", "Who approves what", "Rating method", "Not in this prototype"] as const;
+type Tab = (typeof TABS)[number];
+const ICONS = { Rules: Scale, "Who approves what": GitBranch, "Rating method": Grid3x3, "Not in this prototype": SlidersHorizontal };
+
+/* What the earlier version of this page described as configurable. None of it can be set up here. */
+const NOT_BUILT: [string, string][] = [
+  ["Organisation structure", "The chart under Governance is sample data. People, sections and reporting lines cannot be edited."],
+  ["Approval routes", "The routes are fixed and shown under Who approves what. They cannot be re-routed or delegated."],
+  ["Risk categories and scoring scales", "Fixed by the approved register method, shown under Rating method."],
+  ["Training and competency", "Not built. The Learning & Development pages are guidance only; nothing is assigned or tracked per person."],
+  ["Adding a standard", "The four standards and their clauses are fixed sample content. Each clause is assessed in Compliance Mapping."],
+  ["Connections to other systems", "None. No email, message or file leaves this prototype, and nothing is read from other systems. Records are kept in this browser only."],
 ];
 
+/** Puts every record back to the sample data the demonstration starts from. Asks twice, because it cannot be undone. */
+const ResetDemo = () => {
+  const user = useGrc((s) => s.user);
+  const [sure, setSure] = useState(false);
+  if (user.role !== "GRC Administrator") return null;
+  const reset = () => {
+    useGrc.getState().resetDemo();
+    useBcm.getState().resetDemo();
+    useIsms.getState().resetDemo();
+    useAssurance.getState().resetDemo();
+    setSure(false);
+    toast("The demonstration data is back to its starting point.", "success");
+  };
+  return (
+    <Card className="p-5 max-w-3xl mt-4" data-reset-demo>
+      <CardBand icon={RotateCcw} tone="attention" title="Start the demonstration again" hint="Records are kept in this browser only. This clears everything entered here and reloads the sample data." />
+      {sure ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-slate-200">Everything entered in this browser will be removed. This cannot be undone.</span>
+          <button type="button" onClick={reset} className="rounded-xl bg-rose-700 text-white px-4 py-2 text-sm font-semibold hover:bg-rose-800">Yes, reset the data</button>
+          <button type="button" onClick={() => setSure(false)} className="rounded-xl border border-slate-600 px-4 py-2 text-sm text-slate-200">Cancel</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setSure(true)} className="rounded-xl border border-slate-600 px-4 py-2 text-sm text-slate-200 hover:border-rose-400">Reset the demonstration data</button>
+      )}
+    </Card>
+  );
+};
+
 /* ════════════════════════ ADMIN MODULE ════════════════════════ */
-export const Admin = () => (
-  <div>
-    <SectionTitle icon={Settings} title="Administration" sub="Where the solution itself is set up: structure, workflows, method, competency, standards and connections." />
-    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {AREAS.map(c => <FeatureTile key={c.t} icon={c.icon} tone={c.tone} title={c.t} text={c.s} tip={<InfoTip term={c.t} text={c.d} size={13} />} />)}
+export const Admin = () => {
+  const [tab, setTab] = useState<Tab>("Rules");
+  return (
+    <div>
+      <SectionTitle icon={Settings} title="Administration" sub="The rules the workflows follow: risk appetite, time limits, who approves what and the rating method." />
+      <TabBar tabs={TABS} icons={ICONS} active={tab} onChange={setTab} />
+      {tab === "Rules" && <Rules />}
+      {tab === "Who approves what" && <WhoApproves />}
+      {tab === "Rating method" && <RatingMethod />}
+      {tab === "Not in this prototype" && (
+        <Card className="p-5 max-w-3xl">
+          <CardBand icon={SlidersHorizontal} tone="neutral" title="Not configurable in this prototype" hint="Listed so nobody looks for a setting that is not there." />
+          <ul className="space-y-2">
+            {NOT_BUILT.map(([t, d]) => (
+              <li key={t} className="rounded-xl bg-inset px-4 py-2.5">
+                <div className="text-sm font-medium text-slate-100">{t}</div>
+                <div className="text-xs text-slate-400 mt-0.5">{d}</div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {tab === "Not in this prototype" && <ResetDemo />}
     </div>
-  </div>
-);
+  );
+};

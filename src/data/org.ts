@@ -39,7 +39,7 @@ export const ORG: OrgNode[] = [
               { id: "u-sara", name: "Sara Lin", title: "Risk Champion · Finance", dept: "Finance", role: "Champion", tasks: [
                 { t: "Complete assessment voting for ERM-006", due: "2026-06-18", status: "Open", go: { module: "Enterprise Risk", tab: "Assessment Workshop" } },
                 { t: "Upload Q2 budget-control evidence", due: "2026-06-20", status: "Open", go: { module: "Enterprise Risk", tab: "Controls & Reassessment" } },
-                { t: "Review payroll BIA-FIN-01 dependencies", due: "2026-06-25", status: "In Progress", go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
+                { t: "Review payroll BIA-FIN dependencies", due: "2026-06-25", status: "In Progress", go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
               ]},
               { id: "u-mariam", name: "Mariam Saleh", title: "Treasury Officer", dept: "Finance", role: "Staff", tasks: [
                 { t: "Acknowledge BCM awareness training", due: "2026-06-30", status: "Open", go: { module: "Administration" } },
@@ -49,7 +49,7 @@ export const ORG: OrgNode[] = [
             staff: [
               { id: "u-noor", name: "Noor Aldin", title: "Head of Finance", dept: "Finance", role: "Department Head", tasks: [
                 { t: "Approve ERM-006 treatment plan", due: "2026-06-19", status: "Open", go: { module: "Enterprise Risk", tab: "Treatment" } },
-                { t: "Sign off payroll BIA-FIN-01", due: "2026-06-22", status: "Open", go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
+                { t: "Sign off payroll BIA-FIN", due: "2026-06-22", status: "Open", go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
               ]},
             ]},
         ]},
@@ -129,7 +129,7 @@ export const ORG: OrgNode[] = [
               ]},
               { id: "u-lena", name: "Lena Kovac", title: "BCM Specialist", dept: "GRC", role: "BCM Specialist", tasks: [
                 { t: "Schedule 2026 exercise programme — CA-028", due: "2026-06-20", status: "In Progress", go: { module: "Corrective Actions" } },
-                { t: "Approve BIA-IT-01 & BIA-OPS-01", due: "2026-06-23", status: "Open", go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
+                { t: "Approve BIA-IT & BIA-OPS", due: "2026-06-23", status: "Open", go: { module: "Business Continuity", tab: "Business Impact Analysis" } },
               ]},
             ]},
         ]},

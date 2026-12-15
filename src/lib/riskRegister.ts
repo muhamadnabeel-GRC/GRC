@@ -175,6 +175,8 @@ export interface RegisterFilter {
   priority?: boolean;
   /** Only risks with no current control recorded */
   noControls?: boolean;
+  /** Appetite check: applied by the screen, which knows the appetite rules in force */
+  appetite?: "above" | "within" | "action" | "";
   /** Everything one department can see: its own risks and those shared with it */
   scope?: string;
   q?: string;

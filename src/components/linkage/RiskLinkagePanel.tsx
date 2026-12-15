@@ -7,7 +7,7 @@ import type { GlossaryKey } from "@/lib/glossary";
 import { assetProcesses, floorViolations, type IntegrationFinding, type LinkageContext, type RiskLinkage } from "@/lib/linkage";
 import { residualClass, rtoPriority, tfLabel } from "@/lib/methodology";
 import { toast } from "@/lib/toast";
-import { nextActionId, useGrc } from "@/store/grc";
+import { useGrc } from "@/store/grc";
 import { RES_COLORS } from "@/styles/theme";
 import type { Asset } from "@/types/domain";
 
@@ -45,24 +45,23 @@ const Empty = ({ children }: { children: ReactNode }) => <div className="text-xs
 export const useRaiseAction = () => {
   const actions = useGrc((s) => s.actions);
   const raise = (f: IntegrationFinding, owner: string) => {
-    const { addAction, log } = useGrc.getState();
-    const id = nextActionId(useGrc.getState().actions);
+    const { raiseAction, risks, user } = useGrc.getState();
     const target = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
-    addAction({
-      id,
-      source: "Integration Finding",
+    // The store applies the rules (who may raise, what is required), gives the next id and logs it.
+    const res = raiseAction({
+      source: "Integration finding",
       desc: f.recommendation,
       risk: f.riskId ?? null,
+      dept: risks.find((r) => r.id === f.riskId)?.dept ?? user.dept,
       owner,
       target,
       priority: f.severity === "high" ? "High" : "Medium",
-      status: "Open",
       clause: f.standard ?? "",
       note: `${f.title} — ${f.detail}`,
       findingId: f.id,
     });
-    log({ action: "raised", object: id, module: "Corrective Actions", category: "Record created", detail: `Raised from integration finding: ${f.title}` });
-    toast(`${id} raised in Corrective Actions`, "success");
+    if (!res.ok) { toast(res.error, "error"); return; }
+    toast(`${res.action.id} raised in Corrective Actions`, "success");
   };
   const raisedFor = (f: IntegrationFinding) => actions.find((a) => a.findingId === f.id);
   return { raise, raisedFor };

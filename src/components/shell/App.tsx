@@ -11,14 +11,18 @@ import { NotificationBell } from "@/components/shell/NotificationBell";
 import { RiskDrawer } from "@/components/shell/RiskDrawer";
 import { Toaster } from "@/components/shell/Toaster";
 import { Card } from "@/components/ui/Card";
-import { ACTIONS } from "@/data/actions";
-import { BIA_ROWS } from "@/data/bia";
-import { MODULES, NAV_GROUPS, ROLES, STANDARDS } from "@/data/constants";
+import { isOverdue } from "@/lib/actions";
+import { continuityReadiness } from "@/lib/continuity";
+import { MODULES, NAV_GROUPS, ROLES } from "@/data/constants";
 import { integratedCompliance, standardCompliance, systemCompliance } from "@/lib/compliance";
 import { DEPTS } from "@/data/org";
 import { KRIS } from "@/data/risks";
 import { riskResidual } from "@/lib/methodology";
+import { officialRisks } from "@/lib/riskWorkflow";
+import { useBcm } from "@/store/bcm";
 import { personaFor, useGrc } from "@/store/grc";
+import { useAssessedStandards, useAssurance } from "@/store/assurance";
+import { useIsms } from "@/store/isms";
 import { ActivityLog } from "@/modules/activity/ActivityLog";
 import { Admin } from "@/modules/admin/Admin";
 import { BCM } from "@/modules/bcm/BCM";
@@ -47,8 +51,17 @@ export default function App() {
   const [aiOpen, setAiOpen] = useState(false);
   // The risk register lives with the other saved records, so edits in one module show everywhere.
   const risks = useGrc(s => s.risks);
+  const actions = useGrc(s => s.actions);
+  const standards = useAssessedStandards();
+  const bcmAnalyses = useBcm(s => s.analyses), bcmPlans = useBcm(s => s.plans), bcmExercises = useBcm(s => s.exercises);
+  const readiness = useMemo(() => continuityReadiness({ analyses: bcmAnalyses, plans: bcmPlans, exercises: bcmExercises }, new Date().toISOString().slice(0, 10)), [bcmAnalyses, bcmPlans, bcmExercises]);
+  // Other modules read the official register only: risks approved into it with a released assessment.
+  const official = useMemo(() => officialRisks(risks), [risks]);
   // Restore saved edits (risks, asset ratings, overrides, actions, audit trail) after mount.
   useEffect(() => { useGrc.persist.rehydrate(); }, []);
+  useEffect(() => { useAssurance.persist.rehydrate(); }, []);
+  useEffect(() => { useBcm.persist.rehydrate(); }, []);
+  useEffect(() => { useIsms.persist.rehydrate(); }, []);
   // The acting user for audit entries follows the role selector until real auth lands.
   useEffect(() => { useGrc.getState().setUser(personaFor(role, myDept)); }, [role, myDept]);
   const addRisk = (r) => useGrc.getState().addRisk(r);
@@ -65,9 +78,9 @@ export default function App() {
   // Cleared when the page is opened from the side menu instead.
   const [jump, setJump] = useState({});
 
-  const navigate = ({ module: m, tab, filter, view }) => {
+  const navigate = ({ module: m, tab, filter, view, focus }) => {
     setModule(m);
-    setJump({ dashTab: m === "Dashboard" ? tab : undefined, dashView: m === "Dashboard" ? view : undefined, ermFilter: m === "Enterprise Risk" ? filter : undefined });
+    setJump({ dashTab: m === "Dashboard" ? tab : undefined, dashView: m === "Dashboard" ? view : undefined, ermFilter: m === "Enterprise Risk" ? filter : undefined, ermFocus: m === "Enterprise Risk" ? focus : undefined });
     if (tab) {
       if (m === "Enterprise Risk") setErmTab(tab);
       if (m === "Business Continuity") setBcmTab(tab);
@@ -83,9 +96,9 @@ export default function App() {
   }, []);
 
   const aiContext = useMemo(() => {
-    const e = risks.map(r => ({ ...r, res: riskResidual(r) }));
-    return `${e.length} risks (${e.filter(r => r.res === "Active Management").length} Active Management, ${e.filter(r => r.res === "Continuous Review").length} Continuous Review); KRI breaches: ${KRIS.filter(k => k.status === "Red").map(k => k.name).join("; ")}; overdue actions: ${ACTIONS.filter(a => a.status === "Overdue").map(a => a.id + " " + a.desc).join("; ")}; BCM readiness 71%, ${BIA_ROWS.filter(b => b.critical).length} critical processes; compliance (met counts in full, partly met counts half): ${STANDARDS.map(s => `${s.name} ${standardCompliance(s).pct}%`).join(", ")}; integrated compliance ${integratedCompliance(systemCompliance(STANDARDS))}%. Current user role: ${role}, viewing module: ${module}.`;
-  }, [risks, role, module]);
+    const e = official.map(r => ({ ...r, res: riskResidual(r) }));
+    return `${e.length} risks (${e.filter(r => r.res === "Active Management").length} Active Management, ${e.filter(r => r.res === "Continuous Review").length} Continuous Review); KRI breaches: ${KRIS.filter(k => k.status === "Red").map(k => k.name).join("; ")}; overdue actions: ${actions.filter(a => isOverdue(a, new Date().toISOString().slice(0, 10))).map(a => a.id + " " + a.desc).join("; ")}; continuity readiness ${readiness.pct}% (${readiness.ready} of ${readiness.total} critical and high processes ready); compliance (met counts in full, partly met counts half): ${standards.map(s => `${s.name} ${standardCompliance(s).pct}%`).join(", ")}; integrated compliance ${integratedCompliance(systemCompliance(standards))}%. Current user role: ${role}, viewing module: ${module}.`;
+  }, [official, actions, standards, readiness, role, module]);
 
   return (
     <div className="h-screen flex text-slate-100 app-canvas">
@@ -146,11 +159,11 @@ export default function App() {
             <kbd className="text-xs text-slate-500 rounded-md px-1.5 py-0.5 ml-auto bg-slate-800 border border-slate-700">⌘K</kbd>
           </button>
           <div className="ml-auto flex items-center gap-3">
-            <NotificationBell role={role} deptScope={deptScope} navigate={navigate} onOpenAll={() => setModule("My Work")} />
+            <NotificationBell navigate={navigate} onOpenAll={() => setModule("My Work")} />
             <div className="hidden md:flex items-center gap-2 text-xs text-slate-500"><Building2 size={13} /> Demo Organization</div>
-            <select value={role} onChange={e => { setRole(e.target.value); setModule("Dashboard"); setJump({}); }} aria-label="Role"
+            <select value={role} onChange={e => { setRole(e.target.value); setModule("Dashboard"); setJump({}); }} aria-label="Role" title="Demonstration: choose whose view you see. Each role sees its own queue and buttons."
               className="text-sm rounded-full border px-3.5 py-2 font-medium">
-              {ROLES.map(r => <option key={r}>{r}</option>)}
+              {ROLES.map(r => <option key={r} value={r}>{r === "GRC Administrator" ? "Risk Specialist (GRC Administrator)" : r}</option>)}
             </select>
             {(role === "Department Head" || role === "Risk / BCM Champion") && (
               <select value={myDept} onChange={e => setMyDept(e.target.value)} aria-label="Department"
@@ -166,19 +179,19 @@ export default function App() {
           <div className="p-6 pl-9 lg:pr-8 lg:pl-11 lg:py-7 min-h-full">
           {module === "Home" && <LandingHub navigate={navigate} role={role} />}
           {module === "Governance" && <Governance navigate={navigate} />}
-          {module === "Dashboard" && <DashboardModule risks={risks} role={role} startTab={jump.dashTab} startView={jump.dashView} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}
-          {module === "My Work" && <MyWork role={role} deptScope={deptScope} navigate={navigate} />}
+          {module === "Dashboard" && <DashboardModule risks={official} role={role} startTab={jump.dashTab} startView={jump.dashView} openRisk={setSelRisk} openAsset={setSelAsset} navigate={navigate} deptScope={deptScope} />}
+          {module === "My Work" && <MyWork navigate={navigate} />}
           {module === "Learning & Development" && <Learning navigate={navigate} />}
           {module === "Activity Log" && <ActivityLog deptScope={deptScope} />}
-          {module === "Enterprise Risk" && <ERM navigate={navigate} risks={risks} startFilter={jump.ermFilter} openAsset={setSelAsset} addRisk={addRisk} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
-          {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={risks} addRisk={addRisk} />}
-          {module === "Information Security" && <InfoSec navigate={navigate} tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={risks} deptScope={deptScope} openAsset={setSelAsset} addRisk={addRisk} />}
-          {module === "Policies & Procedures" && <Policies risks={risks} deptScope={deptScope} navigate={navigate} openRisk={setSelRisk} tab={polTab} setTab={setPolTab} />}
-          {module === "Compliance Mapping" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Compliance mapping is managed centrally</div><p className="text-sm text-slate-500 mt-1.5">Clause-level mapping and evidence approval sit with the GRC Owner, CISO and BCM Specialist. Your department contributes through assigned corrective actions and evidence requests, which appear in your Corrective Actions module.</p></Card> : <Compliance />)}
+          {module === "Enterprise Risk" && <ERM navigate={navigate} risks={risks} startFilter={jump.ermFilter} startFocus={jump.ermFocus} openAsset={setSelAsset} addRisk={addRisk} openRisk={setSelRisk} tab={ermTab} setTab={setErmTab} deptScope={deptScope} />}
+          {module === "Business Continuity" && <BCM tab={bcmTab} setTab={setBcmTab} navigate={navigate} deptScope={deptScope} openRisk={setSelRisk} openAsset={setSelAsset} risks={official} addRisk={addRisk} />}
+          {module === "Information Security" && <InfoSec navigate={navigate} tab={isTab} setTab={setIsTab} openRisk={setSelRisk} risks={official} deptScope={deptScope} openAsset={setSelAsset} addRisk={addRisk} />}
+          {module === "Policies & Procedures" && <Policies risks={official} deptScope={deptScope} navigate={navigate} openRisk={setSelRisk} tab={polTab} setTab={setPolTab} />}
+          {module === "Compliance Mapping" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Compliance mapping is managed centrally</div><p className="text-sm text-slate-500 mt-1.5">Each clause is assessed by the Risk Specialist. Your department contributes through the corrective actions and evidence assigned to it, which you will find in My Work.</p></Card> : <Compliance navigate={navigate} />)}
           {module === "Incidents & Issues" && <Incidents navigate={navigate} tab={incTab} setTab={setIncTab} actAs={(r, d) => { setRole(r); if (DEPTS.includes(d)) setMyDept(d); }} />}
-          {module === "Corrective Actions" && <NCCA deptScope={deptScope} risks={risks} />}
-          {module === "Reports & Analytics" && <Reports risks={risks} navigate={navigate} />}
-          {module === "Administration" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Administration is restricted</div><p className="text-sm text-slate-500 mt-1.5">Governance structure, workflow, taxonomy and standards configuration require the GRC Administrator role.</p></Card> : <Admin />)}
+          {module === "Corrective Actions" && <NCCA deptScope={deptScope} risks={official} navigate={navigate} />}
+          {module === "Reports & Analytics" && <Reports risks={official} navigate={navigate} />}
+          {module === "Administration" && (deptScope ? <Card className="p-8 max-w-xl"><Lock size={20} className="text-slate-400 mb-3" /><div className="font-semibold text-slate-100">Administration is restricted</div><p className="text-sm text-slate-500 mt-1.5">The appetite limit, deadlines and review cycles are set by the Risk Specialist. The rules in force are shown wherever they apply.</p></Card> : <Admin />)}
           </div>
         </main>
       </div>
@@ -187,7 +200,7 @@ export default function App() {
       <RiskDrawer risk={selRisk && { ...selRisk }} risks={risks} onClose={() => setSelRisk(null)} openAsset={a => { setSelRisk(null); setSelAsset(a); }} />
       <AssetDrawer asset={selAsset && { ...selAsset }} onClose={() => setSelAsset(null)} openRisk={r => setSelRisk(r)} risks={risks} />
       <ChartGradients />
-      <CommandPalette open={cmdOpen} setOpen={setCmdOpen} navigate={navigate} risks={risks} openRisk={setSelRisk} />
+      <CommandPalette open={cmdOpen} setOpen={setCmdOpen} navigate={navigate} risks={official} openRisk={setSelRisk} />
       <Toaster />
     </div>
   );

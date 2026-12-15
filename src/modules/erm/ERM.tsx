@@ -21,6 +21,9 @@ import { KRIS, VOTES } from "@/data/risks";
 import { matrixRating, riskVisible } from "@/lib/methodology";
 import { nextRiskId, nextRiskRef, registerRows } from "@/lib/riskRegister";
 import { CATEGORY_GROUPS, categoryGroup } from "@/lib/riskTaxonomy";
+import { isRegistered, officialRisks, riskTasks, similarRisks, appetiteSummary, identificationGaps, waitingOn, wfOf, workingRisk } from "@/lib/riskWorkflow";
+import { ApprovalsPanel } from "./ApprovalsPanel";
+import { todayIso } from "./workflow";
 import { AssessRisk } from "./AssessRisk";
 import { ControlsPanel } from "./ControlsPanel";
 import { MethodologyPanel } from "./MethodologyPanel";
@@ -33,19 +36,32 @@ import { LEVEL_FILL, LIFE_COLORS, RATE_COLORS, RES_COLORS } from "@/styles/theme
 import { grad, gradCss } from "@/components/charts/gradients";
 import { CardBand } from "@/components/ui/CardBand";
 
-export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope, navigate, startFilter }) => {
+export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScope, navigate, startFilter, startFocus }) => {
   const linkCtx = useLinkageContext(risks);
-  const tabs = ["Journey", "Overview", "Identify a Risk", "Assessment Workshop", "Controls & Reassessment", "Treatment", "Risk Register", "Risk Portfolio", "KRI Monitoring", "Methodology"];
+  const tabs = ["Journey", "Overview", "Approvals & Reviews", "Identify a Risk", "Assessment Workshop", "Controls & Reassessment", "Treatment", "Risk Register", "Risk Portfolio", "KRI Monitoring", "Methodology"];
   /* Filter of the consolidated register; set from the overview, the portfolio charts and the heat map. */
   const [regFilter, setRegFilter] = useState(startFilter || {});
   /* Risk to open first when moving between the working steps. */
-  const [focus, setFocus] = useState(null);
+  const [focus, setFocus] = useState(startFocus ?? null);
+  // Arriving from My Work or the bell: open the risk that was clicked.
+  const [seenFocus, setSeenFocus] = useState(startFocus ?? null);
+  if ((startFocus ?? null) !== seenFocus) { setSeenFocus(startFocus ?? null); if (startFocus) setFocus(startFocus); }
   const goStep = (t, id) => { setFocus(id); setTab(t); };
   const ismsRisks = useGrc(s => s.ismsRisks);
   const ismsCount = (id) => ismsRisks.filter(x => x.erm === id).length;
-  const allRows = useMemo(() => registerRows(risks), [risks]);
+  const settings = useGrc(s => s.settings);
+  const user = useGrc(s => s.user);
+  const today = todayIso();
+  /* The official register: only risks approved into it whose assessment has been released. */
+  const allRows = useMemo(() => registerRows(officialRisks(risks)), [risks]);
   /* Every visible risk with its calculated register fields. `res` and `rating` are the names older panels use. */
   const enriched = useMemo(() => allRows.filter(r => riskVisible(r, deptScope)).map(r => ({ ...r, res: r.residual, rating: r.inherent })), [allRows, deptScope]);
+  /* Risks in the register as they are being worked on: the assessment draft laid over the released values. */
+  const workRows = useMemo(() => registerRows(risks.filter(isRegistered).map(workingRisk)).filter(r => riskVisible(r, deptScope)).map(r => ({ ...r, res: r.residual, rating: r.inherent })), [risks, deptScope]);
+  /* Raised but not yet in the register. */
+  const incoming = useMemo(() => risks.filter(r => riskVisible(r, deptScope) && ["Draft", "Returned", "With Department Head", "With Risk Specialist", "With Risk Committee"].includes(wfOf(r).stage)), [risks, deptScope]);
+  const myTasks = useMemo(() => riskTasks(risks.filter(r => riskVisible(r, deptScope)), user, settings, today), [risks, deptScope, user, settings, today]);
+  const appetite = useMemo(() => appetiteSummary(risks.filter(r => riskVisible(r, deptScope)), settings, today), [risks, deptScope, settings, today]);
   const scopedKris = KRIS.filter(k => enriched.some(r => r.id === k.risk));
   const goRegister = (patch) => { setRegFilter(patch || {}); setTab("Risk Register"); };
 
@@ -64,26 +80,26 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   const [showSuggest, setShowSuggest] = useState(false);
   const formRef = useRef(null);
   const toForm = () => setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-  const [submitted, setSubmitted] = useState(false);
-  const submit = () => {
-    if (!form.title || !form.event) return;
-    const newId = nextRiskId(risks);
-    addRisk({
-      id: newId,
-      title: form.title,
-      statement: `Because ${form.cause || "…"}, ${form.event} may occur, resulting in ${form.impact || "…"}.`,
-      dept: form.dept, section: form.section, ref: nextRiskRef(risks, form.section), process: form.process || "—", category: form.category,
-      owner: form.owner || "To be assigned", controlOwner: "To be assigned", mitOwner: "To be assigned",
-      L: 3, I: 3, controls: [], treatments: [], lifecycle: "Submitted", treatment: "—", kri: "—", tier: form.tier, sharedWith: form.tier === 1 ? ["All"] : [],
-      links: { incidents: 0, bia: null, assets: 0, assetIds: [], infosec: [] }, review: "—",
-    });
+  const [submitted, setSubmitted] = useState(null);
+  const formGaps = identificationGaps({ title: form.title, statement: "", event: form.event, category: form.category, section: form.section, owner: form.owner });
+  const lookalikes = form.title.trim().length >= 8 ? similarRisks(form.title, form.dept, risks) : [];
+  const submit = (send) => {
+    if (form.title.trim().length < 5) return;
+    const st = useGrc.getState();
+    const risk = st.raiseRisk({ title: form.title, cause: form.cause, event: form.event, impact: form.impact, dept: form.dept, section: form.section, process: form.process, category: form.category, owner: form.owner, tier: form.tier, source: usedSuggestion ? "Policy or procedure review" : "Department" });
     if (usedSuggestion) {
-      const st = useGrc.getState();
-      st.setSuggestionStatus(usedSuggestion.id, "added", newId);
-      st.log({ action: "accepted", object: newId, module: "Enterprise Risk", category: "Record created", dept: form.dept, detail: `Risk raised from a suggestion on "${st.policies.find(d => d.id === usedSuggestion.docId)?.title || "a policy document"}"` });
+      st.setSuggestionStatus(usedSuggestion.id, "added", risk.id);
+      st.log({ action: "accepted", object: risk.id, module: "Enterprise Risk", category: "Record created", dept: form.dept, detail: `Risk raised from a suggestion on "${st.policies.find(d => d.id === usedSuggestion.docId)?.title || "a policy document"}"` });
       setUsedSuggestion(null);
     }
-    setSubmitted(newId);
+    let sent = false;
+    if (send) {
+      const res = st.riskCommand(risk.id, { type: "submit" });
+      sent = res.ok;
+      if (!res.ok) toast(res.error, "error");
+    }
+    const now = useGrc.getState().risks.find(r => r.id === risk.id);
+    setSubmitted({ id: risk.id, sent, stage: now ? wfOf(now).stage : "Draft" });
     setForm(emptyForm());
   };
 
@@ -93,12 +109,13 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   const [session, setSession] = useState({ risk: "ERM-001", stage: "voting", assessors: VOTES.map(v => v.who).concat(["Lena Kovac"]) });
   const [pickAssessors, setPickAssessors] = useState([]);
   const [wsDept, setWsDept] = useState(deptScope || "All");
-  const pendingAssessment = enriched.filter(r => ["Submitted", "Approved", "Under Review"].includes(r.lifecycle));
+  const notAssessed = (r) => wfOf(r).assessment.versions.length === 0;
+  const pendingAssessment = workRows.filter(notAssessed);
   const wsStatusOf = (r) => (r.id === session.risk && ["assign", "invited", "voting"].includes(session.stage)) ? "In progress"
-    : ["Submitted", "Approved", "Under Review"].includes(r.lifecycle) ? "To be initiated" : "Assessed";
-  const wsDeptList = deptScope ? [deptScope] : DEPTS.filter(d => enriched.some(r => r.dept === d));
-  const wsScoped = enriched.filter(r => wsDept === "All" || r.dept === wsDept);
-  const sessionRisk = enriched.find(r => r.id === session.risk);
+    : notAssessed(r) ? "To be initiated" : "Assessed";
+  const wsDeptList = deptScope ? [deptScope] : DEPTS.filter(d => workRows.some(r => r.dept === d));
+  const wsScoped = workRows.filter(r => wsDept === "All" || r.dept === wsDept);
+  const sessionRisk = workRows.find(r => r.id === session.risk);
   const avgL = (VOTES.reduce((s, v) => s + v.L, 0) / VOTES.length).toFixed(1);
   const avgI = (VOTES.reduce((s, v) => s + v.I, 0) / VOTES.length).toFixed(1);
 
@@ -164,7 +181,9 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                   <span className="text-sm font-semibold text-slate-100 w-5 text-right">{b.n}</span>
                 </button>
               ))}
-              <div className="text-xs text-slate-400 mt-2 border-t border-slate-700 pt-2">{byRes[2].n + byRes[3].n} risks currently demand treatment (Continuous Review + Active Management).</div>
+              <button data-appetite-summary onClick={() => setTab("Approvals & Reviews")} className="w-full text-left text-xs text-slate-400 mt-2 border-t border-slate-700 pt-2 hover:text-teal-300">
+                <b className={appetite.above ? "text-rose-300" : "text-emerald-300"}>{appetite.above} of {appetite.assessed} risks are above appetite</b> (limit: {settings.appetiteLimit}). {appetite.noPlan} with no approved plan, {appetite.treating} being treated, {appetite.overdue} overdue, {appetite.accepted} accepted.
+              </button>
             </Card>
             <Card className="p-5">
               <CardBand title="Where risks sit in the lifecycle" />
@@ -179,20 +198,18 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
             <Card className="p-5">
               <CardBand title="Your next moves" tone="attention" />
               <div className="space-y-2">
-                {pendingAssessment.length > 0 && (
-                  <button onClick={() => setTab("Assessment Workshop")} className="w-full text-left rounded-xl border border-amber-700 bg-amber-900 px-3 py-2.5 hover:border-amber-400 transition-colors">
-                    <div className="text-sm font-medium text-amber-100">{pendingAssessment.length} {pendingAssessment.length === 1 ? "risk is" : "risks are"} awaiting assessment</div>
-                    <div className="text-xs text-amber-300 mt-0.5">Initiate a voting workshop → step 2</div>
+                {myTasks.length === 0 && <div className="text-sm text-slate-400 rounded-xl bg-inset px-3 py-2.5">No risk step is waiting for you as {user.title}.</div>}
+                {myTasks.slice(0, 4).map((t, k) => (
+                  <button key={k} data-task={t.riskId} onClick={() => goStep(t.tab, t.riskId)} className={`w-full text-left rounded-xl border px-3 py-2.5 transition-colors ${t.overdue ? "border-rose-700 bg-rose-900 hover:border-rose-400" : "border-amber-700 bg-amber-900 hover:border-amber-400"}`}>
+                    <div className={`text-sm font-medium ${t.overdue ? "text-rose-100" : "text-amber-100"}`}>{t.what}</div>
+                    <div className={`text-xs mt-0.5 ${t.overdue ? "text-rose-300" : "text-amber-300"}`}><span className="font-mono">{t.riskId}</span> · {t.title}{t.due ? ` · due ${t.due}` : ""}{t.overdue ? " · overdue" : ""}</div>
                   </button>
-                )}
-                <button onClick={() => setTab("Treatment")} className="w-full text-left rounded-xl border border-orange-700 bg-orange-900 px-3 py-2.5 hover:border-orange-400 transition-colors">
-                  <div className="text-sm font-medium text-orange-100">{byRes[2].n + byRes[3].n} residual exposures need a treatment decision</div>
-                  <div className="text-xs text-orange-300 mt-0.5">Reduce, accept, transfer or avoid → step 4</div>
-                </button>
+                ))}
+                {myTasks.length > 4 && <button onClick={() => setTab("Approvals & Reviews")} className="w-full text-left text-xs text-teal-300 font-medium px-1 hover:underline">{myTasks.length - 4} more risk steps are waiting for you → open the queues</button>}
                 {scopedKris.filter(k => k.status === "Red").length > 0 && (
                   <button onClick={() => setTab("KRI Monitoring")} className="w-full text-left rounded-xl border border-rose-700 bg-rose-900 px-3 py-2.5 hover:border-rose-400 transition-colors">
                     <div className="text-sm font-medium text-rose-100">{scopedKris.filter(k => k.status === "Red").length} key risk {scopedKris.filter(k => k.status === "Red").length === 1 ? "indicator" : "indicators"} in breach</div>
-                    <div className="text-xs text-rose-300 mt-0.5">Escalation fired, mitigation required → step 5</div>
+                    <div className="text-xs text-rose-300 mt-0.5">Check whether the risk needs a review → step 5</div>
                   </button>
                 )}
                 <button onClick={() => setTab("Identify a Risk")} className="w-full text-left rounded-xl border border-slate-700 px-3 py-2.5 hover:border-teal-400 transition-colors">
@@ -209,7 +226,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       {tab === "Identify a Risk" && (
         <div className="space-y-4">
           <StepHeader n={1} title="Identify the risk — what could go wrong, and where" captured="Identify a Risk">
-            Describe the risk as cause → event → impact, then say where it belongs. The assistant can draft the wording. The Risk ID and the department reference are given automatically. Scoring comes in the next step.
+            Describe the risk as cause → event → impact, then say where it belongs. The assistant can draft the wording. The Risk ID and the department reference are given automatically. The Department Head confirms it and the Risk Specialist approves it into the register; scoring comes after that.
           </StepHeader>
           <Card className="p-5">
             <StartHere>Start here: how do you want to add the risk?</StartHere>
@@ -282,42 +299,56 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 </div>
                 {form.tier === 2 && form.category === "Operational - Information Technology" && <div className="text-xs text-violet-300 mt-1.5">Tip: detailed asset-level security risks are recorded in Information Security → Risk Assessment and roll up to a risk like this one.</div>}
               </div>
-              <button onClick={submit} className="btn-primary text-white rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors flex items-center gap-2"><Send size={14} /> Submit for approval</button>
+              {lookalikes.length > 0 && (
+                <div data-duplicate-warning className="text-sm text-amber-300 bg-amber-900 rounded-xl px-3 py-2.5">
+                  <div className="font-medium flex items-center gap-1.5"><AlertTriangle size={14} /> This looks like a risk {form.dept} already has. Check before you raise it again.</div>
+                  {lookalikes.slice(0, 3).map(r => <button key={r.id} type="button" onClick={() => openRisk(r)} className="block text-left text-xs mt-1 underline underline-offset-2 hover:text-slate-50"><span className="font-mono">{r.id}</span> · {r.title} ({wfOf(r).stage === "Registered" ? "in the register" : wfOf(r).stage.toLowerCase()})</button>)}
+                </div>
+              )}
+              {formGaps.length > 0 && <div className="text-xs text-slate-400">To send it for confirmation, add {formGaps.join(", ")}. You can save it as a draft meanwhile.</div>}
+              <div className="flex flex-wrap gap-2">
+                <button data-raise="send" onClick={() => submit(true)} disabled={formGaps.length > 0} className="btn-primary text-white rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"><Send size={14} /> Send for confirmation</button>
+                <button data-raise="draft" onClick={() => submit(false)} disabled={form.title.trim().length < 5} className="rounded-xl border border-slate-600 px-4 py-2.5 text-sm text-slate-200 hover:border-teal-400 transition-colors disabled:opacity-40">Save as a draft</button>
+              </div>
               </Reveal>}
-              {submitted && <div className="text-sm text-emerald-300 bg-emerald-900 rounded-xl px-3 py-2 flex items-center gap-2"><CheckCircle2 size={15} /> <span><b className="font-mono">{submitted}</b> submitted. It now sits with your line manager and appears below. Next step: <button onClick={() => goStep("Assessment Workshop", submitted)} className="underline underline-offset-2 hover:text-slate-50">assess its impact and likelihood</button>.</span></div>}
+              {submitted && <div data-raised={submitted.id} className="text-sm text-emerald-300 bg-emerald-900 rounded-xl px-3 py-2 flex items-center gap-2"><CheckCircle2 size={15} /> <span><b className="font-mono">{submitted.id}</b> {submitted.sent ? (submitted.stage === "With Risk Specialist" ? "is with the Risk Specialist for approval into the register." : `is with the Head of ${risks.find(r => r.id === submitted.id)?.dept || "the department"} for confirmation.`) : "is saved as your draft."} It is not in the register yet. <button onClick={() => goStep("Approvals & Reviews", submitted.id)} className="underline underline-offset-2 hover:text-slate-50">Follow its progress</button>.</span></div>}
             </div>
           </Card></Reveal>}
-          <Disclosure title="After you submit" sub="The approval path a new risk follows, and the risks currently waiting for approval." badge={<span className="text-[11px] rounded-full px-2 py-0.5 bg-inset-2 text-slate-400">{enriched.filter(r => ["Submitted", "Under Review"].includes(r.lifecycle)).length} risks awaiting approval</span>}>
+          <Disclosure title="After you send it" sub="Who confirms and approves a new risk, and the risks that are on that path now." badge={<span className="text-[11px] rounded-full px-2 py-0.5 bg-inset-2 text-slate-400">{incoming.length} {incoming.length === 1 ? "risk" : "risks"} not yet in the register</span>}>
           <div className="grid lg:grid-cols-3 gap-4">
             <Card className="p-5 lg:col-span-2">
-              <CardBand title="Risks awaiting approval" tone="attention" />
-              {enriched.filter(r => ["Submitted", "Under Review"].includes(r.lifecycle)).length === 0 && <div className="text-sm text-slate-400">Nothing in the approval pipeline right now.</div>}
-              {enriched.filter(r => ["Submitted", "Under Review"].includes(r.lifecycle)).map(r => (
-                <button key={r.id} onClick={() => openRisk(r)} className="w-full flex items-center gap-3 rounded-xl border border-slate-700 px-3 py-2.5 mb-2 hover:border-teal-400 transition-colors text-left">
+              <CardBand title="Raised, not yet in the register" tone="attention" hint="Open one to see where it stands and take your step." />
+              {incoming.length === 0 && <div className="text-sm text-slate-400">No new risk is waiting for confirmation or approval.</div>}
+              {incoming.map(r => { const wait = waitingOn(r, settings, today); return (
+                <button key={r.id} data-incoming={r.id} onClick={() => goStep("Approvals & Reviews", r.id)} className="w-full flex items-center gap-3 rounded-xl border border-slate-700 px-3 py-2.5 mb-2 hover:border-teal-400 transition-colors text-left">
                   <span className="text-xs font-mono text-slate-400">{r.id}</span>
-                  <span className="text-sm text-slate-100 flex-1 truncate">{r.title}</span>
-                  <span className="text-xs text-slate-300 flex items-center"><Dot color={LIFE_COLORS[r.lifecycle]} />{r.lifecycle}</span>
+                  <span className="flex-1 min-w-0"><span className="block text-sm text-slate-100 truncate">{r.title}</span><span className="block text-xs text-slate-400">{wait ? `With ${wait.who}: ${wait.what}` : wfOf(r).stage}</span></span>
+                  <span className="text-xs text-slate-300 flex items-center whitespace-nowrap"><Dot color={LIFE_COLORS[r.lifecycle] || "#7c869c"} />{wfOf(r).stage}</span>
                 </button>
-              ))}
+              ); })}
             </Card>
             <Card className="p-5">
               <CardBand title="The approval path" />
-              {["You / champion submit", "Line manager review", "Department head approval", "GRC owner review & taxonomy check", "Enters register → step 2: Assess"].map((s, i) => (
-                <div key={s} className="flex gap-3 pb-3 relative">
+              {[["You or the Champion", "Raise the risk and send it"], ["Department Head", "Confirms it, or sends it back with a reason"], ["Risk Specialist", "Approves it into the register"], ["Risk Committee", "Endorses it, for Tier 1 risks only"], ["Champion", "Assessment falls due → step 2"]].map(([who, what], i) => (
+                <div key={who + i} className="flex gap-3 pb-3 relative">
                   <div className="flex flex-col items-center"><div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-semibold ${i === 0 ? "bg-teal-700 text-white" : "bg-inset-2 text-slate-500"}`}>{i + 1}</div>{i < 4 && <div className="w-px flex-1 bg-slate-600 mt-1" />}</div>
-                  <div className="text-xs text-slate-300 pt-0.5">{s}</div>
+                  <div className="text-xs pt-0.5"><div className="text-slate-100 font-medium">{who}</div><div className="text-slate-400">{what}</div></div>
                 </div>
               ))}
+              <p className="text-xs text-slate-500">The person who sends a risk cannot be the one who confirms it.</p>
             </Card>
           </div>
           </Disclosure>
         </div>
       )}
 
+      {/* ═══ APPROVALS & REVIEWS ═══ */}
+      {tab === "Approvals & Reviews" && <ApprovalsPanel key={focus || "queues"} risks={risks} deptScope={deptScope} preferred={focus} goStep={goStep} />}
+
       {/* ═══ STEP 2 — ASSESS: pending queue → assign assessors → votes (horizontal) → consolidation ═══ */}
       {tab === "Assessment Workshop" && (
         <div className="space-y-4">
-          <AssessRisk rows={enriched} deptScope={deptScope} preferred={focus} onNext={(id) => goStep("Controls & Reassessment", id)} />
+          <AssessRisk rows={workRows} deptScope={deptScope} preferred={focus} onNext={(id) => goStep("Controls & Reassessment", id)} />
           <Disclosure title="Or agree the scores together in a workshop" sub="Invite several assessors to score a risk, then agree one final rating. Choose a department to see its queue." icon={<Users size={15} />}>
           <div className="space-y-4">
           <Card className="p-5">
@@ -344,7 +375,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["Department", "Risks to be initiated", "Risks in progress", "Risks assessed", "Total risks", ""].map(h => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
                 <tbody>
                   {wsDeptList.map(d => {
-                    const rs = enriched.filter(r => r.dept === d);
+                    const rs = workRows.filter(r => r.dept === d);
                     const ti = rs.filter(r => wsStatusOf(r) === "To be initiated").length;
                     const ip = rs.filter(r => wsStatusOf(r) === "In progress").length;
                     const as = rs.filter(r => wsStatusOf(r) === "Assessed").length;
@@ -390,7 +421,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                       <td className="px-3 py-2.5"><span className="text-xs text-slate-300 flex items-center"><Dot color={LIFE_COLORS[r.lifecycle]} />{r.lifecycle}</span></td>
                       <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">{r.owner}</td>
                       <td className="px-3 py-2.5 text-right">
-                        <button onClick={() => { setSession({ risk: r.id, stage: "assign", assessors: [] }); setPickAssessors([]); toast(`Assessment initiated for ${r.id}`, "info"); }}
+                        <button onClick={() => { setSession({ risk: r.id, stage: "assign", assessors: [] }); setPickAssessors([]); toast(`Workshop opened for ${r.id}`, "info"); }}
                           className="text-xs font-semibold text-white btn-primary rounded-lg px-3 py-1.5 transition-colors whitespace-nowrap">Initiate assessment</button>
                       </td>
                     </tr>
@@ -402,7 +433,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
 
           {session.stage === "assign" && sessionRisk && sessionRisk.dept === wsDept && (
             <Card className="p-5 border-teal-600 ring-1 ring-teal-600">
-              <CardBand title={<>Assign assessors · {session.risk} — {sessionRisk.title}</>} hint="Pick the SMEs and stakeholders who should vote. Each receives a task with the risk statement and assessment guidance." />
+              <CardBand title={<>Assign assessors · {session.risk} — {sessionRisk.title}</>} hint="Pick the subject experts and stakeholders who should vote. Sample session: sending tasks to assessors is not built yet." />
               <div className="flex flex-wrap gap-2 mb-4">
                 {SMES.map(p => (
                   <button key={p} onClick={() => setPickAssessors(a => a.includes(p) ? a.filter(x => x !== p) : [...a, p])}
@@ -419,7 +450,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
 
           {session.stage === "invited" && sessionRisk && sessionRisk.dept === wsDept && (
             <Card className="p-5">
-              <CardBand icon={Clock} tone="attention" title={<>Voting open · {session.risk} — {sessionRisk.title}</>} hint={<>Invitations sent. Votes appear below as each assessor submits likelihood, impact, confidence and rationale. 0 of {session.assessors.length} received.</>} />
+              <CardBand icon={Clock} tone="attention" title={<>Voting open · {session.risk} — {sessionRisk.title}</>} hint={<>Sample session: invitations and vote collection are not built yet. In a live session votes would appear below as each assessor submits. 0 of {session.assessors.length} received.</>} />
               <div className="flex flex-wrap gap-2">{session.assessors.map(a => <span key={a} className="text-xs bg-inset-2 text-slate-300 rounded-full px-2.5 py-1 flex items-center gap-1"><Clock size={11} /> {a} — pending</span>)}</div>
             </Card>
           )}
@@ -428,7 +459,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
             <>
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <div className="font-semibold text-slate-100 text-sm">Votes received · ERM-001 — Critical digital services disruption <span className="text-xs font-normal text-teal-300 bg-teal-900 rounded-full px-2 py-0.5 ml-1">4 of 5 in</span></div>
+                  <div className="font-semibold text-slate-100 text-sm">Votes received (sample session) · ERM-001 — Critical digital services disruption <span className="text-xs font-normal text-teal-300 bg-teal-900 rounded-full px-2 py-0.5 ml-1">4 of 5 in</span></div>
                 </div>
                 <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3">
                   {VOTES.map(v => (
@@ -514,10 +545,10 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                     <div className="text-xs text-slate-400">Proposed final</div>
                     <div className="text-lg font-semibold text-slate-100 mt-0.5">Impact {Math.round(avgI)} · Likelihood {Math.round(avgL)}</div>
                     <Pill map={RATE_COLORS} label={matrixRating(Math.round(avgL), Math.round(avgI))} />
-                    <button onClick={() => { if (!sessionRisk) return; const st = useGrc.getState(); st.updateRisk(sessionRisk.id, { L: Math.round(avgL), I: Math.round(avgI) }); st.log({ action: "assessed", object: sessionRisk.id, module: "Enterprise Risk", category: "Assessment", dept: sessionRisk.dept, detail: `Workshop consensus: impact ${Math.round(avgI)}, likelihood ${Math.round(avgL)}` }); toast(`${sessionRisk.id} updated from the workshop`, "success"); }} className="mt-3 w-full btn-primary text-white rounded-xl py-2 text-xs font-semibold transition-colors">Save to the register</button>
+                    <button onClick={() => { if (!sessionRisk) return; const res = useGrc.getState().riskCommand(sessionRisk.id, { type: "score", L: Math.round(avgL), I: Math.round(avgI), rationale: `Workshop consensus of ${VOTES.length} assessors: average impact ${avgI}, average likelihood ${avgL}.` }); if (res.ok) toast(`${sessionRisk.id}: workshop scores saved in the assessment draft`, "success"); else toast(res.error, "error"); }} className="mt-3 w-full btn-primary text-white rounded-xl py-2 text-xs font-semibold transition-colors">Save in the assessment draft</button>
                   </div>
                 </div>
-                <div className="text-xs text-slate-400 mt-3 border-t border-slate-700 pt-2.5">The agreed scores are read off the matrix and saved to the risk. Next is step 3: capture and rate its controls.</div>
+                <div className="text-xs text-slate-400 mt-3 border-t border-slate-700 pt-2.5">The agreed scores are read off the matrix and saved in the risk's assessment draft. Next is step 3: capture and rate its controls, then send the assessment for approval.</div>
               </Card>
             </>
           )}
@@ -527,7 +558,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
       )}
 
       {/* ═══ STEP 3 — CONTROLS & REASSESSMENT ═══ */}
-      {tab === "Controls & Reassessment" && <ControlsPanel rows={enriched} deptScope={deptScope} preferred={focus} onNext={(id) => goStep("Treatment", id)} />}
+      {tab === "Controls & Reassessment" && <ControlsPanel rows={workRows} deptScope={deptScope} preferred={focus} onNext={(id) => goStep("Treatment", id)} />}
 
       {/* ═══ STEP 4 — TREAT ═══ */}
       {tab === "Treatment" && <TreatmentPanel rows={enriched} deptScope={deptScope} preferred={focus} />}
@@ -537,7 +568,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
         <div className="space-y-3">
           <Card className="p-5">
             <div className="flex items-center gap-2 mb-1"><span className="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-semibold flex items-center justify-center">5</span><span className="font-semibold text-slate-100">Monitor & review</span></div>
-            <p className="text-sm text-slate-500">KRIs watch each risk between reviews. A red breach fires the escalation workflow to the risk owner and requires a mitigation plan; persistent breaches trigger reassessment — back to step 2.</p>
+            <p className="text-sm text-slate-500">Key risk indicators watch each risk between reviews. The readings below are sample data: entering indicator readings is not built yet. When an indicator is red, the Risk Specialist can make the risk's review due now, which puts it in the Champion's queue and back to step 2 if something has changed.</p>
           </Card>
           {scopedKris.length === 0 && <Card className="p-5 text-sm text-slate-400">No KRIs configured for risks visible to your department.</Card>}
           {scopedKris.map(k => (
@@ -555,7 +586,11 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 <div className="text-lg font-semibold text-slate-100">{k.value}{typeof k.value === "number" && k.value < 100 && String(k.value).includes(".") ? "%" : ""}</div>
                 <span className={`text-xs rounded-full px-2 py-0.5 font-semibold ${k.status === "Red" ? "bg-rose-900 text-rose-300" : k.status === "Amber" ? "bg-amber-900 text-amber-300" : "bg-emerald-900 text-emerald-300"}`}>{k.status}</span>
               </div>
-              {k.status === "Red" && <div className="w-full text-xs text-rose-300 bg-rose-900 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5"><AlertTriangle size={12} /> Breach rule fired → escalated to risk owner, mitigation plan required (see corrective actions).</div>}
+              {k.status === "Red" && (() => { const r = risks.find(x => x.id === k.risk); const due = r && wfOf(r).review.trigger === `Indicator in breach: ${k.name}`; return (
+                <div className="w-full text-xs text-rose-300 bg-rose-900 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center gap-1.5"><AlertTriangle size={12} /> In breach. A red indicator for more than two months in a row, or amber for more than four, calls for a mitigation plan.
+                  {due ? <span className="ml-auto font-medium">Review of {k.risk} is due</span> : user.role === "GRC Administrator" ? <button data-kri-review={k.risk} onClick={() => { useGrc.getState().flagRiskReview(k.risk, `Indicator in breach: ${k.name}`); toast(`Review of ${k.risk} is now due`, "success"); }} className="ml-auto underline underline-offset-2 font-medium hover:text-slate-50">Make the review of {k.risk} due now</button> : <span className="ml-auto">The Risk Specialist can call for a review.</span>}
+                </div>
+              ); })()}
             </Card>
           ))}
         </div>

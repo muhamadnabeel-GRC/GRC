@@ -1,14 +1,25 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowRight, Building2, ChevronDown, ChevronRight, Info, Landmark, Layers, Network, Search, Send, UserRound, Users, X } from "lucide-react";
+import { ArrowRight, BellRing, Building2, CalendarDays, ChevronDown, ChevronRight, ClipboardList, Gavel, Info, Landmark, Layers, Network, Search, UserRound, Users, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { GOVERNANCE, ORG, allStaff } from "@/data/org";
-import { NotifyModal } from "@/modules/governance/NotifyModal";
+import { canRecordGovernance } from "@/lib/assurance";
+import { officialRisks } from "@/lib/riskWorkflow";
+import { ReadOnlyNote } from "@/modules/admin/parts";
+import { DecisionsLog } from "@/modules/governance/DecisionsLog";
+import { GovernanceCalendar } from "@/modules/governance/GovernanceCalendar";
+import { ManagementReviews } from "@/modules/governance/ManagementReviews";
+import { NotifyModal, REMINDER } from "@/modules/governance/NotifyModal";
 import { useGrc } from "@/store/grc";
 import type { Navigate, OrgNode, StaffMember } from "@/types/domain";
 import { SidePanelSurface } from "@/components/ui/SidePanel";
 import { CardBand } from "@/components/ui/CardBand";
+import { TabBar } from "@/components/ui/TabBar";
+
+const TABS = ["Organization chart", "Calendar", "Decisions", "Management reviews"] as const;
+type Tab = (typeof TABS)[number];
+const TAB_ICONS = { "Organization chart": Network, Calendar: CalendarDays, Decisions: Gavel, "Management reviews": ClipboardList };
 
 /* ════════════════════ GOVERNANCE — organization chart ════════════════════
    Board → Director General → divisions (side by side) → departments →
@@ -76,6 +87,10 @@ const Level = ({ color, children }: { color: string; children: ReactNode }) => (
 
 export const Governance = ({ navigate }: { navigate: Navigate }) => {
   const risks = useGrc((s) => s.risks);
+  const user = useGrc((s) => s.user);
+  const activity = useGrc((s) => s.activity);
+  const canRecord = canRecordGovernance(user);
+  const [tab, setTab] = useState<Tab>("Organization chart");
   const [closed, setClosed] = useState<Record<string, boolean>>({});
   const [sel, setSel] = useState<StaffMember | null>(null);
   const [notify, setNotify] = useState<StaffMember | null>(null);
@@ -88,7 +103,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
   const total = tally(everyone);
   const risksByDept = useMemo(() => {
     const m: Record<string, number> = {};
-    risks.forEach((r) => { m[r.dept] = (m[r.dept] || 0) + 1; });
+    officialRisks(risks).forEach((r) => { m[r.dept] = (m[r.dept] || 0) + 1; });
     return m;
   }, [risks]);
 
@@ -176,8 +191,15 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
   return (
     <div>
       <SectionTitle icon={Network} title="Governance & Accountability"
-        sub="Who leads what, from the board down to each person. Click a department to open or close it, and a person to see their open work." />
+        sub="Who leads what, the yearly cycle of meetings and reports, the decisions taken and the management reviews." />
+      <TabBar tabs={TABS} icons={TAB_ICONS} active={tab} onChange={setTab} />
 
+      {tab !== "Organization chart" && !canRecord && <div className="mb-4"><ReadOnlyNote>You can read these records. Only the Risk Specialist and the Risk Committee can add to them or change them.</ReadOnlyNote></div>}
+      {tab === "Calendar" && <GovernanceCalendar canRecord={canRecord} />}
+      {tab === "Decisions" && <DecisionsLog canRecord={canRecord} navigate={navigate} />}
+      {tab === "Management reviews" && <ManagementReviews canRecord={canRecord} />}
+
+      {tab === "Organization chart" && (<>
       {/* ── Organization at a glance ── */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
         {([
@@ -200,7 +222,7 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
 
       <Card className="p-5">
         {/* ── Toolbar ── */}
-        <CardBand icon={Network} tone="neutral" title="Organization chart" hint="Who leads what, and the open work each person carries." right={
+        <CardBand icon={Network} tone="neutral" title="Organization chart" hint="Who leads what, and the open work each person carries. The people and their tasks are sample data. Click a department to open or close it, and a person to see their open work." right={
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 rounded-xl px-3 py-1.5 glass-field field-shell w-full sm:w-72">
             <Search size={14} className="text-slate-400 flex-shrink-0" />
@@ -285,10 +307,11 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
         <div className="mt-3 rounded-xl px-4 py-3 flex items-start gap-3 text-sm" style={{ background: "rgba(65,155,144,0.06)", border: "1px solid rgba(65,155,144,0.18)" }}>
           <Info size={16} className="text-teal-300 flex-shrink-0 mt-0.5" />
           <p className="text-slate-300">
-            <span className="font-semibold text-slate-100">Why governance leads.</span> Every risk, control, impact analysis, plan, asset, incident and action traces to a person on this chart. Permissions, approval routes and escalations all follow where someone sits here.
+            <span className="font-semibold text-slate-100">How this chart is used.</span> It shows who leads what, so every record has a person behind it. In this prototype the chart is sample data and does not set permissions: what someone can do follows the role chosen at the top of the page, and the approval steps are listed under Administration, Who approves what.
           </p>
         </div>
       </Card>
+      </>)}
 
       {sel && (
         <div className="fixed inset-0 z-50 flex justify-end" onClick={() => setSel(null)}>
@@ -302,11 +325,22 @@ export const Governance = ({ navigate }: { navigate: Navigate }) => {
               <button onClick={() => setSel(null)} aria-label="Close" className="text-slate-400 hover:text-slate-200"><X size={18} /></button>
             </div>
             <div className="flex gap-2 mt-4">
-              <button onClick={() => setNotify(sel)} className="flex-1 btn-primary text-white rounded-xl py-2 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"><Send size={13} /> Notify / Remind</button>
-              <button onClick={() => navigate({ module: "Dashboard" })} className="flex-1 border border-slate-700 hover:border-teal-400 rounded-xl py-2 text-sm font-medium text-slate-200 transition-colors">Their dashboard</button>
+              <button onClick={() => setNotify(sel)} className="flex-1 btn-primary text-white rounded-xl py-2 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"><BellRing size={13} /> Record a reminder</button>
+              <button onClick={() => navigate({ module: "Dashboard" })} className="flex-1 border border-slate-700 hover:border-teal-400 rounded-xl py-2 text-sm font-medium text-slate-200 transition-colors">Open the dashboard</button>
             </div>
-            <div className="mt-5 text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Ongoing & pending tasks</div>
-            {openTasks(sel).length === 0 && <div className="text-sm text-slate-400">No open tasks. ✓</div>}
+            {(() => {
+              const reminders = activity.filter((a) => a.module === REMINDER.module && a.category === REMINDER.category && a.object === sel.name);
+              return reminders.length > 0 && (
+                <div className="mt-4 rounded-xl bg-inset px-3 py-2.5" data-reminders>
+                  <div className="text-xs font-semibold text-slate-300">{plural(reminders.length, "reminder")} recorded <span className="font-normal text-slate-500">· no email is sent by this prototype</span></div>
+                  <ul className="mt-1 space-y-0.5">
+                    {reminders.slice(0, 3).map((r, i) => <li key={r.id ?? i} className="text-xs text-slate-400">{r.ts.replace("T", " ")} · by {r.actor}</li>)}
+                  </ul>
+                </div>
+              );
+            })()}
+            <div className="mt-5 text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Open tasks (sample data)</div>
+            {openTasks(sel).length === 0 && <div className="text-sm text-slate-400">No open tasks.</div>}
             <div className="space-y-2">
               {(sel.tasks || []).map((t, i) => (
                 <button key={i} onClick={() => t.go && navigate(t.go)} className="w-full text-left rounded-xl border border-slate-700 px-3 py-2.5 hover:border-teal-400 transition-colors">

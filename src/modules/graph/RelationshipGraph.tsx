@@ -1,4 +1,5 @@
 "use client";
+import { isOverdue } from "@/lib/actions";
 import { useMemo, useState } from "react";
 import { Network, Search } from "lucide-react";
 import { Card } from "@/components/ui/Card";
@@ -158,8 +159,8 @@ export const RelationshipGraph = ({ risks, openRisk, openAsset, navigate, startI
         id: `a:${a.id}`,
         kind: "action" as const,
         label: clip(a.desc, 30),
-        sub: `Action ${a.id} · ${a.status}`,
-        warn: a.status === "Overdue",
+        sub: `Action ${a.id} · ${isOverdue(a, new Date().toISOString().slice(0, 10)) ? "Overdue" : a.status}`,
+        warn: isOverdue(a, new Date().toISOString().slice(0, 10)),
         onClick: () => navigate({ module: "Corrective Actions" }),
       })),
       ...l.incidents.slice(0, 3).map((i) => ({

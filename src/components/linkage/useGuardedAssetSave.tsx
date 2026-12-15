@@ -82,7 +82,7 @@ export const useGuardedAssetSave = (risks: Risk[]): { save: (asset: Asset, propo
           detail: `Integrity override on ${pending.proposed.name}: ${what}. Justification: “${justification}”`,
           dept: pending.proposed.dept,
         });
-        toast("Override recorded and logged for GRC Owner / CISO review", "warning");
+        toast("Override recorded in the Activity Log for the Risk Specialist to review", "warning");
         setPending(null);
       }}
     />

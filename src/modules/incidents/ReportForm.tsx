@@ -114,7 +114,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
             <div className="text-xs font-semibold text-slate-300 uppercase tracking-wide">What happens next</div>
             <p className="text-sm text-slate-200 mt-1">This report is now waiting for: {waitingFor(receipt)}</p>
             <p className="text-xs text-slate-500 mt-2">
-              Alerts recorded: {receipt.notifications.map((x) => `${x.event} → ${x.to}`).join(" · ")}. In this demo alerts are recorded on the case, not actually sent.
+              Notices shown in the portal: {receipt.notifications.map((x) => `${x.event} → ${x.to}`).join(" · ")}. Nothing is sent by email or to a phone.
             </p>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -130,7 +130,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
   /* ── Step 0: which kind ── */
   const choose = (stream: IncidentStream) => {
     if (inc) return setInc({ ...inc, stream });
-    setInc(blankIncident(stream, user, draftId(), { email: emailFor(user.name), mobile: "+971 50 000 0000" }));
+    setInc(blankIncident(stream, user, draftId(), { email: emailFor(user.name), mobile: "" }));
   };
   const returned = inc?.status === "Returned";
 
@@ -355,7 +355,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
                 <input type="checkbox" className="mt-0.5" data-f="urgent" checked={inc.urgent} onChange={(e) => setSeverity(inc.severity, e.target.checked)} />
                 <span>
                   <span className="text-sm font-medium text-slate-100">Urgent help is needed right now</span>
-                  <span className="block text-xs text-slate-400">Tick this if someone must act within the hour. The emergency contacts are then alerted by portal, email and mobile.</span>
+                  <span className="block text-xs text-slate-400">Tick this if someone must act within the hour. The case is marked urgent for the team. The portal does not phone or message anyone: in an emergency, call the emergency services and building security first.</span>
                 </span>
               </label>
               {inc.severity && (
@@ -402,7 +402,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
                   <Field label="Why is this a risk matter?" hint="Which risk happened, or which control did not work. Write “Unsure” if you do not know." error={err("relevance")} className="sm:col-span-2">
                     <textarea className={inputCls} data-f="relevance" rows={2} value={inc.risk.relevance} onChange={(e) => patchRisk({ relevance: e.target.value })} />
                   </Field>
-                  <Field label={`Which risk in the ${inc.dept} register does this relate to?`} hint="The link is what updates the risk register after the case closes." error={err("riskLink")} className="sm:col-span-2">
+                  <Field label={`Which risk in the ${inc.dept} register does this relate to?`} hint="When the case closes, the linked risk is marked for review in the risk register." error={err("riskLink")} className="sm:col-span-2">
                     <select className={selectCls} data-f="riskLink" value={newRisk ? "__new" : (inc.risk.riskId ?? "")}
                       onChange={(e) => {
                         const v = e.target.value;
@@ -415,7 +415,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
                     </select>
                   </Field>
                   {newRisk && (
-                    <Field label="Describe the new risk" hint="One or two sentences. The Risk Specialist decides whether it joins the register." className="sm:col-span-2">
+                    <Field label="Describe the new risk" hint="One or two sentences. If the Risk Specialist keeps it, it is drafted in the risk register and goes through the normal approval there." className="sm:col-span-2">
                       <textarea className={inputCls} data-f="proposedRisk" rows={2} value={inc.risk.proposedRisk} onChange={(e) => patchRisk({ proposedRisk: e.target.value })} />
                     </Field>
                   )}
@@ -514,8 +514,8 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
                 </div>
                 <Field label="Your name" hint="From your account."><input className={`${inputCls} bg-inset text-slate-400`} readOnly value={inc.reporter} /></Field>
                 <Field label="Your email" hint="From your account."><input className={`${inputCls} bg-inset text-slate-400`} readOnly value={inc.reporterEmail} /></Field>
-                <Field label="Your mobile number" hint="So the team can reach you quickly." error={err("reporterMobile")}>
-                  <input className={inputCls} data-f="mobile" value={inc.reporterMobile} onChange={(e) => patch({ reporterMobile: e.target.value })} />
+                <Field label="Your mobile number" hint="So the team can call you if they need to. The portal does not send text messages." error={err("reporterMobile")}>
+                  <input className={inputCls} data-f="mobile" type="tel" autoComplete="tel" value={inc.reporterMobile} onChange={(e) => patch({ reporterMobile: e.target.value })} />
                 </Field>
               </div>
             </StepCard>
@@ -535,7 +535,7 @@ export const ReportForm = ({ editId, startNew, openCase, showMyReports }: Props)
                 ? `Step ${step} of ${LAST}. You can save a draft at any point and finish later; nobody else sees a draft.`
                 : returned
                   ? `First sent ${when(inc.submittedAt)}. Sending again keeps the reference ${inc.ref} and returns it to the ${responsibleTeam(inc.stream)}.`
-                  : `Sending gives the report its reference and alerts the ${responsibleTeam(inc.stream)}.`}
+                  : `Sending gives the report its reference and puts it in the ${responsibleTeam(inc.stream)}’s list.`}
             </div>
             <button type="button" className={ghostBtn} data-act="save-draft" onClick={saveDraft}><Save size={14} /> {returned ? "Save changes" : "Save as draft"}</button>
             {step >= LAST && <button type="button" className={primaryBtn} data-act="submit" onClick={submit}><Send size={14} /> {returned ? "Send again" : "Submit report"}</button>}

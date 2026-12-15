@@ -7,6 +7,8 @@ import { InfoTip } from "@/components/ui/InfoTip";
 import { TierBadge } from "@/components/ui/TierBadge";
 import { DEPTS, SECTIONS } from "@/data/org";
 import { riskLinkage, type LinkageContext } from "@/lib/linkage";
+import { appetiteOf, type AppetiteState } from "@/lib/riskWorkflow";
+import { useGrc } from "@/store/grc";
 import { controlAdequacyLabel, impactLabel, isSharedView, likelihoodLabel } from "@/lib/methodology";
 import { LEVELS, REGISTER_COLUMNS, filterRows, registerCsv, registerLines, sortRows, type ColumnGroup, type RegisterFilter, type RegisterRow, type SortKey } from "@/lib/riskRegister";
 import { CATEGORY_GROUPS, RISK_CATEGORIES, categoryGroup, categoryShort, CATEGORY_GROUP_COLOR } from "@/lib/riskTaxonomy";
@@ -15,6 +17,7 @@ import type { ResidualClass, Risk, RiskLevel } from "@/types/domain";
 import { ratingTone } from "./ControlsPanel";
 import { AttentionPill, Box, LevelPill, ghostBtn } from "./parts";
 import { Progress, STATUS_TONE } from "./TreatmentPanel";
+import { AppetitePill, RiskWorkflowCard, todayIso } from "./workflow";
 
 const GROUP_COLOR: Record<ColumnGroup, string> = { "Risk register": "#419b90", "Current controls": "#4095c8", "Risk treatment": "#d67e4a" };
 const LEVEL_ATTENTION: Record<RiskLevel, ResidualClass> = { Extreme: "Active Management", Significant: "Continuous Review", Moderate: "Periodic Monitoring", Low: "No Major Concern" };
@@ -102,6 +105,7 @@ const Record = ({ r, linkCtx, openRisk, goStep }: { r: RegisterRow } & Pick<Prop
   const parts = r.cause && r.event && r.impact ? [["Because of", r.cause], ["this may happen", r.event], ["resulting in", r.impact]] : null;
   return (
     <div className="space-y-3">
+      <RiskWorkflowCard riskId={r.id} plain />
       {/* the ratings, kept apart from the descriptive details */}
       <section className="rounded-2xl bg-inset border border-line p-3" aria-label="How the rating changes">
         <div className="flex flex-wrap items-baseline gap-x-3 px-1 pb-2.5">
@@ -202,7 +206,21 @@ export const RiskRegister = ({ rows, deptScope, filter, setFilter, linkCtx, isms
   const [open, setOpen] = useState<string | null>(null);
   const set = (patch: RegisterFilter) => setFilter({ ...filter, ...patch });
 
-  const shown = useMemo(() => sortRows(filterRows(rows, filter), sort.key, sort.dir), [rows, filter, sort]);
+  const settings = useGrc((st) => st.settings);
+  const appetite = useMemo(() => {
+    const today = todayIso();
+    return new Map<string, AppetiteState>(rows.map((r) => [r.id, appetiteOf(r, settings, today)]));
+  }, [rows, settings]);
+  const shown = useMemo(() => {
+    const base = filterRows(rows, filter).filter((r) => {
+      const ap = appetite.get(r.id);
+      if (!filter.appetite || !ap) return true;
+      if (filter.appetite === "above") return ap.above;
+      if (filter.appetite === "within") return ap.code === "within";
+      return ap.actionNeeded;
+    });
+    return sortRows(base, sort.key, sort.dir);
+  }, [rows, filter, sort, appetite]);
   const sections = filter.dept ? (SECTIONS[filter.dept] ?? []) : deptScope ? (SECTIONS[deptScope] ?? []) : [...new Set(rows.map((r) => r.section))].sort();
   const active = Object.entries(filter).filter(([, v]) => v !== undefined && v !== "" && v !== false);
   const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "title" || key === "category" || key === "dept" || key === "ref" ? "asc" : "desc" }));
@@ -278,6 +296,12 @@ export const RiskRegister = ({ rows, deptScope, filter, setFilter, linkCtx, isms
           <option value={2}>Tier 2 · Departmental</option>
         </select>
         <InfoTip k="tier" />
+        <select data-filter="appetite" value={filter.appetite ?? ""} onChange={(e) => set({ appetite: e.target.value as RegisterFilter["appetite"] })} aria-label="Appetite check" className={sel}>
+          <option value="">Appetite: all</option>
+          <option value="above">Above appetite</option>
+          <option value="action">Above appetite, action needed</option>
+          <option value="within">Within appetite</option>
+        </select>
         {filter.priority && <button onClick={() => set({ priority: false })} className="text-xs rounded-full px-2.5 py-1 bg-orange-500/15 text-orange-200 hover:bg-orange-500/25 inline-flex items-center gap-1">Priority risks only <X size={11} /></button>}
         {filter.noControls && <button onClick={() => set({ noControls: false })} className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300 hover:bg-inset-2 inline-flex items-center gap-1">No controls recorded <X size={11} /></button>}
         {filter.scope && <button onClick={() => set({ scope: "" })} className="text-xs rounded-full px-2.5 py-1 bg-inset text-slate-300 hover:bg-inset-2 inline-flex items-center gap-1">{filter.scope}: own and shared risks <X size={11} /></button>}
@@ -306,6 +330,7 @@ export const RiskRegister = ({ rows, deptScope, filter, setFilter, linkCtx, isms
                     </span>
                   </th>
                 ))}
+                <th className="px-2.5 py-2.5 font-medium whitespace-nowrap"><span className="inline-flex items-center gap-1">Appetite check <InfoTip term="Appetite check" text="The released residual rating compared with the risk appetite. A risk above appetite needs an approved mitigation plan or an approved, time-limited acceptance." size={11} /></span></th>
               </tr>
             </thead>
             <tbody>
@@ -333,16 +358,17 @@ export const RiskRegister = ({ rows, deptScope, filter, setFilter, linkCtx, isms
                       <td className="px-2.5 py-2.5"><AttentionPill level={r.residual} /></td>
                       <td className="px-2.5 py-2.5">{r.awaiting ? <span className="text-xs text-slate-400 whitespace-nowrap">Awaiting assessment</span> : <AttentionPill level={r.final} />}</td>
                       <td className="px-2.5 py-2.5"><span className={`text-xs font-medium ${r.status === "Active" ? "text-amber-200" : "text-slate-400"}`}>{r.status}</span></td>
+                      <td className="px-2.5 py-2.5">{appetite.get(r.id) && <AppetitePill state={appetite.get(r.id)!} />}</td>
                     </tr>
                     {isOpen && (
                       <tr className="bg-inset">
-                        <td colSpan={COLS.length + 1} className="p-0"><div className="sticky left-0 w-[100cqw] px-4 py-4"><Record r={r} linkCtx={linkCtx} openRisk={openRisk} goStep={goStep} /></div></td>
+                        <td colSpan={COLS.length + 2} className="p-0"><div className="sticky left-0 w-[100cqw] px-4 py-4"><Record r={r} linkCtx={linkCtx} openRisk={openRisk} goStep={goStep} /></div></td>
                       </tr>
                     )}
                   </Fragment>
                 );
               })}
-              {shown.length === 0 && <tr><td colSpan={COLS.length + 1} className="px-4 py-10 text-center text-sm text-slate-400">No risks match these filters.</td></tr>}
+              {shown.length === 0 && <tr><td colSpan={COLS.length + 2} className="px-4 py-10 text-center text-sm text-slate-400">No risks match these filters.</td></tr>}
             </tbody>
           </table>
         </div>

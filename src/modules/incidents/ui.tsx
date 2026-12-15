@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import { HardHat, ShieldAlert } from "lucide-react";
-import { streamLabel } from "@/lib/incidents";
+import { closedLabel, followUpActions, responseLead, streamLabel, type ReportState } from "@/lib/incidents";
 import type { IncidentEvent, IncidentSeverity, IncidentStatus, IncidentStream, ResponsePriority } from "@/types/incident";
 
 export const inputCls = "mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:border-teal-400";
@@ -41,6 +41,35 @@ const statusTint = (s: IncidentStatus): Tint => {
   return TINT.blue;
 };
 export const StatusPill = ({ status }: { status: IncidentStatus }) => <Chip tint={statusTint(status)}>{status}</Chip>;
+/** The status of a case. A closed case with follow-up actions still open says so. */
+export const CaseStatusPill = ({ inc }: { inc: IncidentEvent }) =>
+  followUpActions(inc).length ? <Chip tint={TINT.sand}>{closedLabel(inc)}</Chip> : <StatusPill status={inc.status} />;
+
+/** The response level and who leads. Nothing is shown until the level is set at triage. */
+export const LevelPill = ({ inc, withLead = false }: { inc: IncidentEvent; withLead?: boolean }) => {
+  const lead = responseLead(inc);
+  if (!lead) return null;
+  return (
+    <Chip tint={lead.level === 3 ? TINT.rose : lead.level === 2 ? TINT.clay : TINT.grey} title={`${lead.text} Led by: ${lead.lead}.`}>
+      {lead.label}{withLead ? ` · led by ${lead.lead}` : ""}
+    </Chip>
+  );
+};
+
+/** Where the incident report stands, without naming it: "Due 18 Dec 2026", "Sent 14 Dec 2026, in time". Empty when there is nothing to say. */
+export const reportShort = (r: ReportState, closed = false): string => {
+  if (!r.due || (closed && r.status === "Not sent")) return "";
+  if (r.status === "Approved") return `Approved${r.late ? " (sent late)" : ""}`;
+  if (r.status === "Sent back") return "Sent back for corrections";
+  if (r.status === "Sent") return `Sent ${when(r.sentAt?.slice(0, 10))}${r.late ? `, after the due date of ${when(r.due)}` : ", in time"}`;
+  return r.late ? `Was due ${when(r.due)}: not sent yet` : `Due ${when(r.due)}`;
+};
+export const reportName = (r: ReportState) => (r.rcaRequired ? "Incident report and root cause" : "Incident report");
+/** The same in one line for lists: "Incident report and root cause: was due 1 Jun 2026: not sent yet". */
+export const reportLine = (r: ReportState, closed = false): string => {
+  const short = reportShort(r, closed);
+  return short ? `${reportName(r)}: ${short.charAt(0).toLowerCase()}${short.slice(1)}` : "";
+};
 
 export const STREAM_COLOR: Record<IncidentStream, string> = { Risk: "#3073b4", HSE: "#be6736" };
 export const StreamIcon = ({ stream, size = 14 }: { stream: IncidentStream; size?: number }) => (stream === "Risk" ? <ShieldAlert size={size} /> : <HardHat size={size} />);

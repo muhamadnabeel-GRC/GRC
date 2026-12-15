@@ -1,228 +1,229 @@
-// @ts-nocheck
-import { BackLink } from "@/components/ui/Stepper";
-import { SCORE_CHIP, impactLevel } from "@/styles/theme";
-import React, { useState } from "react";
-import { Activity, CalendarPlus, CheckCircle2, ChevronDown, CircleDot, Users, Wrench } from "lucide-react";
-import { NextHint, Reveal, StartHere } from "@/components/ui/Reveal";
-import { toast } from "@/lib/toast";
+"use client";
+import { Fragment, useState } from "react";
+import { Activity, ChevronDown, Gauge } from "lucide-react";
 import { OrangeLanding } from "@/components/pdca/OrangeLanding";
 import { BCM_WEDGES } from "@/components/pdca/wedges";
 import { Card } from "@/components/ui/Card";
+import { MoreInfo } from "@/components/ui/InfoTip";
+import { Disclosure, StartHere } from "@/components/ui/Reveal";
+import { BackLink } from "@/components/ui/Stepper";
 import { TabBar } from "@/components/ui/TabBar";
-import { BCPS, BIA_FULL, BIA_ROWS } from "@/data/bia";
-import { floorViolations, parseHours, processAssets, processPlans, processRisks } from "@/lib/linkage";
+import { analysisInForce, approvedPlansFor, continuityReadiness, exercisesDue, isPriority, itGaps, plansFor, processRows } from "@/lib/continuity";
+import { floorViolations, parseHours, processAssets, processRisks } from "@/lib/linkage";
 import { riskResidual } from "@/lib/methodology";
+import { BIAModule } from "@/modules/bcm/BIAModule";
+import { ExercisesTab } from "@/modules/bcm/Exercises";
+import { InvocationsTab } from "@/modules/bcm/Invocations";
+import { PlansTab } from "@/modules/bcm/Plans";
+import { Chip, CritPill, hoursText, linkBtn, todayIso } from "@/modules/bcm/ui";
+import { useBcm } from "@/store/bcm";
 import { useLinkageContext } from "@/store/useLinkage";
 import { RES_COLORS } from "@/styles/theme";
-import { tfLabel } from "@/lib/methodology";
-import { BIAModule } from "@/modules/bcm/BIAModule";
-import { CardBand } from "@/components/ui/CardBand";
+import type { Asset, Risk } from "@/types/domain";
 
-export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, risks, addRisk }) => {
+const TABS = ["Business Impact Analysis", "Critical Processes", "Business Continuity Plans", "Plan Invocations", "Testing & Exercises"] as const;
+
+interface BcmProps {
+  tab: string;
+  setTab: (tab: string) => void;
+  navigate: (to: { module: string; tab?: string }) => void;
+  deptScope: string | null;
+  openRisk: (r: Risk) => void;
+  openAsset: (a: Asset) => void;
+  risks: Risk[];
+}
+
+const point = (h: number | null) => (h == null ? "Not stated" : h === 0 ? "No data loss" : hoursText(h));
+
+export const BCM = ({ tab, setTab, navigate, deptScope, openRisk, openAsset, risks }: BcmProps) => {
   const linkCtx = useLinkageContext(risks);
-  const tabs = ["Journey", "Business Impact Analysis", "Critical Processes", "Business Continuity Plans", "Testing & Exercises"];
-  const biaRows = BIA_ROWS.filter(b => !deptScope || b.dept === deptScope);
-  const bcps = BCPS.filter(b => !deptScope || b.dept === deptScope);
-  const TF = [2, 4, 8, 24, 48, 168];
-  const impColor = (v) => SCORE_CHIP[impactLevel(v)].bg;
-  const impText = (v) => SCORE_CHIP[impactLevel(v)].fg;
-  const [openBia, setOpenBia] = useState(null);
-  // Critical Processes and Continuity Plans open one record at a time.
-  const [openProc, setOpenProc] = useState(null);
-  const [openPlan, setOpenPlan] = useState(null);
-  const [exType, setExType] = useState(null);
-  const [exPlan, setExPlan] = useState("");
-  const [exDate, setExDate] = useState("");
+  const allAnalyses = useBcm((s) => s.analyses);
+  const plans = useBcm((s) => s.plans);
+  const exercises = useBcm((s) => s.exercises);
+  const [openProc, setOpenProc] = useState<string | null>(null);
+  const [invocation, setInvocation] = useState<string | null>(null);
 
-  const bcmPhases = [
-    { phase: "Plan", label: "Business Impact Analysis", d: "Analyse each process: impact over time, MTPD, RTO, RPO, dependencies.", color: "#2e736c", tab: "Business Impact Analysis", badge: `${BIA_FULL.filter(b => b.status === "Approved").length} of ${BIA_FULL.length} analyses approved`, badgeColor: "#419b90" },
-    { phase: "Plan", label: "Critical Processes", d: "Prioritise by RTO/MTPD into Platinum / Gold / Silver / Bronze tiers.", color: "#295f9e", tab: "Critical Processes", badge: `${biaRows.filter(b => b.critical).length} critical processes`, badgeColor: "#cb6765" },
-    { phase: "Do", label: "Continuity Plans", d: "Recovery strategies & step-by-step BCPs for people, premise, tech, vendors.", color: "#885d29", tab: "Business Continuity Plans", badge: `${bcps.filter(b => b.status === "Approved").length} of ${bcps.length} plans approved`, badgeColor: "#d5a34a" },
-    { phase: "Check / Act", label: "Testing & Exercises", d: "Exercise the plans; gaps become corrective actions and register risks.", color: "#a3532b", tab: "Testing & Exercises", badge: "1 exercise overdue", badgeColor: "#cb6765" },
-  ];
+  const today = todayIso();
+  const analyses = allAnalyses.filter((a) => !deptScope || a.dept === deptScope);
+  const rows = processRows(analyses);
+  const priority = rows.filter((r) => isPriority(r.criticality)).sort((a, b) => (a.rto ?? 1e9) - (b.rto ?? 1e9));
+  const ready = continuityReadiness({ analyses, plans, exercises }, today);
+  const approved = analyses.filter((a) => analysisInForce(a)).length;
+  const gaps = itGaps(analyses);
+  const gapsOpen = gaps.filter((g) => !g.actionId).length;
+  const overdue = exercisesDue({ analyses, plans, exercises }, today).filter((d) => d.overdue && (!deptScope || d.dept === deptScope));
 
   if (tab === "Journey") {
-    return <OrangeLanding icon={Activity} title={deptScope ? `Business Continuity — ${deptScope}` : "Business Continuity Management"}
-      system="bcms" standard="ISO 22301 · NCEMA 7000"
-      sub="Business continuity as a continual cycle. Follow the numbered steps, or jump straight to the one you need."
-      wedges={BCM_WEDGES()} onPick={setTab} navigate={navigate}
-      stats={[
-        { label: "BCM readiness", value: "71%", pct: 71, tone: "#2e736c", onClick: () => navigate({ module: "Dashboard", tab: "Business Continuity" }), hint: "Open the business continuity dashboard" },
-        { label: "Impact analyses approved", value: BIA_FULL.filter(b => b.status === "Approved").length, sub: `of ${BIA_FULL.length} business impact analyses`, pct: (BIA_FULL.filter(b => b.status === "Approved").length / BIA_FULL.length) * 100, onClick: () => setTab("Business Impact Analysis"), hint: "Open the business impact analyses" },
-        { label: "Critical processes", value: biaRows.filter(b => b.critical).length, sub: `of ${biaRows.length} processes analysed`, pct: biaRows.length ? (biaRows.filter(b => b.critical).length / biaRows.length) * 100 : 0, onClick: () => setTab("Critical Processes"), hint: "Open the critical processes" },
-        { label: "Recovery time or data gaps", value: 2, sub: "linked to enterprise risks", tone: "#a3532b", onClick: () => setTab("Critical Processes"), hint: "Open the critical processes, where each gap is flagged" },
-      ]} />;
+    return (
+      <div>
+        <OrangeLanding icon={Activity} title={deptScope ? `Business Continuity: ${deptScope}` : "Business Continuity Management"}
+          system="bcms" standard="ISO 22301"
+          sub="Business continuity as a continual cycle. Follow the numbered steps, or jump straight to the one you need."
+          wedges={BCM_WEDGES()} onPick={setTab} navigate={navigate}
+          stats={[
+            {
+              label: "Continuity readiness", value: `${ready.pct}%`, pct: ready.pct, tone: "#2e736c",
+              sub: (
+                <span data-readiness>
+                  {ready.total ? `${ready.ready} of ${ready.total} critical and high processes are ready.` : "No critical or high process has been analysed yet."}{" "}
+                  <MoreInfo label="How this is worked out">
+                    A critical or high process is ready when it has all three: an approved impact analysis ({ready.analysisApproved} of {ready.total}), an approved continuity plan ({ready.planApproved} of {ready.total}) and a passed exercise in the last 12 months ({ready.exercised} of {ready.total}). {ready.ready} of {ready.total} have all three, which is {ready.pct}%. The processes that are not ready are listed under the tiles.
+                  </MoreInfo>
+                </span>
+              ),
+            },
+            { label: "Impact analyses approved", value: approved, sub: `of ${analyses.length} business impact ${analyses.length === 1 ? "analysis" : "analyses"}`, pct: analyses.length ? (approved / analyses.length) * 100 : 0, onClick: () => setTab("Business Impact Analysis"), hint: "Open the business impact analyses" },
+            { label: "Critical and high processes", value: priority.length, sub: `of ${rows.length} processes analysed`, pct: rows.length ? (priority.length / rows.length) * 100 : 0, onClick: () => setTab("Critical Processes"), hint: "Open the critical processes" },
+            { label: "IT services that cannot meet the recovery need", value: gaps.length, sub: gaps.length ? `${gapsOpen} without a corrective action` : analyses.some((a) => a.itDeps.length) ? "IT meets every need it has answered" : "No IT service recorded yet", tone: "#a3532b", pct: gaps.length ? 100 : 0, onClick: () => setTab("Business Impact Analysis"), hint: "Open the impact analyses: each gap is on the IT services tab" },
+          ]} />
+
+        <div className="mt-5 space-y-3">
+          <Disclosure title="What is holding readiness back" icon={<Gauge />} defaultOpen={false}
+            sub={`${ready.gaps.length} critical or high ${ready.gaps.length === 1 ? "process is" : "processes are"} not ready, ${gaps.length} IT ${gaps.length === 1 ? "service" : "services"} cannot meet the recovery need, ${overdue.length} ${overdue.length === 1 ? "exercise" : "exercises"} overdue.`}
+            badge={<Chip tone={ready.pct >= 80 ? "ok" : ready.pct >= 50 ? "warn" : "bad"}>{ready.pct}% ready</Chip>}>
+            <div className="grid sm:grid-cols-3 gap-2" data-readiness-counts>
+              {[
+                { n: ready.analysisApproved, label: "have an approved impact analysis" },
+                { n: ready.planApproved, label: "are covered by an approved continuity plan" },
+                { n: ready.exercised, label: "passed an exercise in the last 12 months" },
+              ].map((x) => (
+                <div key={x.label} className="rounded-xl bg-inset px-3 py-2.5"><div className="text-lg font-semibold text-slate-100">{x.n} <span className="text-sm font-normal text-slate-400">of {ready.total}</span></div><div className="text-xs text-slate-400">critical and high processes {x.label}</div></div>
+              ))}
+            </div>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-sm" data-readiness-gaps>
+                <thead><tr className="text-left text-xs text-slate-400">{["Process", "Department", "Criticality", "What is missing"].map((h) => <th key={h} className="py-1.5 pr-3 font-medium">{h}</th>)}</tr></thead>
+                <tbody>
+                  {ready.gaps.map((g) => (
+                    <tr key={g.processId} className="border-t border-line align-top">
+                      <td className="py-2 pr-3 text-slate-100 font-medium">{g.process}</td>
+                      <td className="py-2 pr-3 text-slate-400">{g.dept}</td>
+                      <td className="py-2 pr-3"><CritPill level={g.criticality} /></td>
+                      <td className="py-2 pr-3"><span className="flex flex-wrap gap-1">{g.missing.map((m) => <Chip key={m} tone="warn">{m}</Chip>)}</span></td>
+                    </tr>
+                  ))}
+                  {!ready.gaps.length && <tr><td colSpan={4} className="py-3 text-slate-500">{ready.total ? "Every critical and high process has all three." : "No critical or high process has been analysed yet."}</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            {gaps.length > 0 && (
+              <div className="mt-3" data-it-gaps>
+                <div className="text-xs font-semibold text-slate-300">IT services that cannot meet the recovery need</div>
+                <ul className="mt-1 space-y-1">
+                  {gaps.map((g) => (
+                    <li key={`${g.analysisId}-${g.no}`} className="text-xs text-slate-300">
+                      <span className="font-medium text-slate-100">{g.service}</span> ({g.dept}): {g.lines.join(" ")} {g.actionId ? <Chip tone="teal">Corrective action {g.actionId}</Chip> : <Chip tone="warn">No corrective action yet</Chip>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {overdue.length > 0 && (
+              <div className="mt-3" data-overdue-exercises>
+                <div className="text-xs font-semibold text-slate-300">Exercises overdue</div>
+                <ul className="mt-1 space-y-1">
+                  {overdue.map((d) => <li key={d.planId} className="text-xs text-slate-300"><span className="font-medium text-slate-100">{d.planId} {d.title}</span>: last exercised {d.last ?? "never"}, due by {d.due}{d.next ? `, next one scheduled for ${d.next}` : ", none scheduled"}.</li>)}
+                </ul>
+                <button type="button" onClick={() => setTab("Testing & Exercises")} className={`${linkBtn} mt-1.5`}>Open testing and exercises</button>
+              </div>
+            )}
+          </Disclosure>
+          <p className="text-xs text-slate-500" data-sample-note>The analyses, plans, exercises and the invocation this module starts with are sample records. What you do here is saved in this browser.</p>
+        </div>
+      </div>
+    );
   }
 
+  const active = (TABS as readonly string[]).includes(tab) ? (tab as (typeof TABS)[number]) : TABS[0];
   return (
     <div>
       <div className="mb-4"><BackLink label="BCM journey" onClick={() => setTab("Journey")} /></div>
-      <TabBar tabs={tabs.filter(t => t !== "Journey")} active={tab} onChange={setTab} />
+      <TabBar tabs={TABS} active={active} onChange={setTab} />
 
-      {tab === "Business Impact Analysis" && <BIAModule deptScope={deptScope} navigate={navigate} openRisk={openRisk} risks={risks} addRisk={addRisk} />}
+      {active === "Business Impact Analysis" && <BIAModule deptScope={deptScope} openRisk={openRisk} risks={risks} />}
 
-
-      {tab === "Critical Processes" && (
+      {active === "Critical Processes" && (
         <div>
-        <StartHere>Start here: choose a process to see what it depends on, what threatens it and which plan recovers it.</StartHere>
-        <Card className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs text-slate-400 uppercase tracking-wide">{["Priority", "Process", "Department", "Must be back within (RTO)", "Longest tolerable outage (MTPD)", "Data loss limit (RPO)", "Recovery capability", ""].map(h => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
-            <tbody>
-              {biaRows.filter(b => b.critical).sort((a, b) => a.rto - b.rto).map((b, i) => (
-                <React.Fragment key={b.id}>
-                <tr data-proc={b.id} onClick={() => setOpenProc(openProc === b.id ? null : b.id)} aria-expanded={openProc === b.id} className={`border-t border-slate-700 cursor-pointer hover:bg-inset ${openProc === b.id ? "bg-inset" : ""}`}>
-                  <td className="px-4 py-3"><span className="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-semibold inline-flex items-center justify-center">{i + 1}</span></td>
-                  <td className="px-4 py-3 font-medium text-slate-100">{b.process}</td>
-                  <td className="px-4 py-3 text-slate-500">{b.dept}</td>
-                  <td className="px-4 py-3 text-slate-200 font-semibold">{tfLabel(b.rto)}</td>
-                  <td className="px-4 py-3 text-slate-500">{tfLabel(b.mtpd)}</td>
-                  <td className="px-4 py-3 text-slate-500">{b.rpo}</td>
-                  <td className="px-4 py-3">{(() => { const slow = processAssets(b.id, linkCtx).filter(a => (parseHours(a.rto) ?? 0) > b.rto); return b.gap || slow.length ? <span className="text-xs bg-orange-900 text-orange-300 rounded-full px-2 py-0.5" title={[b.gap, ...slow.map(a => `${a.name} recovers in ${a.rto}`)].filter(Boolean).join(" · ")}>Gap identified</span> : <span className="text-xs bg-emerald-900 text-emerald-300 rounded-full px-2 py-0.5">Meets requirement</span>; })()}</td>
-                  <td className="px-4 py-3 text-right"><span className="text-xs text-teal-300 font-medium inline-flex items-center gap-1 whitespace-nowrap">{openProc === b.id ? "Hide links" : "Show links"} <ChevronDown size={13} className={`transition-transform ${openProc === b.id ? "rotate-180" : ""}`} /></span></td>
-                </tr>
-                {openProc === b.id && (
-                  <tr>
-                    <td colSpan={8} className="px-4 pb-4 bg-inset">
-                      <div className="reveal grid md:grid-cols-3 gap-4 rounded-xl bg-white border border-line p-4">
-                        <div>
-                          <div className="text-xs font-semibold text-slate-300">Depends on these assets</div>
-                          <div className="text-[11px] text-slate-500 mb-1.5">From Information Security. Red means the asset recovers too slowly or is rated too low for this process.</div>
-                          <div className="text-xs font-medium"><div className="flex flex-wrap gap-1">{processAssets(b.id, linkCtx).map(a => { const slow = (parseHours(a.rto) ?? 0) > b.rto; const under = floorViolations(a, linkCtx).some(v => !v.override); return (
-                    <button key={a.id} onClick={() => openAsset(a)} title={slow ? `Asset RTO ${a.rto} is slower than this process (${tfLabel(b.rto)})` : under ? "Asset rated below what this process requires" : `C${a.C}/I${a.I}/A${a.A} · RTO ${a.rto}`}
-                      className={`text-[11px] rounded-full px-2 py-0.5 whitespace-nowrap ${slow || under ? "bg-rose-500/15 text-rose-300 ring-1 ring-rose-400/50" : "bg-violet-500/15 text-violet-200"}`}>{a.name}{slow ? ` · recovers in ${a.rto}` : ""}</button>); })}
-                    {!processAssets(b.id, linkCtx).length && <span className="text-xs text-slate-500">—</span>}</div></div>
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-slate-300">Threatened by these risks</div>
-                          <div className="text-[11px] text-slate-500 mb-1.5">From the enterprise risk register.</div>
-                          <div className="text-xs font-medium"><div className="flex flex-wrap gap-1">{processRisks(b.id, linkCtx).map(r => <button key={r.id} onClick={() => openRisk(r)} title={r.title} className="text-[11px] rounded-full px-2 py-0.5 whitespace-nowrap" style={{ background: RES_COLORS[riskResidual(r)].bg, color: RES_COLORS[riskResidual(r)].text }}>{r.id}</button>)}
-                    {!processRisks(b.id, linkCtx).length && <span className="text-xs text-slate-500">—</span>}</div></div>
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-slate-300">Continuity plan</div>
-                          <div className="text-[11px] text-slate-500 mb-1.5">The plan that recovers this process.</div>
-                          <div className="text-xs font-medium">{processPlans(b.id, linkCtx).map(p => p.id).join(", ") ? <span className="text-teal-300">{processPlans(b.id, linkCtx).map(p => p.id).join(", ")}</span> : <span className="text-rose-300">No plan</span>}</div>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-        </div>
-      )}
-
-      {tab === "Business Continuity Plans" && (
-        <div className="space-y-3">
-          <StartHere>Start here: choose a plan to open its approval stage, recovery team and scenarios.</StartHere>
-          {bcps.map(b => (
-            <Card key={b.id} className="overflow-hidden">
-              <button type="button" data-plan={b.id} onClick={() => setOpenPlan(openPlan === b.id ? null : b.id)} aria-expanded={openPlan === b.id} className="w-full text-left p-5 flex flex-wrap items-start justify-between gap-2 hover:bg-inset">
-                <div>
-                  <div className="text-xs font-mono text-slate-400">{b.id} · BIA ref {b.bia}</div>
-                  <div className="font-semibold text-slate-100">{b.process}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">Authority to invoke: {b.invoker} · {b.lastTest ? `last tested ${b.lastTest}` : "never tested"}</div>
-                </div>
-                <span className="flex items-center gap-3">
-                  <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${b.status === "Approved" ? "bg-emerald-900 text-emerald-300" : "bg-inset-2 text-slate-500"}`}>Plan status: {b.status}</span>
-                  <span className="text-xs text-teal-300 font-medium inline-flex items-center gap-1">{openPlan === b.id ? "Hide plan" : "Open plan"} <ChevronDown size={13} className={`transition-transform ${openPlan === b.id ? "rotate-180" : ""}`} /></span>
-                </span>
-              </button>
-              {openPlan === b.id && <div className="reveal px-5 pb-5 border-t border-line">
-              <div className="text-xs font-semibold text-slate-300 mt-4">Approval stage</div>
-              {(() => {
-                const stages = ["Drafted", "Reviewed", "Approved", "Maintained"];
-                const done = b.status === "Approved" ? 3 : b.status === "Under Review" ? 2 : 1;
-                return (
-                  <div className="flex items-center gap-1 mt-2">
-                    {stages.map((st, i) => (
-                      <React.Fragment key={st}>
-                        <div className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${i < done ? "bg-teal-900 text-teal-300" : i === done ? "bg-amber-900 text-amber-300" : "bg-inset-2 text-slate-400"}`}>
-                          {i < done ? <CheckCircle2 size={12} /> : <CircleDot size={12} />} {st}
-                        </div>
-                        {i < stages.length - 1 && <div className={`h-px flex-1 ${i < done ? "bg-teal-200" : "bg-slate-600"}`} />}
-                      </React.Fragment>
-                    ))}
-                  </div>
-                );
-              })()}
-              <div className="text-xs font-semibold text-slate-300 mt-4">Recovery team</div>
-              <div className="flex flex-wrap gap-1.5 mt-2">{b.team.map(t => <span key={t} className="text-xs bg-inset-2 text-slate-300 rounded-full px-2 py-0.5 flex items-center gap-1"><Users size={11} /> {t}</span>)}</div>
-              <div className="text-xs font-semibold text-slate-300 mt-4">What the plan does in each scenario</div>
-              <div className="grid md:grid-cols-3 gap-2 mt-2">
-                {b.scenarios.map(s => {
-                  const [head, ...rest] = s.split(" — ");
+          <StartHere>Start here: choose a process to see what it depends on, what threatens it and which plan recovers it.</StartHere>
+          <Card className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-slate-400">{["Order", "Process", "Department", "Criticality", "Must be back within", "Longest tolerable outage", "Data loss limit", "Continuity plan", "Recovery capability", ""].map((h, i) => <th key={i} className="px-4 py-3 font-medium">{h}</th>)}</tr></thead>
+              <tbody>
+                {priority.map((b, i) => {
+                  const assets = processAssets(b.id, linkCtx);
+                  const slow = assets.filter((a) => b.rto != null && (parseHours(a.rto) ?? 0) > b.rto);
+                  const linked = processRisks(b.id, linkCtx);
+                  const approvedPlans = approvedPlansFor(b.id, plans);
+                  const anyPlans = plansFor(b.id, plans);
+                  const isOpen = openProc === b.id;
                   return (
-                    <div key={s} className="rounded-xl bg-inset-2 p-3">
-                      <div className="text-xs font-semibold text-slate-200">{head}</div>
-                      <p className="text-xs text-slate-500 mt-1">{rest.join(" — ")}</p>
-                    </div>
+                    <Fragment key={b.id}>
+                      <tr data-proc={b.id} onClick={() => setOpenProc(isOpen ? null : b.id)} aria-expanded={isOpen} className={`border-t border-line cursor-pointer hover:bg-inset ${isOpen ? "bg-inset" : ""}`}>
+                        <td className="px-4 py-3"><span className="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-semibold inline-flex items-center justify-center">{i + 1}</span></td>
+                        <td className="px-4 py-3 font-medium text-slate-100">{b.title}{!b.analysisApproved && <span className="block text-[11px] font-normal text-amber-300">From an analysis that is not approved yet</span>}</td>
+                        <td className="px-4 py-3 text-slate-500">{b.dept}</td>
+                        <td className="px-4 py-3"><CritPill level={b.criticality} /></td>
+                        <td className="px-4 py-3 text-slate-200 font-semibold whitespace-nowrap">{hoursText(b.rto)}</td>
+                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{hoursText(b.mtpd)}</td>
+                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{point(b.rpo)}</td>
+                        <td className="px-4 py-3">{approvedPlans.length ? <Chip tone="ok">{approvedPlans.map((p) => p.id).join(", ")}</Chip> : anyPlans.length ? <Chip tone="warn">{anyPlans.map((p) => p.id).join(", ")}: not approved yet</Chip> : <Chip tone="bad">No plan</Chip>}</td>
+                        <td className="px-4 py-3">{b.gap || slow.length ? <Chip tone="warn" title={[b.gap, ...slow.map((a) => `${a.name} recovers in ${a.rto}`)].filter(Boolean).join(" · ")}>Gap identified</Chip> : <Chip tone="ok">Meets the need</Chip>}</td>
+                        <td className="px-4 py-3 text-right"><span className="text-xs text-teal-300 font-medium inline-flex items-center gap-1 whitespace-nowrap">{isOpen ? "Hide links" : "Show links"} <ChevronDown size={13} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} /></span></td>
+                      </tr>
+                      {isOpen && (
+                        <tr>
+                          <td colSpan={10} className="px-4 pb-4 bg-inset">
+                            <div className="reveal grid md:grid-cols-3 gap-4 rounded-xl bg-white border border-line p-4">
+                              <div>
+                                <div className="text-xs font-semibold text-slate-300">Depends on these assets</div>
+                                <div className="text-[11px] text-slate-500 mb-1.5">From Information Security. Red means the asset recovers too slowly or is rated too low for this process.</div>
+                                <div className="flex flex-wrap gap-1">
+                                  {assets.map((a) => {
+                                    const isSlow = slow.includes(a);
+                                    const under = floorViolations(a, linkCtx).some((v) => !v.override);
+                                    return (
+                                      <button key={a.id} type="button" onClick={() => openAsset(a)} title={isSlow ? `The asset recovers in ${a.rto}, slower than this process needs (${hoursText(b.rto)})` : under ? "Asset rated below what this process requires" : `C${a.C}/I${a.I}/A${a.A} · recovers in ${a.rto}`}
+                                        className={`text-[11px] rounded-full px-2 py-0.5 whitespace-nowrap ${isSlow || under ? "bg-rose-900 text-rose-300" : "bg-violet-900 text-violet-300"}`}>{a.name}{isSlow ? ` · recovers in ${a.rto}` : ""}</button>
+                                    );
+                                  })}
+                                  {!assets.length && <span className="text-xs text-slate-500">None linked</span>}
+                                </div>
+                                {b.gap && <div className="text-[11px] text-amber-300 mt-1.5">{b.gap}</div>}
+                              </div>
+                              <div>
+                                <div className="text-xs font-semibold text-slate-300">Threatened by these risks</div>
+                                <div className="text-[11px] text-slate-500 mb-1.5">From the enterprise risk register.</div>
+                                <div className="flex flex-wrap gap-1">
+                                  {linked.map((r) => <button key={r.id} type="button" onClick={() => openRisk(r)} title={r.title} className="text-[11px] rounded-full px-2 py-0.5 whitespace-nowrap" style={{ background: RES_COLORS[riskResidual(r)].bg, color: RES_COLORS[riskResidual(r)].text }}>{r.id}</button>)}
+                                  {!linked.length && <span className="text-xs text-slate-500">None linked</span>}
+                                </div>
+                              </div>
+                              <div>
+                                <div className="text-xs font-semibold text-slate-300">Continuity plan</div>
+                                <div className="text-[11px] text-slate-500 mb-1.5">The plan that recovers this process.</div>
+                                {anyPlans.length
+                                  ? anyPlans.map((p) => <div key={p.id} className="text-xs text-slate-200"><span className="font-mono text-slate-400">{p.id}</span> {p.title} <Chip tone={approvedPlans.includes(p) ? "ok" : "warn"}>{approvedPlans.includes(p) ? "approved" : "not approved yet"}</Chip></div>)
+                                  : <span className="text-xs text-rose-300 font-medium">No plan</span>}
+                                <button type="button" onClick={() => setTab("Business Continuity Plans")} className={`${linkBtn} mt-1.5 block`}>Open the continuity plans</button>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
-              </div>
-              <div className="text-xs font-semibold text-slate-300 mt-4">Testing</div>
-              <div className="mt-1 text-xs text-slate-400">{b.lastTest ? `Last tested ${b.lastTest}` : "Never tested"} · next test {b.nextTest} · last result: {b.testResult}. Each recovery action carries an owner, time required and cumulative recovery time validated against RTO.</div>
-            </div>}
-            </Card>
-          ))}
+                {!priority.length && <tr><td colSpan={10} className="px-4 py-5 text-slate-400">No critical or high process has been analysed yet{deptScope ? ` for ${deptScope}` : ""}.</td></tr>}
+              </tbody>
+            </table>
+          </Card>
+          <p className="text-xs text-slate-500 mt-2">The order is by recovery time, shortest first. The figures come from the approved version of each impact analysis; a process from an analysis that is not approved yet says so.</p>
         </div>
       )}
 
-      {tab === "Testing & Exercises" && (
-        <div className="grid lg:grid-cols-3 gap-4">
-          <Card className="p-5 lg:col-span-2">
-            <CardBand title="Exercise log" />
-            {[
-              { d: "2026-03-10", p: "BCP-IT-01", t: "Technical DR test", r: "Partial pass", g: "Identity Service failover exceeded RTO by 90 min; runbook step 7 unclear", ca: "CA-029" },
-              { d: "2025-11-20", p: "BCP-OPS-01", t: "Tabletop", r: "Pass with findings", g: "No alternate workspace agreement; call-tree contact data 20% stale", ca: "CA-031" },
-              { d: "2025-09-05", p: "Org-wide", t: "Call tree test", r: "Pass", g: "Average acknowledgement 22 min (target 30)", ca: null },
-            ].map(e => (
-              <div key={e.d + e.p} className="rounded-xl border border-slate-700 p-3.5 mb-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-medium text-slate-100">{e.t} · <span className="text-slate-500 font-normal">{e.p}</span></div>
-                  <div className="flex items-center gap-2 text-xs"><span className="text-slate-400">{e.d}</span><span className={`rounded-full px-2 py-0.5 font-medium ${e.r === "Pass" ? "bg-emerald-900 text-emerald-300" : "bg-amber-900 text-amber-300"}`}>{e.r}</span></div>
-                </div>
-                <p className="text-xs text-slate-500 mt-1.5">{e.g}</p>
-                {e.ca && <span className="inline-flex items-center gap-1 text-xs text-teal-300 font-medium mt-1.5"><Wrench size={11} /> Corrective action {e.ca} raised & tracked to closure</span>}
-              </div>
-            ))}
-          </Card>
-          <Card className="p-5 self-start">
-            <CardBand title="Schedule a new exercise" />
-            <StartHere>Start here: choose the kind of exercise.</StartHere>
-            {["Tabletop", "Walkthrough", "Simulation", "Technical DR test", "Call tree test"].map(t => (
-              <button key={t} onClick={() => setExType(t)} aria-pressed={exType === t} className={`w-full text-left text-sm rounded-xl border px-3 py-2.5 mb-2 transition-colors ${exType === t ? "border-teal-400/70 bg-teal-500/10 text-teal-100 font-medium" : "border-slate-700 text-slate-200"}`}>{t}</button>
-            ))}
-            {!exType && <NextHint label="Plan and date" when="They open once you choose the kind of exercise." />}
-            {exType && (
-              <Reveal className="space-y-3 mt-1">
-                <div>
-                  <label className="text-xs font-medium text-slate-500">Which plan will be exercised?</label>
-                  <select value={exPlan} onChange={e => setExPlan(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-700 px-2.5 py-2 text-sm bg-slate-800">
-                    <option value="">Choose a plan</option>
-                    {bcps.map(b => <option key={b.id} value={b.id}>{b.id} · {b.process}</option>)}
-                    <option value="Org-wide">Organization-wide</option>
-                  </select>
-                </div>
-                {exPlan && (
-                  <Reveal className="space-y-3">
-                    <div>
-                      <label className="text-xs font-medium text-slate-500">Exercise date</label>
-                      <input type="date" value={exDate} onChange={e => setExDate(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-700 px-3 py-2 text-sm" />
-                    </div>
-                    <button disabled={!exDate} onClick={() => { toast(`${exType} scheduled for ${exPlan} on ${exDate}`, "success"); setExType(null); setExPlan(""); setExDate(""); }} className="btn-primary text-white rounded-xl px-4 py-2 text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-40"><CalendarPlus size={14} /> Schedule exercise</button>
-                  </Reveal>
-                )}
-              </Reveal>
-            )}
-            <p className="text-xs text-slate-400 mt-3">Findings flow automatically into lessons learned, corrective actions, and — where they expose risk — the enterprise register.</p>
-          </Card>
-        </div>
-      )}
+      {active === "Business Continuity Plans" && <PlansTab deptScope={deptScope} risks={risks} openRisk={openRisk} openInvocation={(id) => { setInvocation(id); setTab("Plan Invocations"); }} openExercises={() => setTab("Testing & Exercises")} />}
+      {active === "Plan Invocations" && <InvocationsTab deptScope={deptScope} focus={invocation} setFocus={setInvocation} openPlans={() => setTab("Business Continuity Plans")} />}
+      {active === "Testing & Exercises" && <ExercisesTab deptScope={deptScope} risks={risks} openRisk={openRisk} />}
     </div>
   );
 };

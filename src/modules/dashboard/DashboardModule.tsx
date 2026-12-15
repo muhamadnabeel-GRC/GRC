@@ -1,9 +1,9 @@
 // @ts-nocheck
-import { useState } from "react";
-import { Activity, AlertTriangle, BarChart3, BookOpen, Eye, LayoutDashboard, Link2, Lock, Plus, Shield, Zap } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Activity, AlertTriangle, ArrowRight, BarChart3, BookOpen, Eye, LayoutDashboard, Link2, Lock, Plus, Scale, Shield, Zap } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Donut } from "@/components/charts/Donut";
-import { grad } from "@/components/charts/gradients";
+import { grad, gradCss } from "@/components/charts/gradients";
 import { TierStrip } from "@/components/charts/TierStrip";
 import { Card } from "@/components/ui/Card";
 import { Pill } from "@/components/ui/Pill";
@@ -11,11 +11,18 @@ import { ScopeBar } from "@/components/ui/ScopeBar";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { Stat } from "@/components/ui/Stat";
 import { TabBar } from "@/components/ui/TabBar";
-import { ACTIONS, INCIDENTS } from "@/data/actions";
-import { ASSETS, SOA } from "@/data/assets";
+import { INCIDENTS } from "@/data/actions";
+import { ASSETS } from "@/data/assets";
+import { soaCounts, soaInForce } from "@/lib/isms";
+import { useIsms } from "@/store/isms";
 import { useGrc } from "@/store/grc";
-import { BCPS, BIA_ROWS } from "@/data/bia";
-import { STANDARDS } from "@/data/constants";
+import { useAssessedStandards } from "@/store/assurance";
+import { dueDate, isOverdue } from "@/lib/actions";
+import { appetiteSummary } from "@/lib/riskWorkflow";
+import { appetiteStatement } from "@/lib/settings";
+import { MoreInfo } from "@/components/ui/InfoTip";
+import { toBcps, toBiaRows } from "@/lib/continuity";
+import { useBcm } from "@/store/bcm";
 import { KRIS } from "@/data/risks";
 import { residualClass, riskInherent, riskResidual, riskVisible, rtoPriority } from "@/lib/methodology";
 import { CATEGORY_GROUPS, CATEGORY_GROUP_COLOR, categoryGroup } from "@/lib/riskTaxonomy";
@@ -43,15 +50,26 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
   const am = scoped.filter(r => r.res === "Active Management");
   const cr = scoped.filter(r => r.res === "Continuous Review");
 
-  const biaRows = BIA_ROWS.filter(b => !effDept || b.dept === effDept);
-  const bcps = BCPS.filter(b => !effDept || b.dept === effDept);
+  // Continuity figures come from the live impact analyses, plans and exercises.
+  const bcmAnalyses = useBcm(s => s.analyses), bcmPlans = useBcm(s => s.plans), bcmExercises = useBcm(s => s.exercises);
+  const biaRows = useMemo(() => toBiaRows(bcmAnalyses), [bcmAnalyses]).filter(b => !effDept || b.dept === effDept);
+  const bcps = useMemo(() => toBcps({ plans: bcmPlans, exercises: bcmExercises }), [bcmPlans, bcmExercises]).filter(b => !effDept || b.dept === effDept);
+  const [in90] = useState(() => new Date(Date.now() + 90 * 864e5).toISOString().slice(0, 10));
   const assets = ASSETS.filter(a => !effDept || a.dept === effDept);
   const assetDept = (name) => ASSETS.find(a => a.name === name)?.dept;
   const allIsRisks = useGrc(s => s.ismsRisks);
+  const allActions = useGrc(s => s.actions);
+  const settings = useGrc(s => s.settings);
+  // Security control figures come from the Statement of Applicability version in force.
+  const soaNow = soaCounts(soaInForce(useIsms(s => s.soa)));
+  // Compliance figures follow the requirement assessments recorded in Compliance Mapping.
+  const standards = useAssessedStandards();
+  const todayIso = new Date().toISOString().slice(0, 10);
   const isRisks = allIsRisks.filter(r => !effDept || assetDept(r.asset) === effDept || (r.erm && scoped.some(x => x.id === r.erm)));
   const incidents = INCIDENTS.filter(i => !effDept || i.dept === effDept);
-  const actions = ACTIONS.filter(a => !effDept || (a.risk && scoped.some(r => r.id === a.risk)));
-  const overdue = actions.filter(a => a.status === "Overdue");
+  const actions = allActions.filter(a => !effDept || (a.risk && scoped.some(r => r.id === a.risk)));
+  // Overdue is worked out from the date in force, the same way the Corrective Actions page does it.
+  const overdue = actions.filter(a => isOverdue(a, todayIso));
   const kris = KRIS.filter(k => scoped.some(r => r.id === k.risk));
 
   /* Every risk falls in one of the six main categories, so the slices always add up to the register. */
@@ -77,8 +95,8 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
           {[
             { icon: Plus, t: "Report a risk", d: "Spotted something that could go wrong? Tell us in plain language.", go: { module: "Enterprise Risk", tab: "Identify a Risk" } },
             { icon: AlertTriangle, t: "Report an incident or issue", d: "Something already happened? Log it so we can respond.", go: { module: "Incidents & Issues", tab: "Report an incident" } },
-            { icon: BookOpen, t: "My awareness & training", d: "1 module assigned · BCM awareness due 30 Jun", go: { module: "Administration" } },
-            { icon: Eye, t: "My submitted items", d: "2 submitted · 1 approved · 1 under review", go: { module: "Enterprise Risk", tab: "Identify a Risk" } },
+            { icon: BookOpen, t: "Guides", d: "Short, practical guides to reporting a risk or an incident.", go: { module: "Learning & Development" } },
+            { icon: Eye, t: "What I have raised", d: "See where the things you raised stand, and anything waiting for you.", go: { module: "My Work" } },
           ].map(c => (
             <Card key={c.t} className="p-5" onClick={() => navigate(c.go)}>
               <c.icon size={20} className="text-teal-300 mb-3" />
@@ -87,7 +105,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             </Card>
           ))}
         </div>
-        <p className="text-xs text-slate-400 mt-4">Registers, dashboards and plans are visible to your department head, champions and the GRC team — your reports reach them through the approval workflow.</p>
+        <p className="text-xs text-slate-400 mt-4">Registers, dashboards and plans are kept by your Department Head, the Champions and the Risk Specialist. What you report goes to them to confirm.</p>
       </div>
     );
   }
@@ -122,7 +140,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
         return (
           <div className="space-y-4">
             {/* Compliance first: the integrated figure, then the three management systems side by side */}
-            <ComplianceOverview standards={STANDARDS} department={effDept} canOpenMapping={isMaster} onOpenSystem={(id) => setTab(SYSTEM_TAB[id])} onOpenMapping={openMapping} />
+            <ComplianceOverview standards={standards} department={effDept} canOpenMapping={isMaster} onOpenSystem={(id) => setTab(SYSTEM_TAB[id])} onOpenMapping={openMapping} />
 
             <div className="flex items-center gap-3 pt-2">
               <span className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">Risk and resilience in detail</span>
@@ -143,7 +161,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               </Card>
 
               <div className="lg:col-span-4">
-                <OpenRequirementsCard standards={STANDARDS} limit={4} canOpenMapping={isMaster} onOpenMapping={openMapping} />
+                <OpenRequirementsCard standards={standards} limit={4} canOpenMapping={isMaster} onOpenMapping={openMapping} />
               </div>
             </div>
 
@@ -221,6 +239,41 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             <Stat label="Risks requiring treatment" value={am.length + cr.length} sub="Continuous Review or Active Management" tone="#a3532b" onClick={() => toRegister({ priority: true })} hint="Open the register showing only these risks" />
             <Stat label="Risk indicators in breach" value={kris.filter(k => k.status === "Red").length} sub={`${kris.filter(k => k.status === "Amber").length} more at amber (warning)`} tone="#a2433e" onClick={() => navigate({ module: "Enterprise Risk", tab: "KRI Monitoring" })} hint="Open risk indicator monitoring" />
           </div>
+          {/* Risk appetite: where the risks in scope stand against the limit */}
+          {(() => {
+            const ap = appetiteSummary(scoped, settings, todayIso);
+            const parts = [
+              { label: "Within appetite", value: ap.within, color: "#3aa273" },
+              { label: "Above appetite, with an approved plan", value: ap.treating, color: "#3b7fc4" },
+              { label: "Above appetite, no approved plan", value: ap.noPlan, color: "#d67e4a" },
+              { label: "Above appetite, accepted", value: ap.accepted, color: "#d5a34a" },
+              { label: "Above appetite, treatment overdue", value: ap.overdue, color: "#b5414d" },
+            ];
+            const go = () => navigate({ module: "Enterprise Risk", tab: "Approvals & Reviews" });
+            return (
+              <div data-appetite-card className="mb-4">
+                <Card className="p-5" onClick={go}>
+                  <CardBand icon={Scale} tone="teal" title="Risk appetite"
+                    hint={`${ap.assessed} ${ap.assessed === 1 ? "risk" : "risks"} with a released assessment in ${scopeName === "Organization" ? "the organization" : scopeName}, of which ${ap.above} above appetite`}
+                    right={<MoreInfo label="The appetite rule">{appetiteStatement(settings)} A risk is counted once its assessment has been released. “With an approved plan” includes plans whose actions are all completed and that wait for a new assessment; “no approved plan” includes plans still waiting for approval and acceptances requested or expired.</MoreInfo>} />
+                  {ap.assessed > 0 ? (
+                    <div className="flex h-2.5 gap-[2px] mb-4" role="img" aria-label={parts.map(p => `${p.value} ${p.label.toLowerCase()}`).join(", ")}>
+                      {parts.filter(p => p.value > 0).map(p => <span key={p.label} className="h-full rounded-full" style={{ flexGrow: p.value, flexBasis: 0, background: gradCss(p.color) }} />)}
+                    </div>
+                  ) : <div className="h-2.5 rounded-full bg-inset-2 mb-4" />}
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    {parts.map(p => (
+                      <div key={p.label} data-appetite-figure={p.label} className="rounded-xl bg-inset px-3 py-2.5">
+                        <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: gradCss(p.color, 135) }} /><span className="text-2xl font-semibold text-slate-50 tabular-nums leading-none">{p.value}</span></div>
+                        <div className="text-xs text-slate-400 mt-1.5 leading-snug">{p.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <button type="button" onClick={(e) => { e.stopPropagation(); go(); }} className="mt-3 text-xs font-semibold text-teal-300 hover:underline inline-flex items-center gap-1">Open Approvals &amp; Reviews <ArrowRight size={12} aria-hidden="true" /></button>
+                </Card>
+              </div>
+            );
+          })()}
           {(() => {
             const ratingDist = ["Extreme", "Significant", "Moderate", "Low"].map(k => ({ name: k, count: scoped.filter(r => riskInherent(r) === k).length }));
             const catPie = byCat.map(c => ({ name: c.name, value: c.count, color: c.color }));
@@ -253,19 +306,19 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               </div>
           ); })()}
           <Card className="p-5 mb-4">
-            <CardBand title="Needs your decision" hint="Ranked by severity — every item carries an accountable owner and an open action." icon={Zap} tone="attention" />
+            <CardBand title="Needs attention" hint="Risks under Active Management, risk indicators in breach and overdue corrective actions in this scope." icon={Zap} tone="attention" />
             <div className="grid md:grid-cols-2 gap-2">
               {[
-                ...am.map(r => ({ sev: "critical", label: `${r.id} · ${r.title}`, sub: "Active Management — treatment decision required", go: () => openRisk(r) })),
-                ...kris.filter(k => k.status === "Red").map(k => ({ sev: "high", label: k.name, sub: `KRI breach · ${k.risk} — escalation fired`, go: () => navigate({ module: "Enterprise Risk", tab: "KRI Monitoring" }) })),
-                ...overdue.map(a => ({ sev: "high", label: `${a.id} · ${a.desc}`, sub: `Overdue since ${a.target} — ${a.owner}`, go: () => navigate({ module: "Corrective Actions" }) })),
+                ...am.map(r => ({ sev: "critical", label: `${r.id} · ${r.title}`, sub: "Residual level Active Management: needs an approved plan or acceptance", go: () => openRisk(r) })),
+                ...kris.filter(k => k.status === "Red").map(k => ({ sev: "high", label: k.name, sub: `Risk indicator in breach · ${k.risk}`, go: () => navigate({ module: "Enterprise Risk", tab: "KRI Monitoring" }) })),
+                ...overdue.map(a => ({ sev: "high", label: `${a.id} · ${a.desc}`, sub: `Corrective action overdue since ${dueDate(a)} · owner ${a.owner}`, go: () => navigate({ module: "Corrective Actions" }) })),
               ].slice(0, 6).map((a, i) => (
                 <button key={i} onClick={a.go} className="list-row text-left rounded-xl px-3 py-2.5 flex gap-2.5">
                   <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: a.sev === "critical" ? "#cb6765" : "#d67e4a" }} />
                   <span className="min-w-0"><span className="block text-sm text-slate-100 font-medium truncate">{a.label}</span><span className="block text-xs text-slate-400 truncate">{a.sub}</span></span>
                 </button>
               ))}
-              {am.length + kris.filter(k => k.status === "Red").length + overdue.length === 0 && <div className="text-sm text-slate-400">Nothing demanding attention in this scope. ✓</div>}
+              {am.length + kris.filter(k => k.status === "Red").length + overdue.length === 0 && <div className="text-sm text-slate-400">Nothing needs attention in this scope.</div>}
             </div>
           </Card>
           <div className="mb-4"><TierStrip tier1={tier1} tier2={tier2} openRisk={openRisk} /></div>
@@ -302,7 +355,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
           </div>
           <Card className="p-5 mt-4">
             <CardBand title="How the two tiers work together" />
-            <p className="text-sm text-slate-300">Tier 2 risks are identified, assessed and treated inside each department. When a Tier 2 risk breaches appetite, recurs across departments, or its residual reaches Active Management, it is escalated for Tier 1 adoption with executive ownership — the link is preserved, so departmental detail still rolls up. Tier 1 risks cascade monitoring tasks and shared controls down to every department they are shared with.</p>
+            <p className="text-sm text-slate-300">Tier 2 risks are identified, assessed and treated inside one department. Tier 1 risks affect the organization as a whole: the Risk Committee endorses them before they enter the register, and they are visible to every department they are shared with. Being above appetite does not change the tier of a risk. It means the risk needs an approved mitigation plan or an approved acceptance, as the Risk appetite card above shows.</p>
           </Card>
         </div>
       )}
@@ -315,7 +368,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             <Stat label="Critical processes" value={biaRows.filter(b => b.critical).length} onClick={() => navigate({ module: "Business Continuity", tab: "Critical Processes" })} hint="Open the critical processes" />
             <Stat label="Continuity plans approved" value={`${bcps.filter(b => b.status === "Approved").length} of ${bcps.length || 0}`} onClick={() => navigate({ module: "Business Continuity", tab: "Business Continuity Plans" })} hint="Open the business continuity plans" />
             <Stat label="Processes with a recovery gap" value={biaRows.filter(b => b.gap).length} tone="#a3532b" onClick={() => navigate({ module: "Business Continuity", tab: "Critical Processes" })} hint="Open the critical processes, where each gap is flagged" />
-            <Stat label="Exercises due within 90 days" value={bcps.filter(b => b.nextTest && b.nextTest < "2026-09-10").length} onClick={() => navigate({ module: "Business Continuity", tab: "Testing & Exercises" })} hint="Open testing and exercises" />
+            <Stat label="Exercises due within 90 days" value={bcps.filter(b => b.nextTest && b.nextTest < in90).length} onClick={() => navigate({ module: "Business Continuity", tab: "Testing & Exercises" })} hint="Open testing and exercises" />
           </div>
           {(() => {
             const tiers = ["Platinum", "Gold", "Silver", "Bronze"];
@@ -382,14 +435,12 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
             <Stat label="Information security risks" value={isRisks.length} onClick={() => navigate({ module: "Information Security", tab: "Risk Assessment" })} hint="Open the security risk assessment" />
             <Stat label="Security risks needing treatment" value={isRisks.filter(r => ["Continuous Review", "Active Management"].includes(residualClass(r.inherent, r.ctrl))).length} tone="#a3532b" onClick={() => navigate({ module: "Information Security", tab: "Risk Assessment" })} hint="Open the security risk assessment" />
             <Stat label="Assets that must stay available" value={assets.filter(a => a.A >= 5).length} sub="feed business continuity" onClick={() => navigate({ module: "Information Security", tab: "Asset Inventory" })} hint="Open the asset inventory" />
-            <Stat label="Security controls implemented" value={`${SOA.filter(s => s.impl === "Implemented").length} of ${SOA.length}`} sub={effDept ? "organization-wide figure" : "from the Statement of Applicability"} onClick={() => navigate({ module: "Information Security", tab: "Statement of Applicability" })} hint="Open the Statement of Applicability" />
+            <Stat label="Security controls implemented" value={`${soaNow.implemented} of ${soaNow.applicable}`} sub={effDept ? "organization-wide figure" : "from the Statement of Applicability"} onClick={() => navigate({ module: "Information Security", tab: "Statement of Applicability" })} hint="Open the Statement of Applicability" />
           </div>
           {(() => {
             const resBar = Object.keys(RES_COLORS).map(k => ({ name: k.replace("No Major Concern", "No Concern").replace("Periodic Monitoring", "Periodic").replace("Continuous Review", "Cont. Rev").replace("Active Management", "Active"), full: k, count: isRisks.filter(r => residualClass(r.inherent, r.ctrl) === k).length }));
             const critPie = [{ name: "Critical", value: assets.filter(a => a.crit === "Critical").length, color: "#a2433e" }, { name: "High", value: assets.filter(a => a.crit === "High").length, color: "#a3532b" }, { name: "Medium", value: assets.filter(a => a.crit !== "Critical" && a.crit !== "High").length, color: "#56607a" }];
-            const soaStatuses = Array.from(new Set(SOA.map(s => s.impl)));
-            const soaColor = { "Implemented": "#44a480", "Partial": "#d5a34a", "Planned": "#3b7fc4", "Not Applicable": "#414b66" };
-            const soaPie = soaStatuses.map(s => ({ name: s, value: SOA.filter(x => x.impl === s).length, color: soaColor[s] || "#68728a" }));
+            const soaPie = [{ name: "Implemented", value: soaNow.implemented, color: "#44a480" }, { name: "Partly implemented", value: soaNow.partly, color: "#d5a34a" }, { name: "Planned", value: soaNow.planned, color: "#3b7fc4" }, { name: "Not implemented", value: soaNow.notImplemented, color: "#cf6f6f" }, { name: "Excluded", value: soaNow.excluded, color: "#8a94ab" }].filter(x => x.value > 0);
             return (
               <div className="grid lg:grid-cols-3 gap-4 mb-4">
                 <Card className="p-5">

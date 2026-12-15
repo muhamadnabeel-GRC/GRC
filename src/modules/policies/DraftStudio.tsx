@@ -6,16 +6,24 @@
  *   1 Request → 2 Draft → 3 Finalize → 4 Approval → 5 Published
  *
  * One list of drafts, and one workspace per draft that shows the screen for
- * the step it is on. The rules live in lib/policyDraft.
+ * the step it is on. The rules live in lib/policyDraft: this screen never
+ * changes a status itself. It asks the store to apply a step, shows the reason
+ * when that is refused, and shows a button only when the step is allowed.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Check, CheckCircle2, ChevronRight, Clock, Download, FileText, Inbox, Loader2, PenLine, Plus, RefreshCw, Send, Sparkles, Trash2, Undo2, Upload, X, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { BandEmpty, CardBand } from "@/components/ui/CardBand";
+import { MoreInfo } from "@/components/ui/InfoTip";
+import { ChangeHistory } from "@/components/workflow/ChangeHistory";
+import { ProgressTrack } from "@/components/workflow/ProgressTrack";
 import type { Tone } from "@/styles/theme";
-import { DEPTS, deptHead } from "@/data/org";
+import { DEPTS } from "@/data/org";
 import { aiErrorText, draftPolicy, extractDocumentText, reviseSection } from "@/lib/ai";
-import { ACTIONS, DRAFT_STEPS, ENGINE_TEXT, QUICK_STARTS, STANDARDS, applyResult, approvalStages, canDecide, canEdit, canSee, draftStep, draftWordHtml, needsMe, newDraft, readiness, returnNote, starterDraft, type Actor, type DraftRequest } from "@/lib/policyDraft";
+import {
+  DRAFT_STEPS, ENGINE_TEXT, QUICK_STARTS, STANDARDS, applyResult, approvalRoute, approverName, canDecide, canSee, canStartDraft, currentApprover, decideRefusal, draftAllowed, draftHistory, draftStep, draftTrack,
+  draftWordHtml, needsMe, newDraft, readiness, returnNote, routeText, starterDraft, statusLabel, type Actor, type DraftRequest,
+} from "@/lib/policyDraft";
 import { ORG_WIDE } from "@/lib/policyReview";
 import { toast } from "@/lib/toast";
 import { useGrc } from "@/store/grc";
@@ -40,13 +48,19 @@ const ghost = "rounded-xl border border-slate-700 hover:border-teal-400 px-3 py-
 const boxTitle = "text-xs font-semibold text-slate-200 uppercase tracking-wide";
 
 const PASTED = "Pasted text";
-const nowIso = () => new Date().toISOString().slice(0, 16);
+/** Local date and time, YYYY-MM-DDTHH:mm, the same clock the history lines use. */
+const nowIso = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
 const deptLabel = (d: string) => (d === ORG_WIDE ? "All departments" : d);
 const day = (iso: string) => iso.slice(0, 10);
 
 const STATUS_CLS: Record<PolicyDraftStatus, string> = {
   Drafting: "bg-sky-500/15 text-sky-200",
   "Department review": "bg-amber-500/15 text-amber-200",
+  "Risk Specialist review": "bg-violet-500/15 text-violet-200",
+  "Risk Committee approval": "bg-violet-500/15 text-violet-200",
   "Final approval": "bg-violet-500/15 text-violet-200",
   "Changes requested": "bg-rose-500/15 text-rose-200",
   Published: "bg-emerald-500/15 text-emerald-200",
@@ -55,18 +69,18 @@ const ENGINE_CLS: Record<PolicyDraftEngine, string> = {
   ai: "bg-violet-500/15 text-violet-200",
   template: "bg-amber-500/15 text-amber-200",
   sample: "bg-slate-600/40 text-slate-300",
+  existing: "bg-slate-600/40 text-slate-300",
 };
 
-/** Who a stage is waiting for, in words. */
-const approver = (stage: "Department review" | "Final approval", dept: string) => {
-  if (stage === "Final approval") return "the GRC Director";
-  const head = deptHead(dept);
-  return head ? `${head}, head of ${dept}` : `the head of ${dept}`;
+/** Who the draft is waiting for, in words: "the Head of Finance". */
+const waitingFor = (d: PolicyDraft): string => {
+  const key = currentApprover(d);
+  return key ? `the ${approverName(key, d.dept)}` : "no one";
 };
 
 const nextText = (d: PolicyDraft): string => {
   if (d.status === "Published") return `In the library as ${d.publishedId ?? "a document"}`;
-  if (d.status === "Department review" || d.status === "Final approval") return `Waiting for ${approver(d.status, d.dept)}`;
+  if (currentApprover(d)) return `Waiting for ${waitingFor(d)}`;
   if (!d.sections.length) return "The draft has not been written yet";
   if (d.status === "Changes requested") return "Sent back with comments";
   const open = d.checks.filter((c) => !c.done).length;
@@ -83,7 +97,7 @@ const Box = ({ title, right, children, className = "" }: { title: ReactNode; rig
   </div>
 );
 
-/** The five steps, with the current one lit. */
+/** The five steps explained, for the list and the request form. A draft itself shows its own progress line. */
 const Flow = ({ current }: { current: number | null }) => (
   <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
     {DRAFT_STEPS.map((s) => {
@@ -128,19 +142,8 @@ const DocPreview = ({ d }: { d: PolicyDraft }) => (
   </div>
 );
 
-const HistoryList = ({ d }: { d: PolicyDraft }) => (
-  <ol className="space-y-2.5">
-    {[...d.history].reverse().map((h, i) => (
-      <li key={i} className="flex gap-2.5">
-        <span className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${h.action === ACTIONS.returned ? "bg-rose-400" : h.action === ACTIONS.published || h.action === ACTIONS.finalApproved || h.action === ACTIONS.deptApproved ? "bg-emerald-400" : "bg-slate-500"}`} />
-        <div className="min-w-0">
-          <div className="text-sm text-slate-100">{h.action}</div>
-          <div className="text-xs text-slate-400">{h.by} · {h.at.replace("T", " ")}</div>
-          {h.note && <div className="text-xs text-slate-300 mt-0.5">{h.note}</div>}
-        </div>
-      </li>
-    ))}
-  </ol>
+const History = ({ d }: { d: PolicyDraft }) => (
+  <Box title="Change history"><ChangeHistory entries={draftHistory(d)} limit={4} /></Box>
 );
 
 const References = ({ d }: { d: PolicyDraft }) => (
@@ -310,7 +313,7 @@ const RequestForm = ({ seed, deptScope, connected, onCancel, onCreate }: { seed?
         <span className="text-xs text-slate-500 flex-1 min-w-[240px]">
           {connected === false
             ? "AI is not connected, so you will get a starter template to fill in rather than a written draft."
-            : "What you enter is sent to the AI service only to write this draft. It is a first draft: the owner still checks and approves it."}
+            : "What you enter is sent to the AI service only to write this draft. It is a first draft: you still check it, and someone else approves it."}
         </span>
       </div>
     </Card>
@@ -388,7 +391,7 @@ const SectionEditor = ({ s, n, last, doc, aiOn, onChange, onMove, onRemove }: { 
   );
 };
 
-const Editor = ({ draft, user, aiOn, busy, onSave, onSubmit, onRedraft, onRemove }: { draft: PolicyDraft; user: Actor; aiOn: boolean; busy: boolean; onSave: (d: PolicyDraft) => void; onSubmit: (d: PolicyDraft) => void; onRedraft: (d: PolicyDraft) => void; onRemove: () => void }) => {
+const Editor = ({ draft, user, aiOn, busy, canRemove, onSave, onSubmit, onRedraft, onRemove }: { draft: PolicyDraft; user: Actor; aiOn: boolean; busy: boolean; canRemove: boolean; onSave: (d: PolicyDraft) => void; onSubmit: (d: PolicyDraft) => void; onRedraft: (d: PolicyDraft) => void; onRemove: () => void }) => {
   // A working copy, saved shortly after each change so typing stays quick.
   const [w, setW] = useState(draft);
   const latest = useRef(w);
@@ -422,7 +425,9 @@ const Editor = ({ draft, user, aiOn, busy, onSave, onSubmit, onRedraft, onRemove
     change({ sections: list });
   };
   const addSection = () => change({ sections: [...w.sections, { id: `s${Math.max(0, ...w.sections.map((s) => parseInt(s.id.slice(1), 10) || 0)) + 1}`, heading: "", body: "" }] });
-  const willSkip = w.dept === ORG_WIDE || (user.role === "Department Head" && user.dept === w.dept);
+  // The route this draft would take if this person sent it now.
+  const route = approvalRoute(w, user);
+  const leftOut = route.filter((r) => r.state === "skipped");
 
   return (
     <div className="grid lg:grid-cols-3 gap-4 items-start">
@@ -449,6 +454,16 @@ const Editor = ({ draft, user, aiOn, busy, onSave, onSubmit, onRedraft, onRemove
             <div className="sm:col-span-2"><label className={label} htmlFor="ed-owner">Owner (role)</label><input id="ed-owner" value={w.owner} onChange={(e) => change({ owner: e.target.value })} className={field} placeholder="e.g. Head of Finance" /></div>
             <div><label className={label} htmlFor="ed-version">Version</label><input id="ed-version" value={w.version} onChange={(e) => change({ version: e.target.value })} className={field} /></div>
             <div><label className={label} htmlFor="ed-review">Next review</label><input id="ed-review" type="date" value={w.reviewDate} onChange={(e) => change({ reviewDate: e.target.value })} className={field} /></div>
+            {w.replacesId && (
+              <div className="sm:col-span-4">
+                <label className={label} htmlFor="ed-change">What changed in this version</label>
+                <input id="ed-change" value={w.changeSummary ?? ""} onChange={(e) => change({ changeSummary: e.target.value })} className={field} placeholder="e.g. Approval limits updated; section on exceptions added." />
+                <div className="text-[11px] text-slate-500 mt-1">One or two lines. It is kept in the version history of {w.replacesId}, next to the earlier version.</div>
+              </div>
+            )}
+          </div>
+          <div className="mt-2.5">
+            <MoreInfo label="How the review date is set">A policy is reviewed every two years and a procedure every year. The date above starts from that rule; change it if this document needs a different date. The library works out &quot;review due&quot; and &quot;review overdue&quot; from this date.</MoreInfo>
           </div>
         </Box>
         {w.sections.map((s, i) => (
@@ -485,30 +500,30 @@ const Editor = ({ draft, user, aiOn, busy, onSave, onSubmit, onRedraft, onRemove
             </ul>
           )}
           {warnings.map((x) => <div key={x} className="text-xs text-amber-200 mt-2">Check: {x}</div>)}
-          <p className="text-xs text-slate-400 mt-2.5">
-            {willSkip
-              ? w.dept === ORG_WIDE
-                ? "This applies to every department, so it goes straight to the GRC Director for final approval."
-                : "You are the department head, so it goes straight to the GRC Director for final approval."
-              : `It goes first to ${approver("Department review", w.dept)}, then to the GRC Director for final approval.`}
+          <p className="text-xs text-slate-400 mt-2.5" data-route-text>
+            If you send it, it goes to: <span className="text-slate-200 font-medium">{routeText(route)}</span>.
+            {leftOut.length > 0 && ` Left out: ${leftOut.map((r) => r.who).join(" and ")}, because whoever writes or sends a draft cannot approve it.`}
           </p>
+          <div className="mt-1.5">
+            <MoreInfo label="Who approves what">A department&apos;s document goes to its Department Head first. Every document is reviewed by the Risk Specialist. A policy is approved by the Risk Committee last. Nobody who wrote, edited or sent a draft can approve it: their step is left out when another approver remains, and when none does the Risk Committee decides.</MoreInfo>
+          </div>
           <button onClick={() => { dirty.current = false; onSubmit({ ...latest.current, updated: nowIso() }); }} disabled={blockers.length > 0 || busy} className={`${primary} w-full mt-3`} data-submit><Send size={14} /> Send for approval</button>
           <button onClick={() => download(w)} className={`${ghost} w-full mt-2`}><Download size={14} /> Download for Word</button>
         </Box>
 
         <References d={w} />
 
-        <Box title="History"><HistoryList d={w} /></Box>
+        <History d={w} />
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-xs">
           {confirm === "redraft" ? (
             <span className="text-slate-300 flex items-center gap-2">Replace the text with a new draft? Your edits will be lost. <button onClick={() => { dirty.current = false; setConfirm(null); onRedraft(latest.current); }} className="font-semibold text-violet-200">Yes, write it again</button><button onClick={() => setConfirm(null)} className="text-slate-400">Cancel</button></span>
           ) : confirm === "remove" ? (
-            <span className="text-slate-300 flex items-center gap-2">Remove this draft for good? <button onClick={() => { dirty.current = false; onRemove(); }} className="font-semibold text-rose-300">Yes, remove</button><button onClick={() => setConfirm(null)} className="text-slate-400">Cancel</button></span>
+            <span className="text-slate-300 flex items-center gap-2">Delete this draft for good? It has not been sent for approval. <button onClick={() => { dirty.current = false; onRemove(); }} className="font-semibold text-rose-300">Yes, delete</button><button onClick={() => setConfirm(null)} className="text-slate-400">Cancel</button></span>
           ) : (
             <>
               <button onClick={() => setConfirm("redraft")} disabled={busy} className="text-slate-400 hover:text-violet-200 flex items-center gap-1.5"><RefreshCw size={12} /> Write it again</button>
-              <button onClick={() => setConfirm("remove")} className="text-slate-400 hover:text-rose-300 flex items-center gap-1.5"><Trash2 size={12} /> Remove this draft</button>
+              {canRemove && <button onClick={() => setConfirm("remove")} className="text-slate-400 hover:text-rose-300 flex items-center gap-1.5"><Trash2 size={12} /> Delete this draft</button>}
             </>
           )}
         </div>
@@ -519,42 +534,55 @@ const Editor = ({ draft, user, aiOn, busy, onSave, onSubmit, onRedraft, onRemove
 
 /* ─────────────────────────── Step 4 · Approval ─────────────────────────── */
 
+const STEP_TEXT = { done: "Approved", current: "Waiting", todo: "Next", skipped: "Not needed" } as const;
+
+/** The approval route of one draft, drawn from the rules: who approves in order, and where each step stands. */
 const Route = ({ d }: { d: PolicyDraft }) => (
   <ol className="space-y-2" data-route>
-    {approvalStages(d).map((st, i) => (
+    {approvalRoute(d).map((st, i) => (
       <li key={st.key} data-stage={st.key} data-state={st.state}
         className={`rounded-xl border px-3 py-2.5 ${st.state === "current" ? "border-amber-400/40 bg-amber-500/[0.07]" : st.state === "done" ? "border-emerald-400/25 bg-emerald-500/[0.05]" : "border-slate-700/70"}`}>
         <div className="flex items-center gap-2">
           <span className={`w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center flex-shrink-0 ${st.state === "done" ? "bg-emerald-600 text-white" : st.state === "current" ? "bg-amber-400 text-ink" : "bg-inset-2 text-slate-300"}`}>
             {st.state === "done" ? <Check size={12} /> : i + 1}
           </span>
-          <span className="text-sm font-semibold text-slate-100">{st.key}</span>
-          <span className={`ml-auto text-[11px] rounded-full px-2 py-0.5 ${st.state === "done" ? "bg-emerald-500/15 text-emerald-200" : st.state === "current" ? "bg-amber-500/20 text-amber-100" : "bg-inset text-slate-300"}`}>
-            {st.state === "done" ? "Approved" : st.state === "current" ? "Waiting" : st.state === "skipped" ? "Not needed" : "Next"}
-          </span>
+          <span className="text-sm font-semibold text-slate-100">{st.label}</span>
+          <span className={`ml-auto text-[11px] rounded-full px-2 py-0.5 ${st.state === "done" ? "bg-emerald-500/15 text-emerald-200" : st.state === "current" ? "bg-amber-500/20 text-amber-100" : "bg-inset text-slate-300"}`}>{STEP_TEXT[st.state]}</span>
         </div>
         <div className="text-xs text-slate-400 mt-1 pl-7">
-          {st.state === "done" && st.event ? `${st.event.by} · ${day(st.event.at)}` : st.state === "skipped" ? (d.dept === ORG_WIDE ? "Applies to every department" : "Sent by the department head") : `By ${approver(st.key, d.dept)}`}
+          {st.state === "done" && st.by ? `${st.by} · ${day(st.at ?? "")}` : st.state === "skipped" ? `${st.who}: ${(st.note ?? "not needed").toLowerCase()}` : `By the ${st.who}`}
+          {st.state !== "skipped" && st.state !== "done" && st.note ? `. ${st.note}` : ""}
         </div>
       </li>
     ))}
   </ol>
 );
 
-const Approval = ({ d, user, onDecide, onWithdraw }: { d: PolicyDraft; user: Actor; onDecide: (decision: "approve" | "return", note: string) => void; onWithdraw: () => void }) => {
+/** What to choose in the Role list at the top of the page to act as an approver in the demo. */
+const roleToPick = (d: PolicyDraft): string => {
+  const key = currentApprover(d);
+  return key === "Risk Specialist" ? "GRC Administrator" : key === "Department Head" ? `Department Head, then ${d.dept}` : "Risk Committee";
+};
+
+const Approval = ({ d, user, onDecide, onWithdraw }: { d: PolicyDraft; user: Actor; onDecide: (decision: "approve" | "return", note: string) => string | undefined; onWithdraw: () => void }) => {
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
   const who = canDecide(d, user);
-  const stage = d.status as "Department review" | "Final approval";
-  const mayWithdraw = user.role === "GRC Administrator" || user.dept === d.dept;
-  const sendBack = () => {
-    if (!note.trim()) return setErr("Say what needs to change, so the author knows what to do.");
-    onDecide("return", note);
+  const may = draftAllowed(d, user);
+  const route = approvalRoute(d);
+  const at = route.findIndex((r) => r.state === "current");
+  const after = route.slice(at + 1).find((r) => r.state === "todo");
+  const act = (decision: "approve" | "return") => {
+    if (decision === "return" && !note.trim()) return setErr("Say what needs to change, so the author knows what to do.");
+    if (decision === "approve" && who?.onBehalf && !note.trim()) return setErr(`Say why you are deciding in place of the Head of ${d.dept}.`);
+    const refused = onDecide(decision, note);
+    if (refused) setErr(refused);
   };
   return (
     <div className="grid lg:grid-cols-3 gap-4 items-start">
       <div className="lg:col-span-2 space-y-3">
         {d.summary && <div className="rounded-2xl border border-slate-700/70 bg-slate-900/30 px-4 py-3"><div className={boxTitle}>In short</div><p className="text-sm text-slate-300 mt-1.5 leading-relaxed">{d.summary}</p></div>}
+        {d.replacesId && d.changeSummary && <div className="rounded-2xl border border-slate-700/70 bg-slate-900/30 px-4 py-3"><div className={boxTitle}>What changed from the version in the library ({d.replacesId})</div><p className="text-sm text-slate-300 mt-1.5 leading-relaxed">{d.changeSummary}</p></div>}
         <DocPreview d={d} />
       </div>
       <div className="space-y-3 lg:sticky lg:top-3">
@@ -562,24 +590,26 @@ const Approval = ({ d, user, onDecide, onWithdraw }: { d: PolicyDraft; user: Act
         {who ? (
           <Box title="Your decision" className="border-teal-400/40">
             <p className="text-xs text-slate-400 mb-2">
-              {who.onBehalf ? `This is waiting for ${approver(stage, d.dept)}. As GRC administrator you can decide on their behalf; that is recorded in the history.` : stage === "Final approval" ? "Approving publishes this document to the library." : "Approving sends this on to the GRC Director for final approval."}
+              {who.onBehalf
+                ? `This is waiting for ${waitingFor(d)}. As Risk Specialist you can decide in their place. Say why; that is recorded in the history.`
+                : after ? `Approving sends this on to the ${after.who}.` : "Yours is the last approval: approving publishes this document to the library."}
             </p>
-            <label className={label} htmlFor="ap-note">Comment (needed if you send it back)</label>
-            <textarea id="ap-note" value={note} onChange={(e) => { setNote(e.target.value); setErr(""); }} rows={3} className={field} placeholder="e.g. Please add who approves exceptions." />
-            {err && <div className="text-xs text-amber-200 mt-1.5">{err}</div>}
-            <button onClick={() => onDecide("approve", note)} className={`${primary} w-full mt-3`} data-approve><CheckCircle2 size={14} /> {stage === "Final approval" ? "Approve and publish" : who.onBehalf ? "Approve on their behalf" : "Approve"}</button>
-            <button onClick={sendBack} className={`${ghost} w-full mt-2 hover:border-rose-400`} data-return><Undo2 size={14} /> Send back for changes</button>
+            <label className={label} htmlFor="ap-note">{who.onBehalf ? "Reason (needed to decide in their place)" : "Comment (needed if you send it back)"}</label>
+            <textarea id="ap-note" value={note} onChange={(e) => { setNote(e.target.value); setErr(""); }} rows={3} className={field} placeholder={who.onBehalf ? "e.g. The head is on leave until the end of the month." : "e.g. Please add who approves exceptions."} />
+            {err && <div className="text-xs text-amber-200 mt-1.5" data-decision-error>{err}</div>}
+            <button onClick={() => act("approve")} className={`${primary} w-full mt-3`} data-approve><CheckCircle2 size={14} /> {who.onBehalf ? "Approve in their place" : after ? "Approve" : "Approve and publish"}</button>
+            <button onClick={() => act("return")} className={`${ghost} w-full mt-2 hover:border-rose-400`} data-return><Undo2 size={14} /> Send back for changes</button>
           </Box>
         ) : (
           <Box title="Waiting for a decision">
-            <div className="text-sm text-slate-200 flex items-start gap-2"><Clock size={15} className="text-amber-300 mt-0.5 flex-shrink-0" /> With {approver(stage, d.dept)}.</div>
-            <p className="text-xs text-slate-500 mt-2">In this demo you can act as them: use the role selector at the top right ({stage === "Final approval" ? "GRC Administrator" : `Department Head, then ${d.dept}`}).</p>
+            <div className="text-sm text-slate-200 flex items-start gap-2"><Clock size={15} className="text-amber-300 mt-0.5 flex-shrink-0" /> <span data-waiting>{decideRefusal(d, user) ?? `With ${waitingFor(d)}.`}</span></div>
+            <p className="text-xs text-slate-500 mt-2">In this demo you can act as the approver: choose {roleToPick(d)} in the Role list at the top of the page.</p>
           </Box>
         )}
-        <Box title="History"><HistoryList d={d} /></Box>
+        <History d={d} />
         <div className="flex flex-wrap gap-2">
           <button onClick={() => download(d)} className={`${ghost} flex-1`}><Download size={14} /> Download for Word</button>
-          {mayWithdraw && <button onClick={onWithdraw} className={`${ghost} flex-1`} data-withdraw><PenLine size={14} /> Withdraw to edit</button>}
+          {may.has("withdraw") && <button onClick={onWithdraw} className={`${ghost} flex-1`} data-withdraw><PenLine size={14} /> Withdraw to edit</button>}
         </div>
         <References d={d} />
       </div>
@@ -592,7 +622,7 @@ const Approval = ({ d, user, onDecide, onWithdraw }: { d: PolicyDraft; user: Act
 export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, openInLibrary }: Props) => {
   const drafts = useGrc((s) => s.policyDrafts);
   const user = useGrc((s) => s.user);
-  const { saveDraft, removeDraft, submitDraft, withdrawDraft, decideDraft, log } = useGrc.getState();
+  const { saveDraft, removeDraft, draftCommand, log } = useGrc.getState();
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -610,7 +640,8 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
       const current = useGrc.getState().policyDrafts.find((x) => x.id === d.id);
       if (current) {
         const next = applyResult(current, engine, result, useGrc.getState().user, nowIso());
-        saveDraft(next);
+        const saved = saveDraft(next);
+        if (!saved.ok) throw new Error(saved.error ?? "The draft could not be saved.");
         logDraft(next, "drafted", "Record created", `${engine === "ai" ? "AI wrote" : "Starter template created for"} the ${d.type.toLowerCase()} "${d.title}"`);
         toast(engine === "ai" ? "The draft is ready to finalize" : "AI is not connected, so a starter template was created", engine === "ai" ? "success" : "info");
       }
@@ -622,41 +653,55 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
 
   const create = (req: DraftRequest) => {
     const d = newDraft(req, drafts, user, nowIso());
-    saveDraft(d);
-    logDraft(d, "requested", "Record created", `Requested the ${d.type.toLowerCase()} "${d.title}"${d.replacesId ? ` (revision of ${d.replacesId})` : ""}`);
+    const saved = saveDraft(d);
+    if (!saved.ok) return toast(saved.error ?? "This draft could not be started.", "error");
+    logDraft(d, "requested", "Record created", `Requested the ${d.type.toLowerCase()} "${d.title}"${d.replacesId ? ` (new version of ${d.replacesId})` : ""}`);
     setView({ kind: "draft", id: d.id });
     void write(d);
   };
 
+  // Each step below is applied (and written to the Activity Log) by the store; a refusal comes back with its reason.
   const send = (d: PolicyDraft) => {
-    saveDraft(d);
-    const next = submitDraft(d.id);
-    if (!next || next.status === d.status) return;
-    logDraft(next, "submitted", "Approval", `Sent "${next.title}" for ${next.status.toLowerCase()}`);
-    toast(`Sent for approval. It is now with ${approver(next.status as "Department review" | "Final approval", next.dept)}.`);
+    const saved = saveDraft(d);
+    if (!saved.ok) return toast(saved.error ?? "The draft could not be saved.", "error");
+    const res = draftCommand(d.id, { type: "submit" });
+    if (!res.ok) return toast(res.error, "error");
+    toast(`Sent for approval. It is now with ${waitingFor(res.draft)}.`);
   };
 
-  const decideOn = (d: PolicyDraft, decision: "approve" | "return", note: string) => {
-    const { draft: next, published } = decideDraft(d.id, decision, note);
-    if (!next || next === d) return;
-    if (published) {
-      logDraft(next, "approved", "Approval", `Approved and published "${next.title}" as ${published.id} v${published.version}`);
-      toast(`Approved and published to the library as ${published.id}`);
-      onPublished(published);
+  /** Returns the reason when the decision is refused. */
+  const decideOn = (d: PolicyDraft, decision: "approve" | "return", note: string): string | undefined => {
+    const res = draftCommand(d.id, decision === "approve" ? { type: "approve", note } : { type: "return", reason: note });
+    if (!res.ok) return res.error;
+    if (res.published) {
+      toast(`Approved and published to the library as ${res.published.id}`);
+      onPublished(res.published);
     } else if (decision === "return") {
-      logDraft(next, "returned", "Approval", `Sent "${next.title}" back for changes`);
-      toast("Sent back to the author with your comment", "info");
+      toast("Sent back. The author will see your comment on the draft.", "info");
     } else {
-      logDraft(next, "approved", "Approval", `Department review of "${next.title}" approved`);
-      toast("Approved. It is now with the GRC Director for final approval.");
+      toast(`Approved. It is now with ${waitingFor(res.draft)}.`);
     }
+    return undefined;
+  };
+
+  const takeBack = (d: PolicyDraft) => {
+    const res = draftCommand(d.id, { type: "withdraw" });
+    toast(res.ok ? "Withdrawn. You can edit it and send it again." : res.error, res.ok ? "info" : "error");
+  };
+
+  const remove = (d: PolicyDraft) => {
+    const res = removeDraft(d.id);
+    if (!res.ok) return toast(res.error ?? "This draft cannot be deleted.", "error");
+    setView({ kind: "list" });
+    toast("Draft deleted", "info");
   };
 
   /* ── One draft ── */
   if (view.kind === "draft" && draft) {
     const step = draftStep(draft);
     const isBusy = busy === draft.id;
-    const editable = canEdit(draft, user);
+    const may = draftAllowed(draft, user);
+    const editable = may.has("edit");
     return (
       <div className="space-y-4" data-draft={draft.id}>
         <button onClick={() => setView({ kind: "list" })} className="text-sm text-teal-300 hover:text-teal-200 flex items-center gap-1.5"><ArrowLeft size={14} /> All drafts</button>
@@ -666,14 +711,14 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-slate-400">{draft.id}</span>
                 <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${draft.type === "Policy" ? "bg-teal-500/15 text-teal-200" : "bg-sky-500/15 text-sky-200"}`}>{draft.type}</span>
-                <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${STATUS_CLS[draft.status]}`} data-status>{draft.status}</span>
+                <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${STATUS_CLS[draft.status]}`} data-status>{statusLabel(draft.status)}</span>
               </div>
               <h2 className="text-lg font-semibold text-slate-50 mt-1">{draft.title}</h2>
-              <div className="text-xs text-slate-400 mt-0.5">{deptLabel(draft.dept)} · requested by {draft.requestedBy} on {day(draft.created)}{draft.replacesId ? ` · revises ${draft.replacesId}` : ""}</div>
+              <div className="text-xs text-slate-400 mt-0.5">{deptLabel(draft.dept)} · requested by {draft.requestedBy} on {day(draft.created)}{draft.replacesId ? ` · new version of ${draft.replacesId}` : ""}</div>
             </div>
             <div className="text-sm text-slate-300 flex items-center gap-2"><ChevronRight size={14} className="text-teal-300" /> {isBusy ? "Writing the draft…" : nextText(draft)}</div>
           </div>
-          <Flow current={step} />
+          <ProgressTrack steps={draftTrack(draft)} label="Progress of this draft" />
         </Card>
 
         {step === 2 && (
@@ -688,7 +733,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
                   <div className="flex flex-wrap gap-2 mt-4">
                     <button onClick={() => write(draft)} className={primary}><Sparkles size={14} /> {errors[draft.id] ? "Try again" : "Write the draft"}</button>
                     <button onClick={() => write(draft, true)} className={ghost}>Use a starter template instead</button>
-                    <button onClick={() => { removeDraft(draft.id); setView({ kind: "list" }); }} className={`${ghost} hover:border-rose-400`}><Trash2 size={14} /> Remove this request</button>
+                    {may.has("remove") && <button onClick={() => remove(draft)} className={`${ghost} hover:border-rose-400`}><Trash2 size={14} /> Delete this request</button>}
                   </div>
                 )}
               </div>
@@ -708,15 +753,22 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
                 user={user}
                 aiOn={connected === true}
                 busy={isBusy}
+                canRemove={may.has("remove")}
                 onSave={saveDraft}
                 onSubmit={send}
                 onRedraft={(d) => { saveDraft(d); void write(d); }}
-                onRemove={() => { removeDraft(draft.id); logDraft(draft, "removed", "Configuration", `Removed the draft "${draft.title}"`); setView({ kind: "list" }); }}
+                onRemove={() => remove(draft)}
               />
             </>
           )
         ) : (
-          <DocPreview d={draft} />
+          <div className="grid lg:grid-cols-3 gap-4 items-start">
+            <div className="lg:col-span-2 space-y-3">
+              <div className="rounded-2xl border border-slate-700/70 bg-slate-900/30 px-4 py-3 text-sm text-slate-300">This draft is still being written. Only the Risk Specialist and {draft.dept === ORG_WIDE ? "the person who requested it" : `people in ${draft.dept}`} can change it.</div>
+              <DocPreview d={draft} />
+            </div>
+            <History d={draft} />
+          </div>
         ))}
 
         {step === 4 && (
@@ -725,7 +777,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
             d={draft}
             user={user}
             onDecide={(decision, note) => decideOn(draft, decision, note)}
-            onWithdraw={() => { withdrawDraft(draft.id); logDraft(draft, "withdrawn", "Approval", `Withdrew "${draft.title}" from approval to edit it`); toast("Withdrawn. You can edit it and send it again.", "info"); }}
+            onWithdraw={() => takeBack(draft)}
           />
         )}
 
@@ -736,7 +788,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
                 <CheckCircle2 size={18} className="text-emerald-300" />
                 <div className="flex-1 min-w-[220px]">
                   <div className="text-sm font-semibold text-emerald-100">Approved and published as {draft.publishedId} · version {draft.version}</div>
-                  <div className="text-xs text-slate-300">It is in the document library, where it is read for the risks it creates.</div>
+                  <div className="text-xs text-slate-300">It is in the document library, with this version on its version history.</div>
                 </div>
                 {draft.publishedId && <button onClick={() => openInLibrary(draft.publishedId!)} className={ghost}>Open in the library</button>}
               </div>
@@ -744,7 +796,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
             </div>
             <div className="space-y-3">
               <Box title="Approval route"><Route d={draft} /></Box>
-              <Box title="History"><HistoryList d={draft} /></Box>
+              <History d={draft} />
               <button onClick={() => download(draft)} className={`${ghost} w-full`}><Download size={14} /> Download for Word</button>
               <References d={draft} />
             </div>
@@ -781,9 +833,9 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
           <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background: "rgba(175,106,132,0.14)", color: "#6d3c52" }}><Sparkles size={20} /></div>
           <div className="flex-1 min-w-[260px]">
             <div className="font-semibold text-slate-100">Need a new policy or procedure?</div>
-            <p className="text-sm text-slate-400 mt-0.5">Say what you need and the AI assistant writes a first draft based on good practice and the standards you choose. You finalize it, and it is approved here before it joins the library.</p>
+            <p className="text-sm text-slate-400 mt-0.5">Say what you need and the AI assistant writes a first draft based on good practice and the standards you choose. You finalize it, and it is approved here, by someone other than its writer, before it joins the library.</p>
           </div>
-          <button onClick={() => setView({ kind: "new" })} className={primary} data-start><Plus size={15} /> Start a new document</button>
+          {canStartDraft(user) ? <button onClick={() => setView({ kind: "new" })} className={primary} data-start><Plus size={15} /> Start a new document</button> : <span className="text-xs text-slate-400 max-w-[220px]">The Risk Committee approves documents, so it does not write drafts.</span>}
         </div>
         <Flow current={null} />
         {connected === false && <p className="text-xs text-amber-200 mt-3">AI is not connected on this site yet, so new requests start from a template to fill in. The rest of the workflow works the same.</p>}
@@ -807,7 +859,7 @@ export const DraftStudio = ({ deptScope, connected, view, setView, onPublished, 
                     <div className="text-xs text-slate-400 mt-0.5">{d.id} · {deptLabel(d.dept)} · requested by {d.requestedBy}</div>
                   </div>
                   <div className="text-right">
-                    <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${STATUS_CLS[d.status]}`}>{d.status}</span>
+                    <span className={`text-[11px] rounded-full px-2 py-0.5 font-medium ${STATUS_CLS[d.status]}`}>{statusLabel(d.status)}</span>
                     <div className="text-xs text-slate-400 mt-1">{busy === d.id ? "Writing the draft…" : nextText(d)}</div>
                   </div>
                   <div className="hidden md:flex items-center gap-1" aria-label={`Step ${draftStep(d)} of 5`}>

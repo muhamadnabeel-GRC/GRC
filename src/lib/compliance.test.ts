@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STANDARDS } from "@/data/constants";
-import { integratedCompliance, openRequirements, requirementState, standardCompliance, systemCompliance, tally } from "@/lib/compliance";
+import { clauseKey, currentStatus, integratedCompliance, isGap, notApplicableCount, openRequirements, openingStatus, requirementState, standardCompliance, systemCompliance, tally, withAssessments } from "@/lib/compliance";
 
 const clauses = (...s: string[]) => s.map((status) => ({ status }));
 
@@ -54,4 +54,71 @@ test("open requirements list what is not met first, and nothing that is met", ()
   assert.ok(open.slice(firstPartly).every((r) => r.state === "partly"));
   const all = STANDARDS.flatMap((s) => s.clauses).filter((c) => c.status !== "Compliant").length;
   assert.equal(open.length, all);
+});
+
+/* ── Assessments laid over the opening statuses ── */
+
+const std = (id: string, ...statuses: string[]) => ({ id, name: id, scope: "", clauses: statuses.map((status, i) => ({ ref: `${i + 1}`, req: `Requirement ${i + 1}`, linked: "", role: "", status, evidence: "", next: "2026-12-01" })) });
+
+test("without assessments every figure is the opening figure", () => {
+  for (const s of STANDARDS) assert.deepEqual(standardCompliance(s, {}), standardCompliance(s));
+  assert.deepEqual(systemCompliance(STANDARDS, {}), systemCompliance(STANDARDS));
+  assert.equal(withAssessments(STANDARDS, {}), STANDARDS);
+  assert.equal(withAssessments(STANDARDS), STANDARDS);
+});
+
+test("an assessment replaces the opening status in the standard's score", () => {
+  const s = std("s1", "Compliant", "Partial", "Gap", "Gap");
+  assert.equal(standardCompliance(s).pct, 38); // (1 + 0.5) / 4
+  const overlay = { [clauseKey("s1", "3")]: { status: "Met" as const }, [clauseKey("s1", "4")]: { status: "Partly met" as const } };
+  assert.deepEqual(standardCompliance(s, overlay), { met: 2, partly: 2, notMet: 0, total: 4, pct: 75 }); // (2 + 1) / 4
+  assert.deepEqual(standardCompliance(withAssessments([s], overlay)[0]), standardCompliance(s, overlay));
+  // An assessment can also lower the score.
+  assert.equal(standardCompliance(s, { [clauseKey("s1", "1")]: { status: "Not met" } }).pct, 13); // 0.5 / 4
+});
+
+test("an assessment for another standard with the same clause number is not applied", () => {
+  const s = std("s1", "Gap");
+  assert.equal(standardCompliance(s, { [clauseKey("s2", "1")]: { status: "Met" } }).pct, 0);
+});
+
+test("a requirement that does not apply is left out of the count", () => {
+  const s = std("s1", "Compliant", "Gap", "Gap");
+  const overlay = { [clauseKey("s1", "3")]: { status: "Not applicable" as const } };
+  assert.deepEqual(standardCompliance(s, overlay), { met: 1, partly: 0, notMet: 1, total: 2, pct: 50 });
+  assert.equal(notApplicableCount(s, overlay), 1);
+  assert.equal(notApplicableCount(s), 0);
+  assert.equal(openRequirements([s], overlay).length, 1);
+  // Every requirement not applicable: nothing to score.
+  assert.equal(standardCompliance(std("s1", "Gap"), { [clauseKey("s1", "1")]: { status: "Not applicable" } }).pct, 0);
+});
+
+test("system and integrated figures follow the assessments", () => {
+  const before = systemCompliance(STANDARDS);
+  const erm = STANDARDS.find((s) => s.id === "iso31000")!;
+  const overlay = Object.fromEntries(erm.clauses.map((c) => [clauseKey(erm.id, c.ref), { status: "Met" as const }]));
+  const after = systemCompliance(STANDARDS, overlay);
+  assert.equal(after.find((s) => s.id === "erm")?.pct, 100);
+  assert.equal(after.find((s) => s.id === "bcms")?.pct, before.find((s) => s.id === "bcms")?.pct);
+  assert.ok(integratedCompliance(after) > integratedCompliance(before));
+  assert.deepEqual(systemCompliance(withAssessments(STANDARDS, overlay)), after);
+});
+
+test("open requirements follow the assessments and take the assessment's next review date", () => {
+  const s = std("s1", "Compliant", "Gap");
+  assert.deepEqual(openRequirements([s]).map((r) => r.ref), ["2"]);
+  assert.deepEqual(openRequirements([s], { [clauseKey("s1", "2")]: { status: "Met" } }), []);
+  const open = openRequirements([s], { [clauseKey("s1", "1")]: { status: "Partly met", nextReview: "2027-03-01" } });
+  assert.deepEqual(open.map((r) => [r.ref, r.state, r.next]), [["2", "notMet", "2026-12-01"], ["1", "partly", "2027-03-01"]]);
+});
+
+test("the current status is the assessment when there is one, otherwise the opening status", () => {
+  const c = { ref: "1", status: "Partial" };
+  assert.equal(openingStatus(c), "Partly met");
+  assert.equal(currentStatus("s1", c), "Partly met");
+  assert.equal(currentStatus("s1", c, { [clauseKey("s1", "1")]: { status: "Met" } }), "Met");
+  assert.equal(openingStatus({ status: "Compliant" }), "Met");
+  assert.equal(openingStatus({ status: "Gap" }), "Not met");
+  assert.equal(openingStatus({ status: "Something else" }), "Not met");
+  assert.ok(isGap("Partly met") && isGap("Not met") && !isGap("Met") && !isGap("Not applicable"));
 });

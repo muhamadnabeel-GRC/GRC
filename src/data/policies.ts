@@ -3,6 +3,10 @@
  * the Policies & Procedures module and Identify a Risk are not empty on first
  * use. These reviews are marked "sample": they were written by hand as demo
  * data, not produced by the AI service.
+ *
+ * Two of the documents carry a sample approval record and one is an imported
+ * document that has not been approved here, so each state of the library can
+ * be seen. Their approvals and history lines are labelled "sample record".
  */
 import { ORG_WIDE } from "@/lib/policyReview";
 import type { PolicyDoc, PolicyDraft, PolicyRiskSuggestion } from "@/types/domain";
@@ -18,7 +22,17 @@ export const POLICY_DOCS: PolicyDoc[] = [
     owner: "Head of Finance",
     version: "2.0",
     reviewDate: "2027-01-15",
-    added: "2026-05-04",
+    added: "2025-01-15",
+    approvedBy: "Head of Finance; Amira Hassan, GRC Director",
+    approvedOn: "2026-01-15",
+    versions: [
+      { version: "1.0", date: "2025-01-15", approvedBy: "Head of Finance; Amira Hassan, GRC Director", summary: "First version (sample record)" },
+      { version: "2.0", date: "2026-01-15", approvedBy: "Head of Finance; Amira Hassan, GRC Director", summary: "Quotation threshold raised and cover for payment release added (sample record)" },
+    ],
+    history: [
+      { at: "2025-01-15T10:00", by: "Amira Hassan", role: "GRC Director", action: "Version 1.0 approved and published. First version (sample record)", to: "Approved, version 1.0" },
+      { at: "2026-01-15T11:20", by: "Amira Hassan", role: "GRC Director", action: "Version 2.0 approved and published. Quotation threshold raised and cover for payment release added (sample record)", from: "Approved, version 1.0", to: "Approved, version 2.0" },
+    ],
     text: `1. Purpose
 This procedure sets out how the organization selects suppliers and pays them.
 
@@ -50,6 +64,11 @@ Purchase orders, quotations and invoices are kept for five years.`,
     version: "1.3",
     reviewDate: "2026-11-30",
     added: "2026-04-18",
+    fileName: "Examination Delivery Procedure v1.3.docx",
+    importedBy: "Operations Champion, Risk / BCM Champion · Operations",
+    importedOn: "2026-04-18",
+    versions: [{ version: "1.3", date: "2026-04-18", approvedBy: "Not approved in this system (imported)", summary: "Brought in as an existing document (sample record)" }],
+    history: [{ at: "2026-04-18T13:50", by: "Operations Champion", role: "Risk / BCM Champion · Operations", action: "Imported as an existing document (sample record)", to: "Imported: not approved in this system" }],
     text: `1. Scope
 This procedure covers the delivery of scheduled examinations at approved test centres.
 
@@ -81,6 +100,10 @@ This procedure covers the delivery of scheduled examinations at approved test ce
     version: "3.1",
     reviewDate: "2027-03-01",
     added: "2026-03-09",
+    approvedBy: "Amira Hassan, GRC Director; Risk Committee Chair, Risk Management Committee",
+    approvedOn: "2026-03-09",
+    versions: [{ version: "3.1", date: "2026-03-09", approvedBy: "Amira Hassan, GRC Director; Risk Committee Chair, Risk Management Committee", summary: "Approved version (sample record)" }],
+    history: [{ at: "2026-03-09T09:30", by: "Risk Committee Chair", role: "Risk Management Committee", action: "Version 3.1 approved and published (sample record)", to: "Approved, version 3.1" }],
     text: `1. Policy statement
 All staff, contractors and temporary workers must use the organization's information systems responsibly.
 
@@ -160,15 +183,16 @@ export const POLICY_DRAFTS: PolicyDraft[] = [
       { standard: "ISO 22301", clause: "8.5 Exercise programme", covers: "Every plan is exercised at least once a year." },
     ],
     version: "1.0",
-    reviewDate: "2027-12-01",
-    status: "Final approval",
+    reviewDate: "2028-12-01",
+    status: "Risk Specialist review",
     requestedBy: "Lena Kovac",
+    authors: [{ name: "Lena Kovac" }],
     created: "2026-11-24T09:10",
     updated: "2026-12-02T11:30",
     history: [
       { at: "2026-11-24T09:10", by: "Lena Kovac", role: "BCM Specialist", action: "Requested" },
       { at: "2026-11-24T09:12", by: "Lena Kovac", role: "BCM Specialist", action: "Draft written", note: "Sample draft" },
-      { at: "2026-12-02T11:30", by: "Lena Kovac", role: "BCM Specialist", action: "Sent for approval", note: "Applies to every department, so it goes straight to final approval" },
+      { at: "2026-12-02T11:30", by: "Lena Kovac", role: "BCM Specialist", action: "Sent for approval", from: "Drafting", to: "Risk Specialist review" },
     ],
   },
   {
@@ -203,16 +227,17 @@ export const POLICY_DRAFTS: PolicyDraft[] = [
       { standard: "ISO 27001", clause: "A.5.34 Privacy and protection of PII", covers: "Personal data is kept out of tools that are not approved to hold it." },
     ],
     version: "1.0",
-    reviewDate: "2027-12-01",
+    reviewDate: "2028-12-01",
     status: "Changes requested",
     requestedBy: "Information Technology Champion",
+    authors: [{ name: "Information Technology Champion", role: "Risk / BCM Champion", dept: "Information Technology" }],
     created: "2026-11-30T13:40",
     updated: "2026-12-04T10:05",
     history: [
       { at: "2026-11-30T13:40", by: "Information Technology Champion", role: "Risk / BCM Champion · Information Technology", action: "Requested" },
       { at: "2026-11-30T13:42", by: "Information Technology Champion", role: "Risk / BCM Champion · Information Technology", action: "Draft written", note: "Sample draft" },
-      { at: "2026-12-03T09:15", by: "Information Technology Champion", role: "Risk / BCM Champion · Information Technology", action: "Sent for approval" },
-      { at: "2026-12-04T10:05", by: "Jin Park", role: "Head of Information Technology", action: "Sent back for changes", note: "Good start. Please settle the two time frames with the CISO before this goes further, and add a line on AI features built into software we already use." },
+      { at: "2026-12-03T09:15", by: "Information Technology Champion", role: "Risk / BCM Champion · Information Technology", action: "Sent for approval", from: "Drafting", to: "Department review" },
+      { at: "2026-12-04T10:05", by: "Jin Park", role: "Head of Information Technology", action: "Sent back for changes", from: "Department review", to: "Changes requested", stage: "Department Head", note: "Good start. Please settle the two time frames with the CISO before this goes further, and add a line on AI features built into software we already use." },
     ],
   },
   {
@@ -220,7 +245,7 @@ export const POLICY_DRAFTS: PolicyDraft[] = [
     title: "Complaint Handling Procedure",
     type: "Procedure",
     dept: "Quality Assurance",
-    owner: "Head of QA",
+    owner: "Head of Quality Assurance",
     purpose: "Describe step by step how a complaint is received, recorded, investigated and answered, and how lessons are fed back.",
     standards: ["ISO 9001"],
     context: "Complaints arrive by email, phone and the website form. The target is to answer within 10 working days.",
@@ -247,12 +272,13 @@ export const POLICY_DRAFTS: PolicyDraft[] = [
     version: "1.0",
     reviewDate: "2027-12-08",
     status: "Drafting",
-    requestedBy: "Layla Ahmed",
+    requestedBy: "Quality Assurance Champion",
+    authors: [{ name: "Quality Assurance Champion", role: "Risk / BCM Champion", dept: "Quality Assurance" }],
     created: "2026-12-08T08:50",
     updated: "2026-12-08T08:52",
     history: [
-      { at: "2026-12-08T08:50", by: "Layla Ahmed", role: "Head of QA", action: "Requested" },
-      { at: "2026-12-08T08:52", by: "Layla Ahmed", role: "Head of QA", action: "Draft written", note: "Sample draft" },
+      { at: "2026-12-08T08:50", by: "Quality Assurance Champion", role: "Risk / BCM Champion · Quality Assurance", action: "Requested" },
+      { at: "2026-12-08T08:52", by: "Quality Assurance Champion", role: "Risk / BCM Champion · Quality Assurance", action: "Draft written", note: "Sample draft" },
     ],
   },
 ];

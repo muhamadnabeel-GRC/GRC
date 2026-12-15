@@ -3,12 +3,15 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Donut } from "@/components/charts/Donut";
 import { grad } from "@/components/charts/gradients";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AlertTriangle, Info, ListChecks, TrendingDown, TrendingUp } from "lucide-react";
+import { AlertTriangle, Info, ListChecks, ShieldCheck, TrendingDown, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { DEPTS } from "@/data/org";
 import { CURRENT_CYCLE, RISK_CYCLES } from "@/data/risks";
 import { matrixRating } from "@/lib/methodology";
+import { appetiteSummary } from "@/lib/riskWorkflow";
+import { appetiteStatement } from "@/lib/settings";
+import { useGrc } from "@/store/grc";
 import { ATTENTION, LEVELS, cycleFromRows, cycleRatios, interpretMovement, portfolioSummary, type RegisterFilter, type RegisterRow } from "@/lib/riskRegister";
 import { CATEGORY_GROUPS, CATEGORY_GROUP_COLOR, categoryGroup } from "@/lib/riskTaxonomy";
 import { ATTENTION_FILL, CHART_SURFACE, CYCLE_RAMP, LEVEL_FILL, SERIES, chart } from "@/styles/theme";
@@ -40,6 +43,38 @@ const Kpi = ({ label, value, sub, tone = "#1b2236", tipText, onClick }: { label:
     {sub && <div className="text-xs text-slate-500 mt-0.5">{sub}</div>}
   </Card>
 );
+
+/** The appetite check for the portfolio: how many risks sit within appetite, and what is happening with the rest. */
+const AppetiteBand = ({ rows, goRegister }: { rows: RegisterRow[]; goRegister: (f: RegisterFilter) => void }) => {
+  const settings = useGrc((st) => st.settings);
+  const a = useMemo(() => appetiteSummary(rows, settings, new Date().toISOString().slice(0, 10)), [rows, settings]);
+  const parts = [
+    { key: "within", label: "Within appetite", n: a.within, color: "#44a480", f: { appetite: "within" } as RegisterFilter },
+    { key: "treating", label: "Above, approved plan under way", n: a.treating, color: "#4095c8", f: { appetite: "above" } as RegisterFilter },
+    { key: "accepted", label: "Above, accepted for a set period", n: a.accepted, color: "#8a7cc2", f: { appetite: "above" } as RegisterFilter },
+    { key: "noPlan", label: "Above, no approved plan or acceptance yet", n: a.noPlan, color: "#d5a34a", f: { appetite: "action" } as RegisterFilter },
+    { key: "overdue", label: "Above, treatment past its deadline", n: a.overdue, color: "#cf6f6f", f: { appetite: "action" } as RegisterFilter },
+  ];
+  const total = Math.max(1, a.assessed);
+  return (
+    <Card className="overflow-hidden" data-appetite-band>
+      <CardBand icon={ShieldCheck} tone={a.noPlan + a.overdue > 0 ? "attention" : "done"} title="Risk appetite check" hint={`${a.above} of ${a.assessed} assessed risks are above appetite.`} tip={`${appetiteStatement(settings)} A risk above appetite needs an approved mitigation plan, finished within ${settings.treatmentMonths} months of the date it was found, or an approved acceptance with an end date.`} />
+      <div className="px-5 pb-4 pt-3">
+        <div className="flex h-3 w-full gap-0.5 rounded-full overflow-hidden bg-inset" role="img" aria-label={parts.map((p) => `${p.label}: ${p.n}`).join("; ")}>
+          {parts.filter((p) => p.n > 0).map((p) => <div key={p.key} style={{ width: `${(p.n / total) * 100}%`, background: p.color }} />)}
+        </div>
+        <div className="mt-3 grid sm:grid-cols-2 lg:grid-cols-5 gap-2">
+          {parts.map((p) => (
+            <button key={p.key} type="button" data-appetite-part={p.key} onClick={() => goRegister(p.f)} className="text-left rounded-xl bg-inset hover:bg-inset-2 px-3 py-2 transition-colors">
+              <div className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: p.color }} /><span className="text-lg font-semibold text-slate-100 leading-none">{p.n}</span></div>
+              <div className="text-[11px] text-slate-400 mt-1 leading-snug">{p.label}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </Card>
+  );
+};
 
 interface Props {
   /** Risks the current user can see. */
@@ -85,6 +120,7 @@ export const RiskPortfolio = ({ rows, allRows, deptScope, goRegister, goStep }: 
       {/* ═══════════ EXECUTIVE SUMMARY ═══════════ */}
       {view === "Executive summary" && (
         <>
+          <AppetiteBand rows={rows} goRegister={goRegister} />
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
             <Kpi label="Control entries" value={s.controlEntries} sub="current controls recorded" tipText="The number of individual controls recorded against risks." />
             <Kpi label="Inherent priorities" value={s.inherentPriorities} sub="Extreme or Significant" tone={LEVEL_FILL.Significant} tipText="Risks rated Extreme or Significant before any controls." onClick={() => goRegister({})} />

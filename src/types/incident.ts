@@ -3,6 +3,8 @@
  * whichever stream it sits in, and is counted once.
  */
 
+import type { Role } from "@/types/domain";
+
 /** The first classification. It decides the form, the team, the workflow and the reports. */
 export type IncidentStream = "Risk" | "HSE";
 
@@ -68,7 +70,10 @@ export interface RiskIncidentDetails {
   relevance: string;
   /** An existing risk from the department register… */
   riskId: string | null;
-  /** …or a new risk the reporter proposes when none applies. */
+  /**
+   * …or a new risk the reporter proposes when none applies. When the report is verified the proposal is drafted
+   * in the risk register and its id is stored in `riskId`; the wording stays here to show where the risk came from.
+   */
   proposedRisk: string;
   /** Reference of the IT service desk case, for IT-origin risk events. */
   itCase: string;
@@ -119,6 +124,43 @@ export interface IncidentAction {
   critical: boolean;
   /** Recorded by the authority that accepts closing with this action still open. */
   acceptance?: { by: string; at: string; reason: string };
+  /** A short note on progress, written by the person doing the action. */
+  note?: string;
+  /** Recorded when the team that runs the stream has checked the evidence and closed the action. */
+  verified?: { by: string; at: string };
+}
+
+/** How big the response is, set at triage. It decides who leads. */
+export type ResponseLevel = 1 | 2 | 3;
+
+export interface ResponseLevelRecord {
+  level: ResponseLevel;
+  /** Required for Level 2 and Level 3. */
+  reason: string;
+  by: string;
+  at: string;
+  /** Level 3 proposed by someone who cannot confirm it. Until it is confirmed the case is led as Level 2. */
+  awaitingConfirmation?: boolean;
+}
+
+export type ReportReviewStatus = "Not sent" | "Sent" | "Approved" | "Sent back";
+
+/** The incident report and root cause handed to the Risk Specialist, and the decision on it. Risk stream only. */
+export interface ReportReview {
+  status: ReportReviewStatus;
+  sentBy?: string;
+  sentAt?: string;
+  decidedBy?: string;
+  decidedAt?: string;
+  /** Why it was sent back. */
+  reason?: string;
+}
+
+/** Someone who did investigation work on the case. They cannot approve its closure. */
+export interface CaseInvestigator {
+  name: string;
+  role: Role;
+  dept: string;
 }
 
 export type RiskReviewStatus = "Requested" | "In review" | "Completed with outcome" | "Not required";
@@ -153,6 +195,8 @@ export interface HistoryEntry {
   reason?: string;
   before?: string;
   after?: string;
+  /** The values this step changed. */
+  changes?: { field: string; before: string; after: string }[];
 }
 
 export interface CaseComment {
@@ -165,13 +209,17 @@ export interface CaseComment {
 
 export type Channel = "Portal" | "Email" | "Mobile";
 
-/** One alert about one event. Delivery is recorded separately from acknowledgement. */
+/**
+ * One notice about one event. Notices are shown in the portal only: nothing is
+ * emailed or sent to a phone. The other delivery values exist only on records
+ * saved by an earlier version and are shown as "Shown in the portal".
+ */
 export interface NotificationRecord {
   at: string;
   event: string;
   to: string;
   channels: Channel[];
-  delivery: "Delivered" | "Failed" | "Fallback used";
+  delivery: "Shown in the portal" | "Delivered" | "Failed" | "Fallback used";
   note?: string;
 }
 
@@ -212,6 +260,14 @@ export interface IncidentEvent {
   /** The owner must acknowledge the assignment by this time. */
   ackDue?: string;
   acknowledgedAt?: string;
+  /** Response level set at triage, with who set it and why. */
+  responseLevel?: ResponseLevelRecord;
+  /** Risk stream: the date the incident report and root cause are due to the Risk Specialist. Fixed when the report is verified. */
+  rcaDue?: string;
+  /** Risk stream: the hand-in of the incident report and root cause, and the review decision. */
+  rca?: ReportReview;
+  /** Everyone who did investigation work on the case. None of them can approve its closure. */
+  investigators?: CaseInvestigator[];
   investigation: Investigation;
   actions: IncidentAction[];
   /** HSE only: the linked organisational risk review, if one was requested. */

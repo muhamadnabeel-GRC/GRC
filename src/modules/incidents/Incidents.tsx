@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { TabBar } from "@/components/ui/TabBar";
 import { DEPTS } from "@/data/org";
-import { HSE_PATH, RISK_PATH, SEVERITIES, canSee, filterIncidents, incidentsCsv, isHseTeam, isSpecialist, needsMe, waitingFor, type IncidentFilter } from "@/lib/incidents";
+import { HSE_PATH, RISK_PATH, SEVERITIES, canSee, canSeeInvestigation, filterIncidents, incidentsCsv, isHseTeam, isSpecialist, myOpenActions, needsMe, reportState, waitingFor, type IncidentFilter } from "@/lib/incidents";
 import { toast } from "@/lib/toast";
 import { useGrc } from "@/store/grc";
 import type { NavTarget, Role } from "@/types/domain";
@@ -13,7 +13,7 @@ import type { IncidentEvent } from "@/types/incident";
 import { CaseDetail } from "./CaseDetail";
 import { IncidentDashboard } from "./IncidentDashboard";
 import { ReportForm } from "./ReportForm";
-import { SeverityPill, StatusPill, StreamChip, Tag, ghostBtn, inputCls, linkBtn, primaryBtn, selectCls, when } from "./ui";
+import { CaseStatusPill, LevelPill, SeverityPill, StreamChip, Tag, ghostBtn, inputCls, linkBtn, primaryBtn, reportLine, selectCls, when } from "./ui";
 import { CardBand } from "@/components/ui/CardBand";
 
 /* The picture first, then the work: the dashboard opens the module for everyone who handles cases. */
@@ -30,8 +30,18 @@ interface Props {
   actAs: (role: Role, dept: string) => void;
 }
 
+/** What a list row says beyond the status: whether it waits for this person, their open actions, and the incident-report deadline. */
+interface RowNotes {
+  me: boolean;
+  /** Open actions this person owns on the case. */
+  myActions: number;
+  /** Where the incident report stands (Risk incidents only). */
+  report: string;
+  reportLate: boolean;
+}
+
 /** One line per case. `action` is the button at the end of the row. */
-const CaseTable = ({ title, hint, icon, rows, me, action }: { title: string; hint: string; icon: LucideIcon; rows: IncidentEvent[]; me: (i: IncidentEvent) => boolean; action: (i: IncidentEvent) => React.ReactNode }) => (
+const CaseTable = ({ title, hint, icon, rows, notes, action }: { title: string; hint: string; icon: LucideIcon; rows: IncidentEvent[]; notes: (i: IncidentEvent) => RowNotes; action: (i: IncidentEvent) => React.ReactNode }) => (
   <Card className="overflow-hidden">
     <CardBand pad={0} flush icon={icon} tone="progress" title={title} hint={hint} count={rows.length} />
     <div className="overflow-x-auto">
@@ -49,21 +59,32 @@ const CaseTable = ({ title, hint, icon, rows, me, action }: { title: string; hin
         </tr>
       </thead>
       <tbody>
-        {rows.map((i) => (
-          <tr key={i.id} data-row={i.ref ?? i.id} className="border-b border-line last:border-0 align-top">
-            <td className="px-4 py-3 font-mono text-xs text-slate-400 whitespace-nowrap">{i.ref ?? "Draft"}</td>
-            <td className="px-2 py-3">
-              <div className="font-medium text-slate-100">{i.title || "Untitled draft"}</div>
-              <div className="mt-1 flex flex-wrap gap-1.5"><StreamChip stream={i.stream} />{me(i) && <Tag tone="green">Waiting for you</Tag>}</div>
-            </td>
-            <td className="px-2 py-3 text-slate-300">{i.dept}</td>
-            <td className="px-2 py-3 text-xs text-slate-400 whitespace-nowrap">{i.occurred.unknown ? "Not known" : when(i.occurred.at.slice(0, 10))}</td>
-            <td className="px-2 py-3"><SeverityPill level={i.severity} /></td>
-            <td className="px-2 py-3"><StatusPill status={i.status} /></td>
-            <td className="px-2 py-3 text-xs text-slate-400 max-w-[16rem]">{waitingFor(i)}</td>
-            <td className="px-4 py-3 text-right whitespace-nowrap">{action(i)}</td>
-          </tr>
-        ))}
+        {rows.map((i) => {
+          const n = notes(i);
+          return (
+            <tr key={i.id} data-row={i.ref ?? i.id} className="border-b border-line last:border-0 align-top">
+              <td className="px-4 py-3 font-mono text-xs text-slate-400 whitespace-nowrap">{i.ref ?? "Draft"}</td>
+              <td className="px-2 py-3">
+                <div className="font-medium text-slate-100">{i.title || "Untitled draft"}</div>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  <StreamChip stream={i.stream} />
+                  {(i.responseLevel?.level ?? 1) > 1 && <LevelPill inc={i} />}
+                  {n.me && <Tag tone="green">Waiting for you</Tag>}
+                  {n.myActions > 0 && <Tag tone="blue">{n.myActions} open {n.myActions === 1 ? "action" : "actions"} of yours</Tag>}
+                </div>
+              </td>
+              <td className="px-2 py-3 text-slate-300">{i.dept}</td>
+              <td className="px-2 py-3 text-xs text-slate-400 whitespace-nowrap">{i.occurred.unknown ? "Not known" : when(i.occurred.at.slice(0, 10))}</td>
+              <td className="px-2 py-3"><SeverityPill level={i.severity} /></td>
+              <td className="px-2 py-3">
+                <CaseStatusPill inc={i} />
+                {n.report && <div className="text-[11px] mt-1 max-w-[14rem]" data-report-due style={n.reportLate ? { color: "#884623", fontWeight: 600 } : { color: "#6b7280" }}>{n.report}</div>}
+              </td>
+              <td className="px-2 py-3 text-xs text-slate-400 max-w-[16rem]">{waitingFor(i)}</td>
+              <td className="px-4 py-3 text-right whitespace-nowrap">{action(i)}</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
     </div>
@@ -74,6 +95,8 @@ export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
   const user = useGrc((s) => s.user);
   const incidents = useGrc((s) => s.incidents);
   const removeIncident = useGrc((s) => s.removeIncident);
+  const settings = useGrc((s) => s.settings);
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const [openId, setOpenId] = useState<string | null>(null);
   const [editId, setEditId] = useState<string | null>(null);
   const [formNo, setFormNo] = useState(0);
@@ -94,6 +117,12 @@ export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
   const shown = filterIncidents(incidents, filter, user).filter((i) => i.status !== "Draft");
   const waiting = visible.filter((i) => needsMe(i, user)).length;
   const me = (i: IncidentEvent) => needsMe(i, user);
+  const notes = (i: IncidentEvent): RowNotes => {
+    const r = reportState(i, today, settings);
+    // The report deadline is for the people handling the case, not for the person who reported it.
+    const report = r && canSeeInvestigation(i, user) ? reportLine(r, i.status === "Closed") : "";
+    return { me: me(i), myActions: myOpenActions(i, user).length, report, reportLate: !!r?.late && !!report };
+  };
   const wide = isSpecialist(user) || isHseTeam(user);
   const set = (p: Partial<IncidentFilter>) => setFilter((f) => ({ ...f, ...p }));
 
@@ -129,7 +158,7 @@ export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
               <div className="mt-3"><button type="button" className={primaryBtn} onClick={() => go("Report an incident")}>Report an incident</button></div>
             </Card>
           ) : (
-            <CaseTable title="Your reports" hint="Everything you have sent or saved as a draft. Open one to see where it stands." icon={UserRound} rows={mine} me={me} action={(i) =>
+            <CaseTable title="Your reports" hint="Everything you have sent or saved as a draft. Open one to see where it stands." icon={UserRound} rows={mine} notes={notes} action={(i) =>
               i.status === "Draft" ? (
                 <span className="inline-flex gap-3">
                   <button type="button" className={linkBtn} data-act="continue-draft" onClick={() => edit(i.id)}>Continue</button>
@@ -192,7 +221,7 @@ export const Incidents = ({ navigate, tab, setTab, actAs }: Props) => {
           {shown.length === 0 ? (
             <Card className="p-6 text-sm text-slate-400">No cases match. Clear a filter to see more.</Card>
           ) : (
-            <CaseTable title="Cases" hint="The cases that match the filters above. Open one to work on it." icon={FolderOpen} rows={shown} me={me} action={(i) => <button type="button" className={linkBtn} data-act="open" onClick={() => setOpenId(i.id)}>Open</button>} />
+            <CaseTable title="Cases" hint="The cases that match the filters above. Open one to work on it." icon={FolderOpen} rows={shown} notes={notes} action={(i) => <button type="button" className={linkBtn} data-act="open" onClick={() => setOpenId(i.id)}>Open</button>} />
           )}
         </div>
       ) : (

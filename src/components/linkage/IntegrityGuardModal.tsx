@@ -91,7 +91,7 @@ export const IntegrityGuardModal = ({ assetName, violations, onApplyMinimum, onO
             />
             <label className="mt-3 flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-amber-500" />
-              I accept accountability for this override. I understand it is recorded in the audit trail and reported to the GRC Owner and CISO for review.
+              I accept accountability for this override. I understand it is recorded in the audit trail and shown to the Risk Specialist for review.
             </label>
             <div className="mt-4 flex gap-2">
               <button onClick={() => setMode("choose")} className="rounded-xl px-4 py-2.5 text-sm text-slate-300 hover:bg-inset">

@@ -29,8 +29,10 @@ export const PolicyRiskSuggestions = ({ dept, lockedDept, activeId, onUse, navig
   const setStatus = useGrc((s) => s.setSuggestionStatus);
   const [showAll, setShowAll] = useState(false);
 
-  const mine = all.filter((s) => s.status === "new" && s.id !== activeId && (s.dept === dept || s.dept === ORG_WIDE));
-  const docCount = policies.filter((d) => d.dept === dept || d.dept === ORG_WIDE).length;
+  // Retired documents no longer count, and their suggestions are closed.
+  const live = policies.filter((d) => !d.retired);
+  const mine = all.filter((s) => s.status === "new" && s.id !== activeId && (s.dept === dept || s.dept === ORG_WIDE) && live.some((d) => d.id === s.docId));
+  const docCount = live.filter((d) => d.dept === dept || d.dept === ORG_WIDE).length;
   const shown = showAll ? mine : mine.slice(0, 2);
   const title = (id: string) => policies.find((d) => d.id === id)?.title;
   const toPolicies = () => navigate({ module: "Policies & Procedures" });
@@ -52,9 +54,9 @@ export const PolicyRiskSuggestions = ({ dept, lockedDept, activeId, onUse, navig
       {mine.length === 0 ? (
         <div className="mt-3 rounded-xl border border-dashed border-slate-700 px-4 py-4 text-sm text-slate-400 flex flex-wrap items-center gap-3">
           <span className="flex-1 min-w-[220px]">
-            {docCount === 0 ? `No policies or procedures have been added for ${dept} yet.` : `Nothing waiting for ${dept}: every suggestion from its ${docCount} document${docCount === 1 ? "" : "s"} has been handled.`}
+            {docCount === 0 ? `There are no current policies or procedures for ${dept} yet.` : `Nothing waiting for ${dept}: every suggestion from its ${docCount} document${docCount === 1 ? "" : "s"} has been handled.`}
           </span>
-          <button onClick={toPolicies} className="text-xs font-semibold text-white bg-teal-600 hover:bg-teal-500 rounded-lg px-3 py-1.5">Add a document</button>
+          <button onClick={toPolicies} className="text-xs font-semibold text-white bg-teal-600 hover:bg-teal-500 rounded-lg px-3 py-1.5">Open the document library</button>
         </div>
       ) : (
         <div className="mt-3 space-y-2">

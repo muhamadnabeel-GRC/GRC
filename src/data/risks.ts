@@ -7,6 +7,8 @@
  */
 import { sectionCode } from "@/data/org";
 import { averageControlRating, NO_CONTROL_RATING } from "@/lib/methodology";
+import { wfOf } from "@/lib/riskWorkflow";
+import { DEFAULT_SETTINGS } from "@/lib/settings";
 import type { ControlAutomation, ControlFrequency, ControlType, Kri, Risk, RiskControl, RiskCycle, RiskTier, RiskTreatment, TreatmentApproval, TreatmentEffectiveness, TreatmentStatus, Vote } from "@/types/domain";
 
 type C = Omit<RiskControl, "ref">;
@@ -128,7 +130,7 @@ const SEEDS: Seed[] = [
     controls: [c("Role-based access to personnel files", "Files are held in the HR system with access limited by role and reviewed twice a year.", 3, "Preventive", "System", "Half-yearly")] },
   { id: "ERM-029", title: "Bias in AI-assisted shortlisting", statement: "Because an AI tool ranks applications using past hiring patterns, it may disadvantage some groups, resulting in unfair decisions and legal challenge.", dept: "Human Capital", section: "Recruitment", process: "Selection", category: "Artificial Intelligence", owner: "Head of HC", L: 2, I: 4, lifecycle: "Monitoring", review: "2027-08-15",
     controls: [c("Human decision on every shortlist", "A recruiter reviews the full applicant list and records the reason for each shortlisting decision.", 4, "Preventive", "Manual", "Transactional")] },
-  { id: "ERM-030", title: "Timesheets submitted late", statement: "Because timesheets are entered at month end, some may miss the cut-off, resulting in minor pay adjustments the following month.", dept: "Human Capital", section: "Employee Services", process: "Time and Attendance", category: "Operational - Process", owner: "Head of HC", L: 2, I: 2, lifecycle: "Monitoring", review: "2027-01-15",
+  { id: "ERM-030", title: "Timesheets submitted late", statement: "Because timesheets are entered at month end, some may miss the cut-off, resulting in minor pay adjustments the following month.", dept: "Human Capital", section: "Employee Services", process: "Time and Attendance", category: "Operational - Process", owner: "Head of HC", L: 2, I: 2, lifecycle: "Monitoring", review: "2026-12-01",
     controls: [c("Automatic reminders before cut-off", "The HR system reminds staff and managers three days before payroll cut-off.", 4, "Preventive", "System", "Monthly")] },
 
   /* ── Quality Assurance ── */
@@ -149,7 +151,7 @@ const SEEDS: Seed[] = [
     controls: [c("Provider inspection framework", "Inspections follow a standard checklist with evidence requirements and a second-reviewer sign-off.", 4, "Preventive", "Manual", "Transactional", "Head of L&A")] },
   { id: "ERM-004", title: "Absence of approved policies and procedures", statement: "Because departmental procedures remain in draft, tasks may be performed inconsistently, resulting in inefficiency and failure to achieve objectives.", dept: "Licensing & Accreditation", section: "Provider Registration", process: "Governance", category: "Strategic - Governance", owner: "Head of L&A", controlOwner: "Head of L&A", mitOwner: "Amira Hassan", L: 3, I: 4, lifecycle: "Treatment In Progress", kri: "Amber", review: "2027-06-20",
     controls: [c("Draft procedures in use", "Staff follow draft procedures. Weakness: they are unapproved, differ between teams and are not version-controlled.", 6, "Preventive", "Manual", "Yearly", "Head of L&A")],
-    treatments: [t("Finalize and approve departmental procedures", "Complete, approve and publish the eight outstanding procedures and brief staff.", "Amira Hassan", "2026-05-01", "2026-10-31", "In Process", 45, 3)] },
+    treatments: [t("Finalize and approve departmental procedures", "Complete, approve and publish the eight outstanding procedures and brief staff.", "Amira Hassan", "2026-03-01", "2026-10-31", "In Process", 45, 3)] },
   { id: "ERM-034", title: "Accreditation decisions differ between assessors", statement: "Because criteria leave room for interpretation, similar programmes may receive different outcomes, resulting in appeals and loss of credibility.", dept: "Licensing & Accreditation", section: "Programme Accreditation", process: "Programme Accreditation", category: "Strategic - Governance", owner: "Head of L&A", L: 3, I: 3, lifecycle: "Monitoring", review: "2027-10-25",
     controls: [c("Assessor moderation panel", "A panel reviews a sample of decisions each cycle and issues guidance on borderline cases.", 4, "Detective", "Manual", "Quarterly")] },
   { id: "ERM-035", title: "Licence renewals processed after expiry", statement: "Because renewal applications arrive close to the expiry date, a licence may lapse before it is processed, resulting in providers operating unlicensed.", dept: "Licensing & Accreditation", section: "Provider Registration", process: "Licence Renewal", category: "Operational - Process", owner: "Head of L&A", L: 3, I: 3, lifecycle: "Monitoring", review: "2027-11-05",
@@ -166,6 +168,10 @@ const SEEDS: Seed[] = [
     controls: [c("Media response protocol", "Named spokespeople, pre-approved key messages for major decisions and same-day response targets.", 4, "Preventive", "Manual", "Transactional")] },
   { id: "ERM-040", title: "Strategic initiatives slip without escalation", statement: "Because progress is reported as on track until deadlines pass, delays may surface too late to recover, resulting in strategic objectives being missed.", dept: "Legal", section: "Corporate Governance", process: "Strategy Oversight", category: "Strategic - Business Strategy & Objectives", owner: "Head of Legal", L: 3, I: 4, lifecycle: "Monitoring", review: "2027-08-12",
     controls: [c("Quarterly strategy review", "Each initiative reports milestones, evidence and a forecast date to the executive committee.", 4, "Detective", "Manual", "Quarterly")] },
+
+  /* ── Raised and waiting for approval: not in the register yet ── */
+  { id: "ERM-041", title: "Service requests closed before the customer confirms", statement: "Because requests are closed when the officer finishes work, an unresolved request may be marked complete, resulting in repeat contacts and complaints.", dept: "Operations", section: "Customer Service", process: "Core Service Delivery", category: "Operational - Process", owner: "Operations Champion", L: 3, I: 2, lifecycle: "Submitted", controls: [] },
+  { id: "ERM-042", title: "Supplier bank details changed without call-back", statement: "Because bank detail changes are accepted by email, a fraudulent change request may be processed, resulting in a payment to the wrong account.", dept: "Finance", section: "Procurement & Vendor", process: "Supplier Payments", category: "Operational - Process", owner: "Sara Lin", L: 2, I: 4, lifecycle: "Under Review", controls: [] },
 ];
 
 /** Assigns the department risk reference and control references the way the register does (SEC_R1, SEC_C1.2). */
@@ -189,7 +195,40 @@ const build = (seeds: Seed[]): Risk[] => {
     });
 };
 
-export const seedRisks: Risk[] = build(SEEDS);
+/**
+ * Demonstration approval records, so every state of the appetite check can be seen on first use:
+ * one accepted risk and one risk waiting for the committee.
+ */
+const withDemoStates = (risks: Risk[]): Risk[] =>
+  risks.map((r) => {
+    if (r.id === "ERM-024") {
+      const w = wfOf(r, DEFAULT_SETTINGS);
+      return {
+        ...r,
+        wf: {
+          ...w,
+          acceptance: {
+            status: "Approved", residual: "Continuous Review",
+            justification: "The restore test programme is under way; the remaining exposure is limited to two legacy systems that are being replaced.",
+            alternatives: "Bringing the replacement forward was considered and would cost more than the exposure for the remaining months.",
+            compensating: "Weekly manual restore check on the two legacy systems, with results sent to the Head of Information Technology.",
+            consequences: "A failed restore on a legacy system could mean up to one working day of re-entered records.",
+            indicators: "Restore test pass rate; number of legacy systems still in service.",
+            expiry: "2027-06-30", requestedBy: "Information Technology Champion", requestedAt: "2026-10-05T10:15",
+            acknowledgedBy: "Head of Information Technology", acknowledgedAt: "2026-10-07T09:30", decidedBy: "Head of Information Technology", decidedAt: "2026-10-07T09:30",
+            note: "Accepted until the legacy systems are replaced. Reassess before 30 June 2027.",
+          },
+          history: [
+            { at: "2026-10-05T10:15", by: "Information Technology Champion", role: "Risk / BCM Champion", action: "Asked for the risk to be accepted", reason: "Remaining exposure is limited to two legacy systems being replaced." },
+            { at: "2026-10-07T09:30", by: "Head of Information Technology", role: "Department Head", action: "Acknowledged the exposure and approved the acceptance", to: "Accepted until 2027-06-30" },
+          ],
+        },
+      };
+    }
+    return r;
+  });
+
+export const seedRisks: Risk[] = withDemoStates(build(SEEDS));
 
 /** Label of the review cycle the live register belongs to. */
 export const CURRENT_CYCLE = "2026";

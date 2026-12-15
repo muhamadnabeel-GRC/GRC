@@ -3,14 +3,16 @@ import { useState } from "react";
 import { ArrowRight, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { AiTextAssist } from "@/components/ai/AiTextAssist";
 import { Card } from "@/components/ui/Card";
-import { CONTROL_BANDS, RESIDUAL_RISK_LEVEL, controlAdequacyLabel, controlIsAdequate, treatmentMandatory } from "@/lib/methodology";
+import { CONTROL_BANDS, RESIDUAL_RISK_LEVEL, controlAdequacyLabel, controlIsAdequate } from "@/lib/methodology";
+import { allowed, wfOf } from "@/lib/riskWorkflow";
+import { isAboveAppetite } from "@/lib/settings";
 import { residualIf, type RegisterRow } from "@/lib/riskRegister";
-import { toast } from "@/lib/toast";
 import { useGrc } from "@/store/grc";
 import { RATE_COLORS, RES_COLORS } from "@/styles/theme";
 import type { ControlAutomation, ControlFrequency, ControlType, RiskControl } from "@/types/domain";
 import { Reveal } from "@/components/ui/Reveal";
 import { AttentionPill, Box, Field, PickLayout, RiskList, StageFlow, StepHeader, ghostBtn, inputCls, primaryBtn, selectCls, useSelectedRisk } from "./parts";
+import { RiskWorkflowCard, runRisk, todayIso } from "./workflow";
 
 const TYPES: ControlType[] = ["Preventive", "Detective"];
 const AUTOMATION: ControlAutomation[] = ["Manual", "System", "Combination"];
@@ -45,11 +47,7 @@ const ControlForm = ({ row, initial, onDone }: { row: RegisterRow; initial: Risk
   const set = <K extends keyof RiskControl>(k: K, v: RiskControl[K]) => setF((x) => ({ ...x, [k]: v }));
   const save = () => {
     if (!f.name.trim()) return;
-    const st = useGrc.getState();
-    st.saveControl(row.id, { ...f, name: f.name.trim() });
-    st.log({ action: initial.ref ? "updated" : "added", object: row.id, module: "Enterprise Risk", category: "Assessment", dept: row.dept, detail: `Control “${f.name.trim()}” rated ${controlAdequacyLabel(f.rating)}` });
-    toast(initial.ref ? "Control updated" : "Control added", "success");
-    onDone();
+    if (runRisk(row.id, { type: "saveControl", control: { ...f, name: f.name.trim() } }, initial.ref ? "Control updated in the assessment draft" : "Control added to the assessment draft")) onDone();
   };
   return (
     <div className="rounded-2xl border border-teal-400/30 bg-teal-500/[0.04] p-4 space-y-3">
@@ -89,13 +87,18 @@ const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => voi
   const [editing, setEditing] = useState<RiskControl | null>(null);
   // The decision opens once a control is recorded, or the user says there are none.
   const [noneExist, setNoneExist] = useState(false);
-  const st = useGrc.getState();
-  const remove = (c: RiskControl) => {
-    st.removeControl(row.id, c.ref);
-    st.log({ action: "removed", object: row.id, module: "Enterprise Risk", category: "Assessment", dept: row.dept, detail: `Control ${c.ref} “${c.name}” removed` });
+  const user = useGrc((s) => s.user);
+  const settings = useGrc((s) => s.settings);
+  const w = wfOf(row, settings);
+  const canEdit = allowed(row, user, settings, todayIso()).has("saveControl");
+  const remove = (c: RiskControl) => runRisk(row.id, { type: "removeControl", ref: c.ref }, `Control ${c.ref} removed from the assessment draft`);
+  const setNeeded = (v: boolean) => {
+    const st = useGrc.getState();
+    st.updateRisk(row.id, { mitigationNeeded: v });
+    st.log({ action: "changed", object: row.id, module: "Enterprise Risk", category: "Treatment", dept: row.dept, detail: `Additional mitigation needed: ${v ? "Yes" : "No"}` });
   };
-  const setNeeded = (v: boolean) => st.updateRisk(row.id, { mitigationNeeded: v });
-  const must = treatmentMandatory(row.residual);
+  const must = isAboveAppetite(row.residual, settings);
+  const draft = !!w.assessment.pending;
 
   return (
     <div className="space-y-3">
@@ -116,11 +119,14 @@ const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => voi
         </div>
       </Card>
 
+      <RiskWorkflowCard riskId={row.id} />
+
       <Box
         title="Current controls"
         hint="What already exists to prevent or detect this risk. Each control is rated; the risk takes the average."
-        right={!editing && <button onClick={() => setEditing(blank())} className={primaryBtn}><Plus size={14} /> Add control</button>}
+        right={!editing && canEdit && <button onClick={() => setEditing(blank())} className={primaryBtn}><Plus size={14} /> Add control</button>}
       >
+        {draft && <div className="mb-2 text-xs text-slate-400 bg-inset rounded-lg px-3 py-2">These controls are part of the assessment draft. The register keeps the released controls until the draft is approved and released.</div>}
         {row.controls.length === 0 && !editing && <div className="text-sm text-slate-400">No controls recorded yet, so the risk is treated as having none. Add what is in place today.</div>}
         <div className="space-y-2">
           {row.controls.map((c) =>
@@ -140,8 +146,8 @@ const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => voi
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <span className={`text-xs font-semibold ${ratingTone(c.rating)}`}>{controlAdequacyLabel(c.rating)}</span>
-                    <button onClick={() => setEditing(c)} aria-label={`Edit ${c.ref}`} className="text-slate-400 hover:text-teal-300"><Pencil size={14} /></button>
-                    <button onClick={() => remove(c)} aria-label={`Remove ${c.ref}`} className="text-slate-500 hover:text-rose-300"><Trash2 size={14} /></button>
+                    {canEdit && <button onClick={() => setEditing(c)} aria-label={`Edit ${c.ref}`} className="text-slate-400 hover:text-teal-300"><Pencil size={14} /></button>}
+                    {canEdit && <button onClick={() => remove(c)} aria-label={`Remove ${c.ref}`} className="text-slate-500 hover:text-rose-300"><Trash2 size={14} /></button>}
                   </div>
                 </div>
               </div>
@@ -153,27 +159,31 @@ const Detail = ({ row, onNext }: { row: RegisterRow; onNext: (id: string) => voi
 
       {row.controls.length > 0 || noneExist || row.mitigationNeeded !== undefined ? (
         <Reveal>
-        <Box title="Additional mitigation needed?" hint="Decide whether the current controls are enough." color={row.needsMitigation ? "#a3532b" : "#44a480"}>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Additional mitigation needed">
-              {([["Yes", true], ["No", false]] as const).map(([l, v]) => (
-                <button key={l} onClick={() => setNeeded(v)} aria-pressed={row.needsMitigation === v} className={`text-sm rounded-lg px-4 py-1.5 font-medium transition-colors ${row.needsMitigation === v ? (v ? "bg-orange-500/25 text-orange-200" : "bg-emerald-500/20 text-emerald-200") : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
-              ))}
+        <Box title={must ? "Above appetite: mitigation is required" : "Additional mitigation needed?"} hint={must ? "The residual level is above the appetite limit." : "The residual level is within appetite. Decide whether you still want to improve it."} color={must || row.needsMitigation ? "#a3532b" : "#44a480"}>
+          {must ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm text-slate-300 flex-1 min-w-[16rem]">
+                A “{row.residual}” risk is above the appetite limit ({settings.appetiteLimit}). {draft ? "Once this assessment is released, it" : "It"} needs an approved mitigation plan within {settings.treatmentMonths} months, or an approved acceptance.
+              </p>
+              <button onClick={() => onNext(row.id)} className={ghostBtn}>{draft ? "See treatment" : "Plan treatment"} <ArrowRight size={14} /></button>
             </div>
-            <p className="text-xs text-slate-400 flex-1 min-w-[16rem]">
-              {must
-                ? `A “${row.residual}” risk is a priority: plan additional controls, or record why it is accepted.`
-                : `A “${row.residual}” risk does not require more controls. Choose Yes if you still want to improve it.`}
-            </p>
-            {row.needsMitigation && <button onClick={() => onNext(row.id)} className={ghostBtn}>Plan treatment <ArrowRight size={14} /></button>}
-          </div>
-          {must && !row.needsMitigation && <div className="mt-2 text-xs text-amber-200 bg-amber-500/10 border border-amber-400/20 rounded-lg px-3 py-2">You have marked a priority risk as needing no further mitigation. Record the reason in the risk’s remarks under Treatment.</div>}
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex rounded-xl bg-inset p-1" role="group" aria-label="Additional mitigation needed">
+                {([["Yes", true], ["No", false]] as const).map(([l, v]) => (
+                  <button key={l} disabled={!canEdit} onClick={() => setNeeded(v)} aria-pressed={row.needsMitigation === v} className={`text-sm rounded-lg px-4 py-1.5 font-medium transition-colors ${row.needsMitigation === v ? (v ? "bg-orange-500/25 text-orange-200" : "bg-emerald-500/20 text-emerald-200") : "text-slate-400 hover:text-slate-200"}`}>{l}</button>
+                ))}
+              </div>
+              <p className="text-xs text-slate-400 flex-1 min-w-[16rem]">A “{row.residual}” risk does not require more controls. Choose Yes if you still want to improve it.</p>
+              {row.needsMitigation && <button onClick={() => onNext(row.id)} className={ghostBtn}>Plan treatment <ArrowRight size={14} /></button>}
+            </div>
+          )}
         </Box>
         </Reveal>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-600 px-4 py-3 text-sm text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span><span className="font-medium text-slate-400">Next: is more mitigation needed?</span> It opens once you add the first control.</span>
-          <button onClick={() => setNoneExist(true)} className="text-teal-300 font-medium underline underline-offset-2">There are no controls in place</button>
+          {canEdit && <button onClick={() => setNoneExist(true)} className="text-teal-300 font-medium underline underline-offset-2">There are no controls in place</button>}
         </div>
       )}
     </div>
