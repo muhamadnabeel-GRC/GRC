@@ -12,6 +12,7 @@ import { DecisionsLog } from "@/modules/governance/DecisionsLog";
 import { GovernanceCalendar } from "@/modules/governance/GovernanceCalendar";
 import { ManagementReviews } from "@/modules/governance/ManagementReviews";
 import { OrgContext } from "@/modules/governance/OrgContext";
+import { AnnualProgramme } from "@/modules/governance/AnnualProgramme";
 import { ProgrammeStatus } from "@/modules/governance/ProgrammeStatus";
 import { NotifyModal, REMINDER } from "@/modules/governance/NotifyModal";
 import { useGrc } from "@/store/grc";
@@ -202,7 +203,7 @@ export const Governance = ({ navigate, openRisk, tab: tabProp, setTab: setTabPro
       {(tab === "Calendar" || tab === "Decisions" || tab === "Management reviews") && !canRecord && <div className="mb-4"><ReadOnlyNote>You can read these records. Only the Risk Specialist and the Risk Committee can add to them or change them.</ReadOnlyNote></div>}
       {tab === "Organization context" && <OrgContext openRisk={openRisk} navigate={navigate} />}
       {tab === "Champions & competence" && <Champions key={`${view ?? "roles"}:${focus ?? ""}`} navigate={navigate} focus={focus} view={view === "training" || view === "tracker" || view === "roles" ? (view as ChampionsView) : undefined} />}
-      {tab === "Programme status" && <ProgrammeStatus navigate={navigate} />}
+      {tab === "Programme status" && <div className="space-y-4"><AnnualProgramme navigate={navigate} /><ProgrammeStatus navigate={navigate} /></div>}
       {tab === "Calendar" && <GovernanceCalendar canRecord={canRecord} />}
       {tab === "Decisions" && <DecisionsLog canRecord={canRecord} navigate={navigate} />}
       {tab === "Management reviews" && <ManagementReviews canRecord={canRecord} />}

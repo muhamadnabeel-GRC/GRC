@@ -72,7 +72,7 @@ export const ProgrammeStatus = ({ navigate }: { navigate: Navigate }) => {
       </div>
 
       <Card className="p-5">
-        <CardBand icon={ListChecks} tone="neutral" title="Programme status by department" hint="Worked out from the records as they stand today. Nothing in this table is typed in." flush
+        <CardBand icon={ListChecks} tone="neutral" title="Where each department stands today" hint="Beyond the yearly cycle: plans, exercises and what is next. Worked out from the records; nothing is typed in." flush
           right={
             <div className="flex flex-wrap items-center gap-3">
               <MoreInfo label="How each column is worked out">

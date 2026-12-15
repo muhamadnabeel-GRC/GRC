@@ -10,6 +10,8 @@ import {
   analysisAllowed, analysisChecks, analysisProgress, byRecoveryOrder, calculated, captureProgress, effectiveCriticality, effectiveRto, isAssessed, isPriority, plansFor, prepares, priorityProcesses, processId, processLinks, processOverview, waitingOn,
   type AnalysisCommand, type ProcessInput,
 } from "@/lib/continuity";
+import { annualBia } from "@/lib/annual";
+import { dayText } from "@/lib/competence";
 import { BIA_IMPACT_CATS, BIA_MATRIX_DEFS, BIA_TF, calcMTPD, calcRTO, catMTPD, catRTO, critFromRTO, rtoPriority, tfLabel } from "@/lib/methodology";
 import { CaptureTab, NextStep, StepGuide } from "@/modules/bcm/BIACapture";
 import { AllProcesses, CriticalProcesses, DepartmentsView, StepSwitch, TierBoard, type StepItem } from "@/modules/bcm/BIAViews";
@@ -278,6 +280,14 @@ export const RecordTab = ({ a }: { a: ImpactAnalysis }) => (
   </div>
 );
 
+/** Where this department's analysis stands in the running year. */
+const CycleNote = ({ a }: { a: ImpactAnalysis }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const year = Number(today.slice(0, 4));
+  const c = annualBia([a], a.dept, year, today);
+  return <span data-cycle-note><Chip tone={CYCLE_TONE[c.tone]} title={c.detail}>{year} cycle: {c.text.toLowerCase()}{c.when ? ` · ${c.whenLabel?.toLowerCase()} ${dayText(c.when)}` : ""}</Chip></span>;
+};
+
 type DetailStep = "capture" | "assess" | "priorities" | "dependencies" | "record";
 
 /** The steps of one analysis, in the order of the impact analysis workbook, each with how far it has got. */
@@ -309,7 +319,7 @@ export const AnalysisDetail = ({ a, onBack, openRisk, risks, focus, startAt, aut
       {onBack && <button type="button" onClick={onBack} className="text-sm text-teal-300 font-medium flex items-center gap-1 mb-3 hover:underline"><ChevronRight size={14} className="rotate-180" /> All departments</button>}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div><div className="text-xs font-mono text-slate-400">{a.id} · version {a.version}</div><h2 className="text-lg font-semibold text-slate-100">{a.dept}: business impact analysis</h2></div>
-        <div className="flex flex-wrap items-center gap-2"><StagePill stage={a.stage} returned={a.returned} inForce={a.inForce?.version} /><ReviewChip nextReview={a.nextReview} /></div>
+        <div className="flex flex-wrap items-center gap-2"><CycleNote a={a} /><StagePill stage={a.stage} returned={a.returned} inForce={a.inForce?.version} /><ReviewChip nextReview={a.nextReview} /></div>
       </div>
 
       <Card className="p-5 mb-4">
@@ -396,6 +406,32 @@ const UpdateAnalysis = ({ list, onOpen, onCancel }: { list: ImpactAnalysis[]; on
   );
 };
 
+const CYCLE_TONE = { ok: "ok", warn: "warn", bad: "bad", muted: "muted" } as const;
+
+/** This year's impact analysis for every department: done, in progress, due or not started. One analysis per department per year. */
+const AnnualBiaStrip = ({ analyses, depts, onOpen }: { analyses: ImpactAnalysis[]; depts: string[]; onOpen: (id: string) => void }) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const year = Number(today.slice(0, 4));
+  const cells = depts.map((dept) => ({ dept, a: analyses.find((x) => x.dept === dept), c: annualBia(analyses, dept, year, today) }));
+  const done = cells.filter((x) => x.c.state === "Completed").length;
+  return (
+    <Card className="p-5" data-annual-bia={year}>
+        <CardBand title={cells.length === 1 ? `${year} cycle: ${done ? "approved this year" : "not yet approved this year"}` : `${year} cycle: ${done} of ${cells.length} departments approved this year`} pad={5}
+          hint="Each department has one impact analysis, reviewed and approved again every year."
+          tip={<InfoTip term="Yearly cycle" text="The standards ask for the impact analysis to be reviewed at least once a year, or sooner after a major change. A department is completed for the year once a version is approved in that year. Until then the last approved version stays in force. The same yearly view for the risk register, the champions and training is under Governance, Programme status." />} />
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          {cells.map(({ dept, a, c }) => (
+            <button key={dept} type="button" data-annual-dept={dept} disabled={!a} title={c.detail} onClick={() => a && onOpen(a.id)}
+              className={`text-left rounded-xl border border-line px-3 py-2 transition-colors ${a ? "hover:border-slate-500" : "cursor-default"}`}>
+              <div className="text-sm font-medium text-slate-100">{dept}</div>
+              <div className="flex flex-wrap items-center gap-1.5 mt-1"><Chip tone={CYCLE_TONE[c.tone]}>{c.text}</Chip>{c.when && <span className="text-[11px] text-slate-500">{c.whenLabel} {dayText(c.when)}</span>}</div>
+            </button>
+          ))}
+        </div>
+    </Card>
+  );
+};
+
 type OrgStep = "processes" | "priorities" | "departments";
 const ORG_STEPS: readonly StepItem<OrgStep>[] = [
   { key: "processes", n: 1, title: "All processes", hint: "Every process captured, with the result of its impact assessment." },
@@ -462,6 +498,8 @@ export const BIAModule = ({ deptScope, openRisk, risks }: { deptScope: string | 
           </div>
         </Card>
       )}
+
+      {!starting && !updating && <AnnualBiaStrip analyses={list} depts={deptScope ? [deptScope] : DEPTS} onOpen={(id) => setSelId(id)} />}
 
       {deptScope && !list.length && <Card className="p-6 text-sm text-slate-400">No impact analysis for {deptScope} yet. {free.length ? "Start one to capture the department's processes and assess their impact." : "The department's Champion or Head starts it."}</Card>}
       {(!deptScope || list.length > 0) && <StepSwitch steps={ORG_STEPS} active={step} onChange={setStep} />}
