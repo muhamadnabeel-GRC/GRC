@@ -18,8 +18,10 @@ import { apply as applyIncident, nextIncidentRef, type Command as IncidentComman
 import { decide, markPublished, submit, toPolicyDoc, withdraw } from "@/lib/policyDraft";
 import type { PolicyReviewResult } from "@/lib/policyReview";
 import { completeRisk, nextControlRef, nextTreatmentRef, withControls } from "@/lib/riskRegister";
+import { apply as applyRisk, flagReview, raise as raiseRiskRecord, type Command as RiskCommand, type RaiseInput, type Result as RiskResult } from "@/lib/riskWorkflow";
+import { DEFAULT_SETTINGS, changeSettings, type SettingsPatch } from "@/lib/settings";
 import type { IncidentEvent } from "@/types/incident";
-import type { ActivityEntry, Asset, CorrectiveAction, InfosecRisk, PolicyDoc, PolicyDraft, PolicyReviewEngine, PolicyRiskSuggestion, RatingOverride, Risk, RiskControl, RiskTreatment, Role, SuggestionStatus } from "@/types/domain";
+import type { ActivityEntry, Asset, CorrectiveAction, GrcSettings, InfosecRisk, PolicyDoc, PolicyDraft, PolicyReviewEngine, PolicyRiskSuggestion, RatingOverride, Risk, RiskControl, RiskTreatment, Role, SuggestionStatus } from "@/types/domain";
 
 export interface CurrentUser {
   name: string;
@@ -33,6 +35,8 @@ export const personaFor = (role: Role, dept: string): CurrentUser => {
   switch (role) {
     case "GRC Administrator":
       return { name: "Amira Hassan", title: "GRC Director", role, dept: "GRC" };
+    case "Risk Committee":
+      return { name: "Risk Committee Chair", title: "Risk Management Committee", role, dept: "GRC" };
     case "Department Head":
       return { name: `Head of ${dept}`, title: `Head of ${dept}`, role, dept };
     case "Risk / BCM Champion":
@@ -76,6 +80,8 @@ interface GrcState {
   draftSuggestionId: string | null;
   /** Incident portal: Risk and HSE events, including each reporter's private drafts. */
   incidents: IncidentEvent[];
+  /** Rules an administrator can change: appetite limit, deadlines, review intervals. */
+  settings: GrcSettings;
 
   setUser: (u: CurrentUser) => void;
   /** Append to the audit trail. Entries are never edited or removed. */
@@ -85,6 +91,14 @@ interface GrcState {
   /** Add a risk (or replace one with the same id). Missing register fields are filled in. */
   addRisk: (r: Partial<Risk> & Pick<Risk, "id" | "title" | "dept">) => void;
   updateRisk: (id: string, patch: Partial<Risk>) => void;
+  /** Draft a new risk as the current user. It enters the register only after approval. */
+  raiseRisk: (input: RaiseInput) => Risk;
+  /** Apply a workflow step to a risk as the current user. Nothing changes when it is refused. */
+  riskCommand: (id: string, cmd: RiskCommand) => RiskResult;
+  /** System hand-off: make a registered risk due for review now (after an incident, a failed exercise, a worsened asset risk). */
+  flagRiskReview: (id: string, trigger: string, ref?: string) => void;
+  /** Change the rules (administrator only, with a reason). */
+  updateSettings: (patch: SettingsPatch, reason: string) => { ok: boolean; error?: string };
   /** Add or update a current control (matched on its reference; a blank reference gets the next one). */
   saveControl: (riskId: string, c: RiskControl) => void;
   removeControl: (riskId: string, ref: string) => void;
@@ -127,6 +141,7 @@ const initial = () => ({
   policies: POLICY_DOCS, policySuggestions: POLICY_SUGGESTIONS, draftSuggestionId: null as string | null,
   policyDrafts: POLICY_DRAFTS,
   incidents: INCIDENT_EVENTS,
+  settings: DEFAULT_SETTINGS,
 });
 
 const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -151,6 +166,44 @@ export const useGrc = create<GrcState>()(
           return { risks: [...others, completeRisk(r, others)] };
         }),
       updateRisk: (id, patch) => set((s) => ({ risks: s.risks.map((r) => (r.id === id ? { ...r, ...patch } : r)) })),
+      raiseRisk: (input) => {
+        const risk = raiseRiskRecord(input, get().risks, get().user, { now: nowLocal(), settings: get().settings });
+        set((s) => ({ risks: [...s.risks, risk] }));
+        get().log({ action: "drafted", object: risk.id, module: "Enterprise Risk", category: "Record created", dept: risk.dept, detail: `New risk drafted: ${risk.title}` });
+        return risk;
+      },
+      riskCommand: (id, cmd) => {
+        const risk = get().risks.find((x) => x.id === id);
+        if (!risk) return { ok: false, error: "That risk no longer exists." };
+        const res = applyRisk(risk, cmd, get().user, { now: nowLocal(), settings: get().settings });
+        if (!res.ok) return res;
+        set((s) => ({ risks: s.risks.map((x) => (x.id === id ? res.risk : x)) }));
+        const h = res.risk.wf!.history;
+        const last = h[h.length - 1];
+        const changed = (last.changes ?? []).map((c) => `${c.field}: ${c.before} → ${c.after}`).join("; ");
+        get().log({
+          action: last.action.split(/[.:;]/)[0].toLowerCase(), object: id, module: "Enterprise Risk", dept: risk.dept,
+          category: /assessment|control/i.test(last.action) ? "Assessment" : /plan|action|extension|treatment|accept/i.test(last.action) ? "Treatment" : /review|retire/i.test(last.action) ? "Review" : "Approval",
+          detail: [last.action, last.from && last.to ? `${last.from} → ${last.to}` : "", changed, last.reason ? `Reason: ${last.reason}` : ""].filter(Boolean).join(". "),
+        });
+        return res;
+      },
+      flagRiskReview: (id, trigger, ref) => {
+        const risk = get().risks.find((x) => x.id === id);
+        if (!risk) return;
+        const next = flagReview(risk, trigger, ref, { now: nowLocal(), settings: get().settings });
+        if (next === risk) return;
+        set((s) => ({ risks: s.risks.map((x) => (x.id === id ? next : x)) }));
+        get().log({ action: "review called for", object: id, module: "Enterprise Risk", category: "Review", dept: risk.dept, detail: `${trigger}${ref ? ` (${ref})` : ""}` });
+      },
+      updateSettings: (patch, reason) => {
+        const res = changeSettings(get().settings, patch, get().user, reason, nowLocal());
+        if (!res.ok) return res;
+        set({ settings: res.settings });
+        const last = res.settings.history[res.settings.history.length - 1];
+        get().log({ action: "changed the rules", object: `Rules version ${res.settings.version}`, module: "Administration", category: "Configuration", detail: `${(last.changes ?? []).map((c) => `${c.field}: ${c.before} → ${c.after}`).join("; ")}. Reason: ${last.reason}` });
+        return { ok: true };
+      },
       saveControl: (riskId, c) =>
         set((s) => ({
           risks: s.risks.map((r) => {
@@ -253,7 +306,7 @@ export const useGrc = create<GrcState>()(
     {
       name: "keystone-grc-v2",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, risks: s.risks, overrides: s.overrides, actions: s.actions, activity: s.activity, policies: s.policies, policySuggestions: s.policySuggestions, policyDrafts: s.policyDrafts, incidents: s.incidents }),
+      partialize: (s) => ({ assets: s.assets, ismsRisks: s.ismsRisks, risks: s.risks, overrides: s.overrides, actions: s.actions, activity: s.activity, policies: s.policies, policySuggestions: s.policySuggestions, policyDrafts: s.policyDrafts, incidents: s.incidents, settings: s.settings }),
       // Rehydrated from App after mount, so server and first client render match.
       skipHydration: true,
     },

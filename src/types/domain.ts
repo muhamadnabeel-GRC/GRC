@@ -33,7 +33,7 @@ export interface NavTarget {
 }
 export type Navigate = (to: NavTarget) => void;
 
-export type Role = "GRC Administrator" | "Department Head" | "Risk / BCM Champion" | "HSE Coordinator" | "Normal Staff";
+export type Role = "GRC Administrator" | "Risk Committee" | "Department Head" | "Risk / BCM Champion" | "HSE Coordinator" | "Normal Staff";
 
 /** null = enterprise-wide view (GRC Administrator); otherwise the department in scope. */
 export type DeptScope = string | null;
@@ -107,6 +107,159 @@ export interface RiskTreatment {
   /** Expected control rating once in place (1–10). null = target not assessed yet. */
   rating: number | null;
   remarks?: string;
+  /** What shows the action is done (file name, record reference, link). Required to complete it. */
+  evidence?: string;
+  completedAt?: string;
+  /** Department Head who judged the effectiveness. */
+  effectivenessBy?: string;
+}
+
+/* ─────────────────────────── Workflow records ─────────────────────────── */
+
+/** One dated line of a record's change history. Entries are only ever added. */
+export interface ChangeEntry {
+  /** Local date and time, YYYY-MM-DDTHH:mm */
+  at: string;
+  by: string;
+  role: string;
+  /** What was done, in plain words: "Sent to the Department Head" */
+  action: string;
+  /** Status before and after, when the step moved the record on */
+  from?: string;
+  to?: string;
+  reason?: string;
+  /** Field-level changes made by this step */
+  changes?: { field: string; before: string; after: string }[];
+}
+
+/** Where a risk is on the way into the register. */
+export type RiskStage = "Draft" | "With Department Head" | "With Risk Specialist" | "With Risk Committee" | "Returned" | "Registered" | "Rejected" | "Retired";
+export type AssessmentStatus = "Not started" | "Draft" | "With Department Head" | "With Risk Specialist" | "Returned" | "Released";
+export type PlanStatus = "Not required" | "Required" | "Draft" | "With Department Head" | "With Risk Specialist" | "With Risk Committee" | "Returned" | "Approved" | "Completed";
+export type AcceptanceStatus = "With Department Head" | "With Risk Committee" | "Approved" | "Declined" | "Withdrawn";
+
+/** The assessment being worked on. It does not change the official register until it is released. */
+export interface AssessmentCopy {
+  /** 0 = not scored yet */
+  L: number;
+  I: number;
+  rationale: string;
+  controls: RiskControl[];
+  by: string;
+  at: string;
+  /** Why the assessment was opened: first assessment, scheduled review, incident, completed treatment… */
+  trigger: string;
+}
+
+/** A released assessment, kept for good. */
+export interface AssessmentVersion {
+  version: number;
+  L: number;
+  I: number;
+  ctrl: number;
+  controlCount: number;
+  inherent: InherentRating;
+  residual: ResidualClass;
+  aboveAppetite: boolean;
+  /** Appetite limit in force when it was released */
+  appetiteLimit: ResidualClass;
+  rationale: string;
+  trigger: string;
+  preparedBy: string;
+  approvedBy: string;
+  releasedBy: string;
+  releasedAt: string;
+}
+
+/** A decision to live with a risk above appetite for a set time. */
+export interface RiskAcceptance {
+  status: AcceptanceStatus;
+  /** Residual level when it was requested */
+  residual: ResidualClass;
+  justification: string;
+  alternatives: string;
+  compensating: string;
+  consequences: string;
+  /** What will be watched while the risk is accepted */
+  indicators: string;
+  /** Review or expiry date, YYYY-MM-DD */
+  expiry: string;
+  requestedBy: string;
+  requestedAt: string;
+  /** Department Head who acknowledged the exposure and took responsibility */
+  acknowledgedBy?: string;
+  acknowledgedAt?: string;
+  decidedBy?: string;
+  decidedAt?: string;
+  note?: string;
+}
+
+export interface DueExtension {
+  status: "Requested" | "Approved" | "Declined";
+  newDate: string;
+  reason: string;
+  requestedBy: string;
+  requestedAt: string;
+  decidedBy?: string;
+  decidedAt?: string;
+  note?: string;
+}
+
+export interface RiskWorkflow {
+  stage: RiskStage;
+  raisedBy: string;
+  raisedAt: string;
+  /** Where the risk came from: a department, a review, an incident, a policy… */
+  source?: string;
+  submittedBy?: string;
+  submittedAt?: string;
+  confirmedBy?: string;
+  assessment: {
+    status: AssessmentStatus;
+    pending?: AssessmentCopy;
+    submittedBy?: string;
+    approvedBy?: string;
+    versions: AssessmentVersion[];
+  };
+  plan: {
+    status: PlanStatus;
+    submittedBy?: string;
+    headApprovedBy?: string;
+    specialistApprovedBy?: string;
+    approvedBy?: string;
+    approvedAt?: string;
+  };
+  acceptance?: RiskAcceptance;
+  /** Earlier acceptances, newest last */
+  pastAcceptances?: RiskAcceptance[];
+  /** Date the risk was found above appetite. Treatment is due a set number of months after it. */
+  aboveSince?: string;
+  /** Original treatment deadline; an approved extension never replaces it. */
+  treatmentDue?: string;
+  extension?: DueExtension;
+  review: { due?: string; last?: string; trigger?: string; ref?: string };
+  retire?: { proposedBy: string; reason: string; at: string };
+  history: ChangeEntry[];
+}
+
+/** Rules an administrator can change. Every change is kept in `history`. */
+export interface GrcSettings {
+  /** Highest residual level that is still within appetite. Anything above it needs a plan or an approved acceptance. */
+  appetiteLimit: ResidualClass;
+  /** Category groups where a risk above appetite can never be accepted. */
+  noAcceptanceGroups: string[];
+  /** Months allowed to complete treatment once a risk is found above appetite. */
+  treatmentMonths: number;
+  /** Longest an acceptance can run before it must be decided again. */
+  acceptanceMaxMonths: number;
+  /** Months between reviews, by residual level. */
+  reviewMonths: Record<ResidualClass, number>;
+  /** Days a Department Head has to act on a new risk before it shows as overdue. */
+  headReminderDays: number;
+  /** Working days to send the incident report and root cause to the Risk Specialist. */
+  rcaBusinessDays: number;
+  version: number;
+  history: ChangeEntry[];
 }
 
 export interface Risk {
@@ -147,6 +300,8 @@ export interface Risk {
   cause?: string;
   event?: string;
   impact?: string;
+  /** Approval, assessment, treatment and review record. Older records without one are read as already registered. */
+  wf?: RiskWorkflow;
 }
 
 /** Summary of an earlier review cycle, for trend charts. */

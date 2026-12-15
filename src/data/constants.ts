@@ -105,7 +105,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: "Resilience", icon: ShieldCheck, hint: "Risk, continuity and information security", items: ["Enterprise Risk", "Business Continuity", "Information Security"] },
   { title: "Incidents & Improvement", icon: LifeBuoy, hint: "What went wrong, and the actions that fix it", items: ["Incidents & Issues", "Corrective Actions"] },
 ];
-export const ROLES: Role[] = ["GRC Administrator", "Department Head", "Risk / BCM Champion", "HSE Coordinator", "Normal Staff"];
+export const ROLES: Role[] = ["GRC Administrator", "Risk Committee", "Department Head", "Risk / BCM Champion", "HSE Coordinator", "Normal Staff"];
 
 /* ════════════════════ ACTIVITY / AUDIT TRAIL ════════════════════ */
 export const ACTIVITY: ActivityEntry[] = [
