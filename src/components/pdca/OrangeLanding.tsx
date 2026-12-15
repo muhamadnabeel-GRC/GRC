@@ -80,7 +80,7 @@ export const OrangeLanding = ({ title, sub, icon: Icon, system = "erm", standard
       </header>
 
       {stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-5 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-5 mb-2">
           {stats.map((s, i) => (
             <ScoreTile key={s.label} large label={s.label} value={s.value} sub={s.sub} tone={s.tone || "#2e736c"} pct={s.pct ?? (Number.parseFloat(String(s.value)) > 0 ? 100 : 0)} delay={i * 90} onClick={s.onClick} hint={s.hint} />
           ))}

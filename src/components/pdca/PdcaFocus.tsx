@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight, X } from "lucide-react";
+import { archEdgeClip, archPath } from "@/components/ui/Arch";
 import { PHASE_GRADIENT, type PdcaPhase, type PdcaStage } from "@/components/pdca/wedges";
 
 interface PdcaFocusProps {
@@ -99,55 +100,90 @@ const Ring = ({ phases, active, onActive, onChoose, uid, size, children }: { pha
 const Core = ({ phase }: { phase: PdcaPhase | null }) => (
   <>
     <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: phase ? 0 : 3, color: phase ? phase.color : "#27645d" }}>{phase ? phase.phase : "PDCA"}</div>
-    <div style={{ fontSize: 11, lineHeight: 1.3, color: "#56607a", marginTop: 3 }}>{phase ? phase.meaning : "A continual cycle. Pick any step."}</div>
+    <div style={{ fontSize: 11, lineHeight: 1.3, color: "#56607a", marginTop: 3 }}>{phase ? phase.meaning : "Pick a phase to see its steps"}</div>
   </>
 );
 
+/** How far the steps panel curves in around the wheel. */
+const ARCH = 46;
+const ORDINAL = ["FIRST", "SECOND", "THIRD", "FOURTH"];
+
 /**
- * A module's journey as a Plan → Do → Check → Act cycle, one phase at a time.
- * The wheel on the left is the chooser; the panel on the right shows only the steps
- * of the phase that is chosen, with a line explaining each one, and a button that
- * moves on to the next phase. Steps are numbered once around the cycle.
+ * A module's journey as a Plan → Do → Check → Act cycle.
+ * At rest only the wheel is shown, centred. Choosing a phase slides the wheel aside and
+ * opens that phase's steps in a panel whose edge curves round the wheel; choosing the same
+ * phase again, or the close button, puts it away. Steps are numbered once around the cycle.
  */
 export const PdcaFocus = ({ phases, onPick }: PdcaFocusProps) => {
-  const [sel, setSel] = useState(0);
-  const p = phases[sel];
-  const first = firstStep(phases, sel);
-  const next = (sel + 1) % phases.length;
+  const [sel, setSel] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
+  /* Which way the wheel last moved, so it glides rather than jumps. Unset until the first choice. */
+  const [moved, setMoved] = useState<"open" | "closed" | null>(null);
+  const choose = (i: number | null) => {
+    const to = i === sel ? null : i;
+    if ((to === null) !== (sel === null)) setMoved(to === null ? "closed" : "open");
+    setSel(to);
+  };
+  const p = sel === null ? null : phases[sel];
+  const lit = sel ?? hover;
+  const next = sel === null ? 0 : (sel + 1) % phases.length;
   return (
-    <div data-pdca-focus className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)] items-center max-w-5xl mx-auto">
-      <div className="flex flex-col items-center gap-3">
-        <div className="hidden md:block">
-          <Ring phases={phases} active={sel} onChoose={setSel} uid="pdcaF" size={320}><Core phase={p} /></Ring>
-        </div>
-        <div className="flex flex-wrap justify-center gap-1.5" role="tablist" aria-label="Choose a phase">
-          {phases.map((q, i) => (
-            <button key={q.phase} type="button" role="tab" aria-selected={i === sel} data-pdca-phase={q.phase} onClick={() => setSel(i)}
-              className="rounded-full px-3 py-1.5 text-xs font-semibold transition-all"
-              style={i === sel ? { background: grad(q, 90), color: INK, boxShadow: `0 8px 16px -10px ${q.color}` } : { background: "rgba(44, 46, 58,0.05)", color: "#56607a" }}>
-              {q.phase}
-            </button>
-          ))}
-        </div>
+    <div data-pdca-focus data-open={p ? "true" : "false"} className="pt-10 pb-6">
+      <div className="flex items-center justify-center gap-3 text-[11px] font-semibold tracking-[0.2em] uppercase text-slate-400 mb-6">
+        <span className="h-px w-10 bg-inset-2" />
+        {p ? "The journey, one phase at a time" : "Pick a phase to see its steps"}
+        <span className="h-px w-10 bg-inset-2" />
       </div>
-      <section key={p.phase} className="reveal rounded-2xl bg-white/80 overflow-hidden" style={{ border: `1px solid ${p.color}55`, boxShadow: `0 18px 40px -24px ${p.color}` }} role="tabpanel" aria-label={p.phase}>
-        <div className="flex items-center gap-3.5 px-5 py-4 border-b border-line" style={{ background: `linear-gradient(90deg, ${PHASE_GRADIENT[p.phase][0]}38, rgba(255,255,255,0) 80%)` }}>
-          <span className="w-11 h-11 rounded-2xl flex items-center justify-center text-lg font-bold flex-shrink-0" style={{ background: grad(p), color: INK, boxShadow: `0 8px 16px -9px ${p.color}` }}>{p.phase[0]}</span>
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-semibold tracking-[0.18em] text-slate-400">{["FIRST", "SECOND", "THIRD", "FOURTH"][sel]} OF {phases.length} PHASES</div>
-            <h3 className="text-lg font-semibold text-slate-50 leading-tight">{p.phase} <span className="font-normal text-slate-400">· {p.meaning}</span></h3>
+      <div className="flex flex-col lg:flex-row items-center justify-center gap-5 lg:gap-0 max-w-5xl mx-auto">
+        <div className={`relative z-10 flex flex-col items-center gap-3 flex-shrink-0 ${moved ? `pdca-wheel-${moved}` : ""}`}>
+          <div className="hidden md:block">
+            <Ring phases={phases} active={lit} onActive={sel === null ? setHover : undefined} onChoose={choose} uid="pdcaF" size={320}><Core phase={lit === null ? null : phases[lit]} /></Ring>
+          </div>
+          <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Choose a phase">
+            {phases.map((q, i) => (
+              <button key={q.phase} type="button" aria-pressed={i === sel} aria-expanded={i === sel} data-pdca-phase={q.phase} onClick={() => choose(i)}
+                className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all"
+                style={i === sel ? { background: grad(q, 90), color: INK, boxShadow: `0 8px 16px -10px ${q.color}` } : { background: "rgba(44, 46, 58,0.05)", color: "#56607a" }}>
+                {q.phase}
+              </button>
+            ))}
           </div>
         </div>
-        <div className="p-4 space-y-2">
-          {p.stages.map((s, k) => <StepRow key={s.label} phase={p} stage={s} step={first + k} onPick={onPick} big />)}
-        </div>
-        <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-line">
-          <span className="text-xs text-slate-400">{p.stages.length === 1 ? "1 step in this phase" : `${p.stages.length} steps in this phase`} · open any of them</span>
-          <button type="button" data-pdca-next onClick={() => setSel(next)} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-slate-500 transition-colors">
-            {next === 0 ? "Back to" : "Next:"} {phases[next].phase} <ArrowRight size={13} />
-          </button>
-        </div>
-      </section>
+
+        {p && sel !== null && (
+          <section key={p.phase} data-pdca-panel={p.phase} aria-label={`${p.phase}: ${p.meaning}`}
+            className="pdca-panel relative w-full lg:w-[540px] xl:w-[620px] lg:-ml-7 flex-shrink-0"
+            style={{ filter: `drop-shadow(0 18px 26px ${p.color}40) drop-shadow(0 0 1px rgba(44, 46, 58,0.3))`, ["--arch" as string]: archEdgeClip(ARCH, "left") }}>
+            {/* the surface: its left edge curves in around the wheel, like the side menu */}
+            <div className="pdca-panel-bg absolute inset-0 rounded-3xl lg:rounded-l-none" style={{ background: `linear-gradient(105deg, #ffffff 30%, color-mix(in oklab, ${PHASE_GRADIENT[p.phase][0]} 16%, white))` }} />
+            <svg aria-hidden="true" className="pointer-events-none absolute top-0 left-0 h-full hidden lg:block" width={ARCH} viewBox={`0 0 ${ARCH} 100`} preserveAspectRatio="none" style={{ overflow: "visible" }}>
+              <path d={archPath(ARCH, "left")} fill="none" stroke={p.color} strokeOpacity="0.55" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            </svg>
+            <div className="relative px-5 py-5 lg:pl-[72px] lg:pr-6">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-semibold tracking-[0.18em]" style={{ color: p.color }}>{ORDINAL[sel]} OF {phases.length} PHASES</div>
+                  <h3 className="text-2xl font-semibold text-slate-50 leading-tight mt-0.5">{p.phase}</h3>
+                  <p className="text-sm text-slate-400 mt-0.5">{p.meaning}</p>
+                </div>
+                <button type="button" data-pdca-close onClick={() => choose(sel)} aria-label="Hide the steps" title="Hide the steps"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-100 hover:bg-inset transition-colors flex-shrink-0">
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="mt-4 space-y-2">
+                {p.stages.map((s, k) => <StepRow key={s.label} phase={p} stage={s} step={firstStep(phases, sel) + k} onPick={onPick} big />)}
+              </div>
+              <div className="flex items-center justify-between gap-3 mt-4">
+                <span className="text-xs text-slate-400">{p.stages.length === 1 ? "1 step in this phase" : `${p.stages.length} steps in this phase`}</span>
+                <button type="button" data-pdca-next onClick={() => setSel(next)} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-100 hover:border-slate-500 transition-colors">
+                  {next === 0 ? "Back to" : "Next:"} {phases[next].phase} <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 };
