@@ -1,5 +1,5 @@
 /**
- * Domain model for Keystone GRC.
+ * Domain model for ResilAIence.
  *
  * These shapes mirror the seed data in src/data and the Prisma schema in
  * prisma/schema.prisma. Keep them in step: the API layer maps database rows

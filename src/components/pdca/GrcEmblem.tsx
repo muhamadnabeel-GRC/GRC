@@ -25,7 +25,7 @@ export const GrcEmblem = () => {
 
   return (
     <div className="ks-emblem relative mx-auto pointer-events-none" style={{ width: W, height: H }}>
-      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Keystone" style={{ overflow: "visible" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="ResilAIence" style={{ overflow: "visible" }}>
         <defs>
           <radialGradient id={halo} cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#8fcfc3" stopOpacity="0.30" />

@@ -43,7 +43,7 @@ export const IntegrityGuardModal = ({ assetName, violations, onApplyMinimum, onO
           </div>
         </div>
         <p className="text-sm text-slate-400 mt-3">
-          This asset is linked to critical services and enterprise risks. Keystone sets a minimum rating from those links so the ISMS and BCMS stay consistent.
+          This asset is linked to critical services and enterprise risks. ResilAIence sets a minimum rating from those links so the ISMS and BCMS stay consistent.
         </p>
 
         <div className="mt-4 space-y-2.5">

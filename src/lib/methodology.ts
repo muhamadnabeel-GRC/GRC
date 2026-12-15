@@ -1,5 +1,5 @@
 /**
- * Keystone GRC assessment methodology.
+ * ResilAIence assessment methodology.
  *
  * These functions encode the organization's approved risk methodology (the
  * "Method" sheet of the 2026 risk register) and the ISO 22301 BIA rules.

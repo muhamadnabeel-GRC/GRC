@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { Wordmark } from "@/components/brand/Wordmark";
 import { useState } from "react";
 import { Activity, AlertTriangle, ArrowRight, BookOpen, ChevronRight, Lock, Network, Search, Shield, Sparkles, X } from "lucide-react";
 import { GrcEmblem } from "@/components/pdca/GrcEmblem";
@@ -27,8 +28,8 @@ export const LandingHub = ({ navigate, role }) => {
       <div className="relative mb-7 px-6 pt-4 pb-6 overflow-hidden">
         <div className="relative flex flex-col items-center text-center">
           <GrcEmblem />
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight bg-gradient-to-r from-[#1f2a52] via-[#3d4a68] to-[#36837c] bg-clip-text text-transparent mt-1 pb-1">Keystone</h1>
-          <p className="mt-4 text-sm md:text-base text-slate-300 max-w-2xl">One integrated platform where enterprise risk, information security and business continuity work as a single connected system.</p>
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight mt-1 pb-1"><Wordmark hero /></h1>
+          <p className="mt-4 text-sm md:text-base text-slate-300 max-w-2xl">One integrated platform where enterprise risk, business continuity and information security work as a single connected system, with AI support for drafting, review and reporting.</p>
         </div>
       </div>
 

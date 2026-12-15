@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Building2, ChevronDown, Lock, Search, Sparkles } from "lucide-react";
 import { KeystoneMark } from "@/components/brand/KeystoneMark";
+import { Wordmark } from "@/components/brand/Wordmark";
 import { AssetDrawer } from "@/components/shell/AssetDrawer";
 import { Assistant } from "@/components/shell/Assistant";
 import { CommandPalette } from "@/components/shell/CommandPalette";
@@ -122,7 +123,7 @@ export default function App() {
         <NavArch />
         <div className="flex items-center gap-2.5 px-4 h-16 -mr-4 border-b border-line">
           <KeystoneMark size={34} className="flex-shrink-0 -ml-px" />
-          {navOpen && <div><div className="font-semibold text-sm leading-tight text-slate-50">Keystone GRC</div><div className="text-xs text-slate-500 leading-tight">Govern · Assure · Recover</div></div>}
+          {navOpen && <div><div className="font-semibold text-[15px] leading-tight text-slate-50"><Wordmark /></div><div className="text-xs text-slate-500 leading-tight">Risk · Continuity · Security</div></div>}
         </div>
         <div className="flex-1 py-3 space-y-1 px-2 overflow-y-auto overflow-x-hidden">
           {(() => {

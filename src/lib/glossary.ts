@@ -41,7 +41,7 @@ export const GLOSSARY = {
   crit: { term: "Criticality", text: "Overall importance of the asset to the organization: Low, Medium, High or Critical." },
   minimum: {
     term: "Minimum rating",
-    text: "Keystone works out the lowest rating an asset can have from what depends on it — critical processes, recovery times and enterprise risks. Going lower needs a written reason, which is logged.",
+    text: "ResilAIence works out the lowest rating an asset can have from what depends on it — critical processes, recovery times and enterprise risks. Going lower needs a written reason, which is logged.",
   },
   rto: { term: "RTO · Recovery Time Objective", text: "The time you aim to have a process or system working again after a disruption. It must be shorter than the MTPD." },
   mtpd: { term: "MTPD · Maximum Tolerable Period of Disruption", text: "The longest a process can be down before the harm to the organization becomes unacceptable. The RTO is set inside this limit." },

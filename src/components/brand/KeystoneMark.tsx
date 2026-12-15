@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 /**
- * The Keystone mark: the plan–do–check–act cycle drawn as a ring of three
+ * The ResilAIence mark: the plan–do–check–act cycle drawn as a ring of three
  * arcs, with a wedge-shaped keystone at the top that closes it.
  *
  * The colours mirror left to right. The ring is one piece of navy that

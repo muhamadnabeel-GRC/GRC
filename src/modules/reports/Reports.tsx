@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Activity, ArrowRight, BarChart3, BookOpen, ChevronRight, Clock, Download, FileText, Lock, Printer, Scale, Shield, Sparkles, TrendingUp, Wrench } from "lucide-react";
 import { KeystoneMark } from "@/components/brand/KeystoneMark";
+import { PRODUCT_NAME, Wordmark } from "@/components/brand/Wordmark";
 import { FeatureTile } from "@/components/ui/FeatureTile";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { continuityReadiness, toBiaRows } from "@/lib/continuity";
@@ -107,10 +108,10 @@ export const Reports = ({ risks, navigate }: { risks: Risk[]; navigate: Navigate
               <KeystoneMark size={44} />
               <div><div className="font-bold text-slate-100 text-lg leading-tight">Risk appetite report</div><div className="text-sm text-slate-500">Demo Organization · position as at {today}</div></div>
             </div>
-            <div className="text-right text-xs text-slate-400">Keystone GRC<br />Reporting date {todayIso}</div>
+            <div className="text-right text-xs text-slate-400"><Wordmark className="font-semibold text-slate-100" /><br />Reporting date {todayIso}</div>
           </div>
           <div className="p-8"><AppetiteReport risks={risks || seedRisks} settings={settings} today={todayIso} /></div>
-          <div className="px-8 py-4 border-t border-slate-700 text-xs text-slate-400 flex justify-between gap-4"><span>Worked out by Keystone GRC on {today} from the risk register</span><span>The register in this prototype includes sample data</span></div>
+          <div className="px-8 py-4 border-t border-slate-700 text-xs text-slate-400 flex justify-between gap-4"><span>Worked out by {PRODUCT_NAME} on {today} from the risk register</span><span>The register in this prototype includes sample data</span></div>
         </div>
         <style>{printOnly("appetite-pack")}</style>
       </div>
@@ -135,7 +136,7 @@ export const Reports = ({ risks, navigate }: { risks: Risk[]; navigate: Navigate
                 <KeystoneMark size={44} />
                 <div><div className="font-bold text-slate-100 text-lg leading-tight">Risk & Resilience Committee Pack</div><div className="text-sm text-slate-500">Demo Organization · position as at {today}</div></div>
               </div>
-              <div className="text-right text-xs text-slate-400">Keystone GRC<br />Confidential — Board use</div>
+              <div className="text-right text-xs text-slate-400"><Wordmark className="font-semibold text-slate-100" /><br />Confidential — Board use</div>
             </div>
           </div>
 
@@ -212,7 +213,7 @@ export const Reports = ({ risks, navigate }: { risks: Risk[]; navigate: Navigate
               <p className="text-sm text-slate-200 leading-relaxed">The committee is asked to note the position above: {am.length} {am.length === 1 ? "risk" : "risks"} under Active Management, {appetite.noPlan} above appetite with no approved plan, {appetite.overdue} with overdue treatment and {overdue.length} overdue corrective {overdue.length === 1 ? "action" : "actions"}. Decisions taken are recorded under Governance, Decisions.</p>
             </section>
           </div>
-          <div className="px-8 py-4 border-t border-slate-700 text-xs text-slate-400 flex justify-between gap-4"><span>Worked out by Keystone GRC on {today}</span><span>The records in this prototype include sample data</span></div>
+          <div className="px-8 py-4 border-t border-slate-700 text-xs text-slate-400 flex justify-between gap-4"><span>Worked out by {PRODUCT_NAME} on {today}</span><span>The records in this prototype include sample data</span></div>
         </div>
         <style>{printOnly("board-pack")}</style>
       </div>

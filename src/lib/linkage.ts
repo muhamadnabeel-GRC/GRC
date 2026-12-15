@@ -1,7 +1,7 @@
 /**
  * Integrated risk linkage — the ERM ↔ ISMS ↔ BCMS chain.
  *
- * Keystone's differentiator: a risk is never assessed in isolation. An
+ * ResilAIence's differentiator: a risk is never assessed in isolation. An
  * enterprise risk (ISO 31000) is linked to the information assets it exposes
  * (ISO 27001, with their CIA ratings and asset-level risks), which in turn
  * support critical processes from the BIA (ISO 22301) and the continuity plans

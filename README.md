@@ -1,6 +1,6 @@
-# Keystone GRC
+# ResilAIence
 
-Integrated governance, risk and compliance: enterprise risk (ISO 31000:2018), information security (ISO/IEC 27001:2022) and business continuity (ISO 22301:2019, NCEMA 7000:2021) in one place, with each risk linked across all three.
+Integrated risk, business continuity and information security with AI support: enterprise risk (ISO 31000:2018), information security (ISO/IEC 27001:2022) and business continuity (ISO 22301:2019, NCEMA 7000:2021) in one place, with each risk linked across all three.
 
 ## AI features
 

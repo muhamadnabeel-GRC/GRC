@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GRC Platform",
-  description: "Governance, Risk & Compliance Platform",
+  title: "ResilAIence",
+  description: "Integrated risk, business continuity and information security platform with AI support",
 };
 
 export default function RootLayout({
