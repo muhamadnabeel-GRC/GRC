@@ -18,6 +18,7 @@ import { ghostBtn, inputCls, primaryBtn, selectCls } from "@/modules/erm/parts";
 import { useGrc } from "@/store/grc";
 import { useLinkageContext } from "@/store/useLinkage";
 import type { Asset, Risk } from "@/types/domain";
+import { LifecycleChip } from "./LifecycleChip";
 import { Label, TonePill } from "./shared";
 import { useClassificationGuard } from "./useClassificationGuard";
 
@@ -177,6 +178,7 @@ export const AssetInventory = ({ risks, deptScope, openAsset }: AssetInventoryPr
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-100 flex items-center gap-1.5">{a.name}{below.length ? <span title="Rated below the minimum its links require" className="text-rose-300"><ShieldAlert size={13} /></span> : v.length ? <span title="A justified lower rating is on record" className="text-amber-300"><ShieldAlert size={13} /></span> : null}</div>
                     <div className="text-xs text-slate-500"><span className="font-mono">{a.id}</span> · {a.type}{deptScope ? "" : ` · ${a.dept}`}</div>
+                    <div className="mt-1 empty:hidden"><LifecycleChip asset={a} /></div>
                   </td>
                   <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{a.owner}</td>
                   <td className="px-4 py-2.5 whitespace-nowrap"><CiaChips C={a.C} I={a.I} A={a.A} /></td>

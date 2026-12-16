@@ -17,6 +17,7 @@ import { Stepper } from "@/components/ui/Stepper";
 import { TabBar } from "@/components/ui/TabBar";
 import { ERM_STEPS } from "@/data/constants";
 import { DEPTS, SECTIONS } from "@/data/org";
+import { useConnectors } from "@/store/connectors";
 import { KRIS, VOTES } from "@/data/risks";
 import { matrixRating, riskVisible } from "@/lib/methodology";
 import { nextRiskId, nextRiskRef, registerRows } from "@/lib/riskRegister";
@@ -62,7 +63,9 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
   const incoming = useMemo(() => risks.filter(r => riskVisible(r, deptScope) && ["Draft", "Returned", "With Department Head", "With Risk Specialist", "With Risk Committee"].includes(wfOf(r).stage)), [risks, deptScope]);
   const myTasks = useMemo(() => riskTasks(risks.filter(r => riskVisible(r, deptScope)), user, settings, today), [risks, deptScope, user, settings, today]);
   const appetite = useMemo(() => appetiteSummary(risks.filter(r => riskVisible(r, deptScope)), settings, today), [risks, deptScope, settings, today]);
-  const scopedKris = KRIS.filter(k => enriched.some(r => r.id === k.risk));
+  // Indicators kept by the service-health connector sit beside the sample ones, for the risk each is linked to.
+  const connectorKris = useConnectors(s => s.kris);
+  const scopedKris = [...KRIS, ...connectorKris].filter(k => enriched.some(r => r.id === k.risk));
   const goRegister = (patch) => { setRegFilter(patch || {}); setTab("Risk Register"); };
 
   /* — identification form — */
@@ -568,13 +571,13 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
         <div className="space-y-3">
           <Card className="p-5">
             <div className="flex items-center gap-2 mb-1"><span className="w-6 h-6 rounded-full bg-teal-700 text-white text-xs font-semibold flex items-center justify-center">5</span><span className="font-semibold text-slate-100">Monitor & review</span></div>
-            <p className="text-sm text-slate-500">Key risk indicators watch each risk between reviews. The readings below are sample data: entering indicator readings is not built yet. When an indicator is red, the Risk Specialist can make the risk's review due now, which puts it in the Champion's queue and back to step 2 if something has changed.</p>
+            <p className="text-sm text-slate-500">Key risk indicators watch each risk between reviews. The readings below are sample data, except those marked as coming from service monitoring, which the service health connector keeps. Entering a reading by hand is not built yet. When an indicator is red, the Risk Specialist can make the risk's review due now, which puts it in the Champion's queue and back to step 2 if something has changed.</p>
           </Card>
           {scopedKris.length === 0 && <Card className="p-5 text-sm text-slate-400">No KRIs configured for risks visible to your department.</Card>}
           {scopedKris.map(k => (
             <Card key={k.name} className="p-4 flex flex-wrap items-center gap-4">
               <div className="flex-1 min-w-48">
-                <div className="font-medium text-slate-100 text-sm">{k.name}</div>
+                <div className="font-medium text-slate-100 text-sm flex flex-wrap items-center gap-2">{k.name}{k.source && <span data-kri-source title="Kept by the service health connector, under Administration, Connectors" className="text-[11px] font-medium rounded-full px-2 py-0.5 bg-teal-900 text-teal-200">From {k.source.toLowerCase()}</span>}</div>
                 <div className="text-xs text-slate-400 mt-0.5">{k.risk} · owner {k.owner} · thresholds G {k.green} / A {k.amber} / R {k.red}</div>
               </div>
               <div className="w-32 h-10">
@@ -583,7 +586,7 @@ export const ERM = ({ risks, addRisk, openRisk, openAsset, tab, setTab, deptScop
                 </ResponsiveContainer>
               </div>
               <div className="text-right">
-                <div className="text-lg font-semibold text-slate-100">{k.value}{typeof k.value === "number" && k.value < 100 && String(k.value).includes(".") ? "%" : ""}</div>
+                <div className="text-lg font-semibold text-slate-100">{k.value}{k.unit === "%" || (typeof k.value === "number" && k.value < 100 && String(k.value).includes(".")) ? "%" : ""}</div>
                 <span className={`text-xs rounded-full px-2 py-0.5 font-semibold ${k.status === "Red" ? "bg-rose-900 text-rose-300" : k.status === "Amber" ? "bg-amber-900 text-amber-300" : "bg-emerald-900 text-emerald-300"}`}>{k.status}</span>
               </div>
               {k.status === "Red" && (() => { const r = risks.find(x => x.id === k.risk); const due = r && wfOf(r).review.trigger === `Indicator in breach: ${k.name}`; return (

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { GitBranch, Grid3x3, Layers, RotateCcw, Scale, Settings, SlidersHorizontal } from "lucide-react";
+import { GitBranch, Grid3x3, Layers, Plug, RotateCcw, Scale, Settings, SlidersHorizontal } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { CardBand } from "@/components/ui/CardBand";
 import { SectionTitle } from "@/components/ui/SectionTitle";
@@ -11,15 +11,17 @@ import { useBcm } from "@/store/bcm";
 import { useGrc } from "@/store/grc";
 import { useIsms } from "@/store/isms";
 import { useCompetence } from "@/store/competence";
+import { useConnectors } from "@/store/connectors";
 import { useOrgContext } from "@/store/orgContext";
 import { RatingMethod } from "./RatingMethod";
+import { Connectors } from "./Connectors";
 import { OrgLists } from "./OrgLists";
 import { Rules } from "./Rules";
 import { WhoApproves } from "./WhoApproves";
 
-const TABS = ["Rules", "Divisions & departments", "Who approves what", "Rating method", "Not in this prototype"] as const;
+const TABS = ["Rules", "Divisions & departments", "Connectors", "Who approves what", "Rating method", "Not in this prototype"] as const;
 type Tab = (typeof TABS)[number];
-const ICONS = { Rules: Scale, "Divisions & departments": Layers, "Who approves what": GitBranch, "Rating method": Grid3x3, "Not in this prototype": SlidersHorizontal };
+const ICONS = { Rules: Scale, "Divisions & departments": Layers, Connectors: Plug, "Who approves what": GitBranch, "Rating method": Grid3x3, "Not in this prototype": SlidersHorizontal };
 
 /* What the earlier version of this page described as configurable. None of it can be set up here. */
 const NOT_BUILT: [string, string][] = [
@@ -28,7 +30,7 @@ const NOT_BUILT: [string, string][] = [
   ["Risk categories and scoring scales", "Fixed by the approved register method, shown under Rating method."],
   ["Training and competency", "Not built. The Learning & Development pages are guidance only; nothing is assigned or tracked per person."],
   ["Adding a standard", "The four standards and their clauses are fixed sample content. Each clause is assessed in Compliance Mapping."],
-  ["Connections to other systems", "None. No email, message or file leaves this prototype, and nothing is read from other systems. Records are kept in this browser only."],
+  ["Live connections to other systems", "The connectors under Connectors read sample feeds. No email, message or file leaves this prototype, and nothing is read from a real system. Records are kept in this browser only."],
 ];
 
 /** Puts every record back to the sample data the demonstration starts from. Asks twice, because it cannot be undone. */
@@ -43,6 +45,7 @@ const ResetDemo = () => {
     useAssurance.getState().resetDemo();
     useOrgContext.getState().resetDemo();
     useCompetence.getState().resetDemo();
+    useConnectors.getState().resetDemo();
     setSure(false);
     toast("The demonstration data is back to its starting point.", "success");
   };
@@ -71,6 +74,7 @@ export const Admin = () => {
       <TabBar tabs={TABS} icons={ICONS} active={tab} onChange={setTab} />
       {tab === "Rules" && <Rules />}
       {tab === "Divisions & departments" && <OrgLists />}
+      {tab === "Connectors" && <Connectors />}
       {tab === "Who approves what" && <WhoApproves />}
       {tab === "Rating method" && <RatingMethod />}
       {tab === "Not in this prototype" && (

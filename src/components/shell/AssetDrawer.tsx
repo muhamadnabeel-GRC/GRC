@@ -1,4 +1,5 @@
 "use client";
+import { LifecycleChip } from "@/modules/isms/LifecycleChip";
 import { useState, type ReactNode } from "react";
 import { Activity, CheckCircle2, ChevronDown, Database, History, Lock, PenLine, ScrollText, Shield, ShieldAlert, X } from "lucide-react";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -137,6 +138,7 @@ export const AssetDrawer = ({ asset: selected, risks, onClose, openRisk }: Asset
                 Data loss ≤ {asset.rpo} <InfoTip k="rpo" size={11} />
               </span>
             </div>
+            <div className="mt-2 empty:hidden"><LifecycleChip asset={asset} detail /></div>
           </div>
           <button onClick={close} className="text-slate-400 hover:text-slate-200 mt-1" aria-label="Close">
             <X size={18} />

@@ -26,6 +26,7 @@ import { useAssessedStandards, useAssurance } from "@/store/assurance";
 import { useIsms } from "@/store/isms";
 import { useOrgContext } from "@/store/orgContext";
 import { useCompetence, useCompetenceRecords } from "@/store/competence";
+import { useConnectors } from "@/store/connectors";
 import { competenceSummary, competenceSummaryLine } from "@/lib/competence";
 import { contextBrief } from "@/lib/orgContext";
 import { ActivityLog } from "@/modules/activity/ActivityLog";
@@ -82,6 +83,7 @@ export default function App() {
   useEffect(() => { useIsms.persist.rehydrate(); }, []);
   useEffect(() => { useOrgContext.persist.rehydrate(); }, []);
   useEffect(() => { useCompetence.persist.rehydrate(); }, []);
+  useEffect(() => { useConnectors.persist.rehydrate(); }, []);
   // The acting user for audit entries follows the role selector until real auth lands.
   useEffect(() => { useGrc.getState().setUser(personaFor(role, myDept)); }, [role, myDept]);
   const addRisk = (r) => useGrc.getState().addRisk(r);

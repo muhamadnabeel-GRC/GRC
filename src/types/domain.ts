@@ -443,6 +443,22 @@ export interface Asset {
   supports?: string[];
   /** Who proposed and who confirmed the classification, with its history. Absent on assets carried over from the earlier inventory. */
   cls?: AssetClassRecord;
+  /** What the asset inventory connector last read for this asset. Absent until the asset has been matched to a record in the source system. */
+  cmdb?: AssetSourceRecord;
+}
+
+/** The record of an asset in the connected inventory system (CMDB), as last read. */
+export interface AssetSourceRecord {
+  /** The record's id in the source system */
+  ci: string;
+  status: "In service" | "Retired";
+  /** The day the supplier stops fixing it, YYYY-MM-DD */
+  endOfSupport?: string;
+  /** The day it is planned to be switched off, YYYY-MM-DD */
+  endOfService?: string;
+  /** True when the connector added the asset to the inventory */
+  added?: boolean;
+  syncedAt: string;
 }
 
 /** The ratings that make up an asset's classification. */
