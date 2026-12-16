@@ -242,10 +242,21 @@ export const AllProcesses = ({ rows, showDept, onOpen }: { rows: ProcessOverview
             <span className="font-semibold text-slate-50">{procs(all)} analysed</span>{dept !== "All" ? ` in ${dept}` : ""}, by how quickly each must be back{" "}
             <InfoTip term="Criticality" text="Worked out from the recovery time of each process: critical when it must be back within 2 to 8 hours, high when over 8 and under 48 hours, non-critical when it can wait 48 hours or more. Click a level to list only those processes." />
           </div>
-          <button type="button" data-crit-tile="All" aria-pressed={crit === "All"} onClick={() => setCrit("All")}
-            className={`text-xs rounded-full px-3 py-1 font-medium border transition-colors ${crit === "All" ? "btn-primary text-white border-transparent" : "border-line text-slate-300 hover:border-slate-500"}`}>
-            {crit === "All" ? "Showing all" : "Show all"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {showDept && depts.length > 1 && (
+              <label data-dept-filter className="flex items-center gap-2 text-xs text-slate-400">
+                Department
+                <select value={dept} onChange={(e) => setDept(e.target.value)} aria-label="Department" className="rounded-xl border border-slate-700 px-3 py-1.5 text-sm text-slate-100 max-w-[16rem] focus:outline-none focus:border-teal-400">
+                  <option value="All">All departments ({depts.length})</option>
+                  {depts.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
+            )}
+            <button type="button" data-crit-tile="All" aria-pressed={crit === "All"} onClick={() => setCrit("All")}
+              className={`text-xs rounded-full px-3 py-1.5 font-medium border transition-colors ${crit === "All" ? "btn-primary text-white border-transparent" : "border-line text-slate-300 hover:border-slate-500"}`}>
+              {crit === "All" ? "Showing every level" : "Show every level"}
+            </button>
+          </div>
         </div>
         {all > 0 && (
           <div className="flex h-3 gap-[2px] mt-3" role="img" aria-label={LEVELS.map((l) => `${n(l.key)} ${l.label.toLowerCase()}`).join(", ")}>
@@ -267,12 +278,6 @@ export const AllProcesses = ({ rows, showDept, onOpen }: { rows: ProcessOverview
           ))}
         </div>
       </Card>
-      {showDept && depts.length > 1 && (
-        <div data-dept-filter className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-slate-500 mr-1">Department</span>
-          {["All", ...depts].map((d) => <button key={d} type="button" aria-pressed={dept === d} onClick={() => setDept(d)} className={`text-xs rounded-full px-3 py-1 font-medium border transition-colors ${dept === d ? "btn-primary text-white border-transparent" : "border-line text-slate-300 hover:border-slate-500"}`}>{d === "All" ? "All departments" : d}</button>)}
-        </div>
-      )}
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>

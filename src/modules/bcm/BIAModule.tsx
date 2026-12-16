@@ -364,14 +364,12 @@ const UpdateAnalysis = ({ list, onOpen, onCancel }: { list: ImpactAnalysis[]; on
           hint="Each department has one impact analysis, reviewed every year. Update it to add a process that was missed or to record a change."
           tip={<InfoTip term="Updating an analysis" text="A draft is opened and changed directly. An approved analysis is not changed in place: a new version is opened as a draft, the approved version stays in force, and the new one goes to the Department Head and the Risk Specialist again. Every change is kept in the history." />} />
         <div className="text-xs font-semibold text-slate-300 mb-1.5">1 · Which department&apos;s analysis?</div>
-        <div className="flex flex-wrap gap-2">
-          {list.map((x) => (
-            <button key={x.id} type="button" data-update-pick={x.id} aria-pressed={x.id === id} onClick={() => setId(x.id)}
-              className={`text-left rounded-xl border px-3 py-2 transition-colors ${x.id === id ? "border-teal-400/70 bg-teal-500/[0.09]" : "border-line hover:border-slate-500"}`}>
-              <div className="text-sm font-medium text-slate-100">{x.dept}</div>
-              <div className="text-[11px] text-slate-500">{x.stage} · version {x.version} · {x.processes.length} {x.processes.length === 1 ? "process" : "processes"}</div>
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <select data-update-pick value={id} onChange={(e) => setId(e.target.value)} aria-label="Department" className={`${selectCls} !mt-0 max-w-sm`}>
+            <option value="">Choose a department</option>
+            {[...list].sort((x, y) => x.dept.localeCompare(y.dept)).map((x) => <option key={x.id} value={x.id}>{x.dept}</option>)}
+          </select>
+          {a && <span className="text-xs text-slate-400" data-update-picked>{a.id} · {a.stage} · version {a.version} · {a.processes.length} {a.processes.length === 1 ? "process" : "processes"}</span>}
         </div>
 
         {a && a.stage === "Draft" && can.has("saveProcess") && (
@@ -414,15 +412,20 @@ const CYCLE_TONE = { ok: "ok", warn: "warn", bad: "bad", muted: "muted" } as con
 const AnnualBiaStrip = ({ analyses, depts, onOpen }: { analyses: ImpactAnalysis[]; depts: string[]; onOpen: (id: string) => void }) => {
   const today = new Date().toISOString().slice(0, 10);
   const year = Number(today.slice(0, 4));
-  const cells = depts.map((dept) => ({ dept, a: analyses.find((x) => x.dept === dept), c: annualBia(analyses, dept, year, today) }));
+  const URGENCY = ["Overdue", "Due", "In progress", "Not started", "Completed"];
+  const cells = depts.map((dept) => ({ dept, a: analyses.find((x) => x.dept === dept), c: annualBia(analyses, dept, year, today) }))
+    .sort((x, y) => URGENCY.indexOf(x.c.state) - URGENCY.indexOf(y.c.state));
   const done = cells.filter((x) => x.c.state === "Completed").length;
+  const [all, setAll] = useState(false);
+  const FOLD = 8;
+  const shown = all || cells.length <= FOLD ? cells : cells.slice(0, FOLD);
   return (
     <Card className="p-5" data-annual-bia={year}>
         <CardBand title={cells.length === 1 ? `${year} cycle: ${done ? "approved this year" : "not yet approved this year"}` : `${year} cycle: ${done} of ${cells.length} departments approved this year`} pad={5}
           hint="Each department has one impact analysis, reviewed and approved again every year."
           tip={<InfoTip term="Yearly cycle" text="The standards ask for the impact analysis to be reviewed at least once a year, or sooner after a major change. A department is completed for the year once a version is approved in that year. Until then the last approved version stays in force. The same yearly view for the risk register, the champions and training is under Governance, Programme status." />} />
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          {cells.map(({ dept, a, c }) => (
+          {shown.map(({ dept, a, c }) => (
             <button key={dept} type="button" data-annual-dept={dept} disabled={!a} title={c.detail} onClick={() => a && onOpen(a.id)}
               className={`text-left rounded-xl border border-line px-3 py-2 transition-colors ${a ? "hover:border-slate-500" : "cursor-default"}`}>
               <div className="text-sm font-medium text-slate-100">{dept}</div>
@@ -430,6 +433,7 @@ const AnnualBiaStrip = ({ analyses, depts, onOpen }: { analyses: ImpactAnalysis[
             </button>
           ))}
         </div>
+        {cells.length > FOLD && <button type="button" data-cmd="allDepts" onClick={() => setAll((v) => !v)} className={`${linkBtn} mt-3`}>{all ? "Show fewer" : `Show all ${cells.length} departments`}</button>}
     </Card>
   );
 };

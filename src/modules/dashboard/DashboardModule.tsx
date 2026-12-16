@@ -142,8 +142,9 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
         const placeOf = (r) => (effDept ? r.section || "No section recorded" : r.dept);
         const byPlace = [...new Set(scoped.map(placeOf))]
           .map(name => ({ name, parts: finalBands.map(([band, cls, color]) => ({ name: band, value: scoped.filter(r => placeOf(r) === name && r.res === cls).length, color })) }))
-          .sort((a, b) => b.parts.reduce((n, p) => n + p.value, 0) - a.parts.reduce((n, p) => n + p.value, 0))
-          .slice(0, 8);
+          .sort((a, b) => b.parts.reduce((n, p) => n + p.value, 0) - a.parts.reduce((n, p) => n + p.value, 0));
+        const placeCount = byPlace.length;
+        byPlace.splice(8);
         return (
           <div className="space-y-4">
             {/* Compliance first: the integrated figure, then the three management systems side by side */}
@@ -173,7 +174,7 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
                 <div className="flex-1 flex flex-col justify-center">
                   <StackedRows rows={byPlace} legend={finalDist.map(f => ({ name: f.name, color: f.color }))} unit="risk" empty="No risks in view."
                     onSelect={!effDept && isMaster ? (name) => setDrill(name) : undefined} />
-                  {!effDept && isMaster && <p className="text-[11px] text-slate-500 text-center mt-2">Click a department to narrow the page to it.</p>}
+                  <p className="text-[11px] text-slate-500 text-center mt-2">{placeCount > 8 ? `The 8 with the most risks, of ${placeCount}. ` : ""}{!effDept && isMaster ? "Click a department to narrow the page to it." : ""}</p>
                 </div>
               </Card>
             </div>
