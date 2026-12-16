@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Activity, AlertTriangle, ArrowRight, BarChart3, BookOpen, Eye, LayoutDashboard, Link2, Lock, Plus, Scale, Shield, Zap } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Donut } from "@/components/charts/Donut";
+import { StackedRows } from "@/components/charts/StackedRows";
 import { grad, gradCss } from "@/components/charts/gradients";
 import { TierStrip } from "@/components/charts/TierStrip";
 import { Card } from "@/components/ui/Card";
@@ -20,7 +21,7 @@ import { useAssessedStandards } from "@/store/assurance";
 import { dueDate, isOverdue } from "@/lib/actions";
 import { appetiteSummary } from "@/lib/riskWorkflow";
 import { appetiteStatement } from "@/lib/settings";
-import { MoreInfo } from "@/components/ui/InfoTip";
+import { InfoTip, MoreInfo } from "@/components/ui/InfoTip";
 import { toBcps, toBiaRows } from "@/lib/continuity";
 import { useBcm } from "@/store/bcm";
 import { KRIS } from "@/data/risks";
@@ -137,6 +138,12 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
         const exp0 = Math.max(8, 100 - rmScore);
         const trend = [exp0 + 11, exp0 + 14, exp0 + 9, exp0 + 12, exp0 + 6, exp0 + 4, exp0 + 2, exp0].map((v, i) => ({ m: ["−7", "−6", "−5", "−4", "−3", "−2", "−1", "now"][i], v: Math.max(2, Math.round(v)) }));
         const finalPie = finalDist.map(f => ({ name: f.name, value: f.count, color: f.color }));
+        // Where the same risks sit: by department, or by section once the page is narrowed to one department.
+        const placeOf = (r) => (effDept ? r.section || "No section recorded" : r.dept);
+        const byPlace = [...new Set(scoped.map(placeOf))]
+          .map(name => ({ name, parts: finalBands.map(([band, cls, color]) => ({ name: band, value: scoped.filter(r => placeOf(r) === name && r.res === cls).length, color })) }))
+          .sort((a, b) => b.parts.reduce((n, p) => n + p.value, 0) - a.parts.reduce((n, p) => n + p.value, 0))
+          .slice(0, 8);
         return (
           <div className="space-y-4">
             {/* Compliance first: the integrated figure, then the three management systems side by side */}
@@ -148,42 +155,56 @@ export const DashboardModule = ({ risks, role, openRisk, openAsset, navigate, de
               <span className="text-xs text-slate-500">{scopeName}</span>
             </div>
 
-            {/* Risk posture · category mix · requirements still to close */}
-            <div className="grid lg:grid-cols-12 gap-4">
-              <Card className="p-5 lg:col-span-4">
+            {/* Three charts side by side: how serious, what kind, and where */}
+            <div className="grid lg:grid-cols-3 gap-4">
+              <Card className="p-5 flex flex-col">
                 <CardBand title="Risk posture" hint="Residual risk across the register (after controls)" />
-                <Donut data={finalPie} unit="total risks" />
+                <div className="flex-1 flex flex-col justify-center"><Donut data={finalPie} unit="total risks" /></div>
               </Card>
 
-              <Card className="p-5 lg:col-span-4">
+              <Card className="p-5 flex flex-col">
                 <CardBand title="Risk by category" hint="The same risks, by main category" />
-                <Donut data={catPie} unit="total risks" />
+                <div className="flex-1 flex flex-col justify-center"><Donut data={catPie} unit="total risks" /></div>
               </Card>
 
-              <div className="lg:col-span-4">
+              <Card className="p-5 flex flex-col" data-risk-by-place>
+                <CardBand title={effDept ? "Risk by section" : "Risk by department"} hint={effDept ? "The same risks, by the section that owns them" : "The same risks, by the department that owns them"}
+                  tip={<InfoTip term={effDept ? "Risk by section" : "Risk by department"} text="Each bar is one owner's residual risks, split by the same four attention levels as the risk posture ring. All bars share one scale, so a longer bar means more risks. The figure at the end is the total." />} />
+                <div className="flex-1 flex flex-col justify-center">
+                  <StackedRows rows={byPlace} legend={finalDist.map(f => ({ name: f.name, color: f.color }))} unit="risk" empty="No risks in view."
+                    onSelect={!effDept && isMaster ? (name) => setDrill(name) : undefined} />
+                  {!effDept && isMaster && <p className="text-[11px] text-slate-500 text-center mt-2">Click a department to narrow the page to it.</p>}
+                </div>
+              </Card>
+            </div>
+
+            {/* The trend beside the requirements that hold the compliance score back */}
+            <div className="grid lg:grid-cols-12 gap-4">
+              <Card className="p-5 lg:col-span-7 flex flex-col">
+                <CardBand title="Residual exposure trend" hint="Last 8 review cycles · lower is better" />
+                <div className="flex-1 min-h-[220px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={trend} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                      <defs>
+                        <linearGradient id="expFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#419b90" stopOpacity={0.45} />
+                          <stop offset="100%" stopColor="#419b90" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid stroke="rgba(44, 46, 58,0.06)" vertical={false} />
+                      <XAxis dataKey="m" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
+                      <Tooltip formatter={(v) => [`${v}% exposure`, ""]} contentStyle={{ fontSize: 12, borderRadius: 10, background: "#ffffff", border: "1px solid rgba(44, 46, 58,0.14)", color: "#26315c" }} />
+                      <Area type="monotone" dataKey="v" stroke="#419b90" strokeWidth={2.5} fill="url(#expFill)" dot={{ r: 2.5, fill: "#4bb2a4" }} activeDot={{ r: 4 }} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+
+              <div className="lg:col-span-5">
                 <OpenRequirementsCard standards={standards} limit={4} canOpenMapping={isMaster} onOpenMapping={openMapping} />
               </div>
             </div>
-
-            {/* Row 3 — residual exposure trend (area) */}
-            <Card className="p-5">
-              <CardBand title="Residual exposure trend" hint="Last 8 review cycles · lower is better" />
-              <ResponsiveContainer width="100%" height={176}>
-                <AreaChart data={trend} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="expFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#419b90" stopOpacity={0.45} />
-                      <stop offset="100%" stopColor="#419b90" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid stroke="rgba(44, 46, 58,0.06)" vertical={false} />
-                  <XAxis dataKey="m" tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 10, fill: "#8a94ab" }} axisLine={false} tickLine={false} />
-                  <Tooltip formatter={(v) => [`${v}% exposure`, ""]} contentStyle={{ fontSize: 12, borderRadius: 10, background: "#ffffff", border: "1px solid rgba(44, 46, 58,0.14)", color: "#26315c" }} />
-                  <Area type="monotone" dataKey="v" stroke="#419b90" strokeWidth={2.5} fill="url(#expFill)" dot={{ r: 2.5, fill: "#4bb2a4" }} activeDot={{ r: 4 }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </Card>
 
             {/* Row 4 — critical highlights */}
             <div className="grid lg:grid-cols-3 gap-4">

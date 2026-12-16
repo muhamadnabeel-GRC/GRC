@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Check, ChevronDown, ChevronRight, FileText, Layers } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileText, Layers, type LucideIcon } from "lucide-react";
+import { gradCss } from "@/components/charts/gradients";
 import { Card } from "@/components/ui/Card";
 import { CardBand } from "@/components/ui/CardBand";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -14,12 +15,12 @@ import { ReadOnlyNote } from "@/modules/admin/parts";
 import { ItServicesTab, ResourcesTab, RisksTab } from "@/modules/bcm/BIAParts";
 import { Chip, CritPill, ReviewChip, StagePill, hoursText, linkBtn, say, smallGhost, useActor } from "@/modules/bcm/ui";
 import { useBcm } from "@/store/bcm";
-import { SCORE_CHIP, impactLevel } from "@/styles/theme";
+import { LEVEL_FILL, SCORE_CHIP, impactLevel } from "@/styles/theme";
 import type { ContinuityProcess, ImpactAnalysis, ImpactMatrix, Risk } from "@/types/domain";
 
 /* ─────────────────────────── Numbered steps ─────────────────────────── */
 
-export interface StepItem<K extends string> { key: K; n?: number; title: string; hint: string; /** How far the step has got, in a few words */ status?: string; done?: boolean }
+export interface StepItem<K extends string> { key: K; n?: number; /** For views that are not done in order: an icon in place of the number */ icon?: LucideIcon; title: string; hint: string; /** How far the step has got, in a few words */ status?: string; done?: boolean }
 
 /** The steps of the analysis as large numbered buttons: one is open at a time, in the order the work is done. */
 export const StepSwitch = <K extends string>({ steps, active, onChange }: { steps: readonly StepItem<K>[]; active: K; onChange: (k: K) => void }) => (
@@ -30,7 +31,9 @@ export const StepSwitch = <K extends string>({ steps, active, onChange }: { step
         <button key={s.key} type="button" role="tab" aria-selected={on} data-view={s.key} onClick={() => onChange(s.key)}
           className={`flex-1 min-w-[12rem] text-left rounded-2xl border px-4 py-3 transition-colors ${on ? "border-teal-400/70 bg-teal-500/[0.09] shadow-sm" : "border-line bg-white/60 hover:border-slate-500"}`}>
           <div className="flex items-center gap-2">
-            <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 ${on ? "btn-primary text-white" : s.done ? "bg-emerald-900 text-emerald-300" : "bg-inset-2 text-slate-400"}`}>{s.done && !on ? <Check size={13} /> : s.n ?? <FileText size={12} />}</span>
+            {s.icon
+              ? <span className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${on ? "btn-primary text-white" : "bg-inset-2 text-slate-400"}`}><s.icon size={13} /></span>
+              : <span className={`w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center flex-shrink-0 ${on ? "btn-primary text-white" : s.done ? "bg-emerald-900 text-emerald-300" : "bg-inset-2 text-slate-400"}`}>{s.done && !on ? <Check size={13} /> : s.n ?? <FileText size={12} />}</span>}
             <span className={`text-sm font-semibold ${on ? "text-slate-50" : "text-slate-200"}`}>{s.title}</span>
           </div>
           <div className="text-xs text-slate-400 mt-1 pl-8">{s.hint}</div>
@@ -221,25 +224,49 @@ export const AllProcesses = ({ rows, showDept, onOpen }: { rows: ProcessOverview
   const inDept = rows.filter((r) => dept === "All" || r.dept === dept);
   const n = (c: CritFilter) => (c === "All" ? inDept.length : inDept.filter((r) => r.criticality === c).length);
   const shown = inDept.filter((r) => crit === "All" || r.criticality === crit).sort((x, y) => CRIT_ORDER[x.criticality] - CRIT_ORDER[y.criticality] || byRecoveryOrder(x, y));
-  const TILES: { key: CritFilter; label: string; hint: string; tone: string }[] = [
-    { key: "All", label: "Processes analysed", hint: "Every process in the impact analyses", tone: "text-slate-100" },
-    { key: "Critical", label: "Critical", hint: "Back within 2 to 8 hours", tone: "text-rose-300" },
-    { key: "High", label: "High", hint: "Back in over 8 and under 48 hours", tone: "text-amber-300" },
-    { key: "Non-Critical", label: "Non-critical", hint: "Can wait 48 hours or more", tone: "text-slate-300" },
+  const LEVELS: { key: CritFilter; label: string; hint: string; color: string }[] = [
+    { key: "Critical", label: "Critical", hint: "Back within 2 to 8 hours", color: LEVEL_FILL.Extreme },
+    { key: "High", label: "High", hint: "Back in over 8 and under 48 hours", color: LEVEL_FILL.Moderate },
+    { key: "Non-Critical", label: "Non-critical", hint: "Can wait 48 hours or more", color: "#8a94ab" },
   ];
   const unrated = n("—");
+  if (unrated > 0) LEVELS.push({ key: "—", label: "Not assessed yet", hint: "Captured, impact not rated", color: "#c9c8c2" });
+  const all = n("All");
+  const procs = (k: number) => `${k} ${k === 1 ? "process" : "processes"}`;
   return (
     <div data-all-processes className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {TILES.map((t) => (
-          <button key={t.key} type="button" data-crit-tile={t.key} aria-pressed={crit === t.key} onClick={() => setCrit(t.key)}
-            className={`text-left rounded-2xl border px-4 py-3 transition-colors glass-card ${crit === t.key ? "!border-teal-400/70 ring-1 ring-teal-400/40" : "hover:border-slate-500"}`}>
-            <div className={`text-2xl font-bold ${t.tone}`}>{n(t.key)}</div>
-            <div className="text-sm font-semibold text-slate-200">{t.label}</div>
-            <div className="text-[11px] text-slate-500">{t.hint}</div>
+      {/* One bar for the whole list, split by criticality. Each level is a filter. */}
+      <Card className="p-5" data-crit-summary>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-sm text-slate-300">
+            <span className="font-semibold text-slate-50">{procs(all)} analysed</span>{dept !== "All" ? ` in ${dept}` : ""}, by how quickly each must be back{" "}
+            <InfoTip term="Criticality" text="Worked out from the recovery time of each process: critical when it must be back within 2 to 8 hours, high when over 8 and under 48 hours, non-critical when it can wait 48 hours or more. Click a level to list only those processes." />
+          </div>
+          <button type="button" data-crit-tile="All" aria-pressed={crit === "All"} onClick={() => setCrit("All")}
+            className={`text-xs rounded-full px-3 py-1 font-medium border transition-colors ${crit === "All" ? "btn-primary text-white border-transparent" : "border-line text-slate-300 hover:border-slate-500"}`}>
+            {crit === "All" ? "Showing all" : "Show all"}
           </button>
-        ))}
-      </div>
+        </div>
+        {all > 0 && (
+          <div className="flex h-3 gap-[2px] mt-3" role="img" aria-label={LEVELS.map((l) => `${n(l.key)} ${l.label.toLowerCase()}`).join(", ")}>
+            {LEVELS.filter((l) => n(l.key) > 0).map((l) => (
+              <span key={l.key} title={`${l.label}: ${procs(n(l.key))}`} className={`h-full rounded-full transition-opacity ${crit !== "All" && crit !== l.key ? "opacity-30" : ""}`} style={{ flexGrow: n(l.key), flexBasis: 0, background: gradCss(l.color) }} />
+            ))}
+          </div>
+        )}
+        <div className={`grid gap-2 mt-3 ${LEVELS.length === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+          {LEVELS.map((l) => (
+            <button key={l.key} type="button" data-crit-tile={l.key} aria-pressed={crit === l.key} onClick={() => setCrit(crit === l.key ? "All" : l.key)}
+              className={`flex items-start gap-2.5 text-left rounded-xl border px-3 py-2 transition-colors ${crit === l.key ? "border-teal-400/70 bg-teal-500/[0.09]" : "border-line hover:border-slate-500"}`}>
+              <span className="w-2.5 h-2.5 rounded-full flex-shrink-0 mt-1.5" style={{ background: l.color }} />
+              <span className="min-w-0">
+                <span className="block text-sm text-slate-200"><span className="font-semibold text-slate-50">{l.label}</span> · {procs(n(l.key))}</span>
+                <span className="block text-[11px] text-slate-500">{l.hint}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </Card>
       {showDept && depts.length > 1 && (
         <div data-dept-filter className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-slate-500 mr-1">Department</span>

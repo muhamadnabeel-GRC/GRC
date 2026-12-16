@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { GitBranch, Grid3x3, RotateCcw, Scale, Settings, SlidersHorizontal } from "lucide-react";
+import { GitBranch, Grid3x3, Layers, RotateCcw, Scale, Settings, SlidersHorizontal } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { CardBand } from "@/components/ui/CardBand";
 import { SectionTitle } from "@/components/ui/SectionTitle";
@@ -13,16 +13,17 @@ import { useIsms } from "@/store/isms";
 import { useCompetence } from "@/store/competence";
 import { useOrgContext } from "@/store/orgContext";
 import { RatingMethod } from "./RatingMethod";
+import { OrgLists } from "./OrgLists";
 import { Rules } from "./Rules";
 import { WhoApproves } from "./WhoApproves";
 
-const TABS = ["Rules", "Who approves what", "Rating method", "Not in this prototype"] as const;
+const TABS = ["Rules", "Divisions & departments", "Who approves what", "Rating method", "Not in this prototype"] as const;
 type Tab = (typeof TABS)[number];
-const ICONS = { Rules: Scale, "Who approves what": GitBranch, "Rating method": Grid3x3, "Not in this prototype": SlidersHorizontal };
+const ICONS = { Rules: Scale, "Divisions & departments": Layers, "Who approves what": GitBranch, "Rating method": Grid3x3, "Not in this prototype": SlidersHorizontal };
 
 /* What the earlier version of this page described as configurable. None of it can be set up here. */
 const NOT_BUILT: [string, string][] = [
-  ["Organisation structure", "The chart under Governance is sample data. People, sections and reporting lines cannot be edited."],
+  ["Organisation structure", "The chart under Governance is sample data. Departments, people, sections and reporting lines cannot be edited. The list of divisions can: see Divisions & departments."],
   ["Approval routes", "The routes are fixed and shown under Who approves what. They cannot be re-routed or delegated."],
   ["Risk categories and scoring scales", "Fixed by the approved register method, shown under Rating method."],
   ["Training and competency", "Not built. The Learning & Development pages are guidance only; nothing is assigned or tracked per person."],
@@ -69,6 +70,7 @@ export const Admin = () => {
       <SectionTitle icon={Settings} title="Administration" sub="The rules the workflows follow: risk appetite, time limits, who approves what and the rating method." />
       <TabBar tabs={TABS} icons={ICONS} active={tab} onChange={setTab} />
       {tab === "Rules" && <Rules />}
+      {tab === "Divisions & departments" && <OrgLists />}
       {tab === "Who approves what" && <WhoApproves />}
       {tab === "Rating method" && <RatingMethod />}
       {tab === "Not in this prototype" && (

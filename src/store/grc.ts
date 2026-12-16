@@ -22,7 +22,7 @@ import { closeSuggestions, importDoc, retireDoc, type DocResult, type ImportInpu
 import { ORG_WIDE, type PolicyReviewResult } from "@/lib/policyReview";
 import { completeRisk, nextControlRef, nextTreatmentRef, withControls } from "@/lib/riskRegister";
 import { apply as applyRisk, flagReview, raise as raiseRiskRecord, type Command as RiskCommand, type RaiseInput, type Result as RiskResult } from "@/lib/riskWorkflow";
-import { DEFAULT_SETTINGS, changeSettings, type SettingsPatch } from "@/lib/settings";
+import { DEFAULT_SETTINGS, changeDivisions, changeSettings, type DivisionCommand, type SettingsPatch } from "@/lib/settings";
 import type { IncidentEvent } from "@/types/incident";
 import type { ActivityEntry, Asset, CorrectiveAction, GrcSettings, InfosecRisk, PolicyDoc, PolicyDraft, PolicyReviewEngine, PolicyRiskSuggestion, RatingOverride, Risk, RiskControl, RiskTreatment, Role, SuggestionStatus } from "@/types/domain";
 
@@ -102,6 +102,8 @@ interface GrcState {
   flagRiskReview: (id: string, trigger: string, ref?: string) => void;
   /** Change the rules (administrator only, with a reason). */
   updateSettings: (patch: SettingsPatch, reason: string) => { ok: boolean; error?: string };
+  /** Add, rename or remove a division on the list the drop-downs offer. `inUse` names the divisions that records still use. */
+  updateDivisions: (cmd: DivisionCommand, inUse?: string[]) => { ok: boolean; error?: string };
   /** Add or update a current control (matched on its reference; a blank reference gets the next one). */
   saveControl: (riskId: string, c: RiskControl) => void;
   removeControl: (riskId: string, ref: string) => void;
@@ -236,6 +238,13 @@ export const useGrc = create<GrcState>()(
         set({ settings: res.settings });
         const last = res.settings.history[res.settings.history.length - 1];
         get().log({ action: "changed the rules", object: `Rules version ${res.settings.version}`, module: "Administration", category: "Configuration", detail: `${(last.changes ?? []).map((c) => `${c.field}: ${c.before} → ${c.after}`).join("; ")}. Reason: ${last.reason}` });
+        return { ok: true };
+      },
+      updateDivisions: (cmd, inUse = []) => {
+        const res = changeDivisions(get().settings, cmd, get().user, nowLocal(), inUse);
+        if (!res.ok) return res;
+        set({ settings: res.settings });
+        get().log({ action: "changed the list of divisions", object: "Divisions", module: "Administration", category: "Configuration", detail: res.settings.history[res.settings.history.length - 1].action });
         return { ok: true };
       },
       saveControl: (riskId, c) =>

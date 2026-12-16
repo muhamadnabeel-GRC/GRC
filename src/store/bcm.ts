@@ -34,6 +34,8 @@ export interface ActionInput {
 interface BcmState extends ContinuityState {
   /** Start a department's impact analysis as a draft. */
   startAnalysis: (input: { dept: string; division?: string; nature?: string }) => Outcome;
+  /** Carry a renamed division onto the impact analyses that name it. */
+  renameDivision: (from: string, to: string) => void;
   /** Apply a workflow step or an edit to an impact analysis as the current user. */
   analysisCommand: (id: string, cmd: AnalysisCommand) => AnalysisResult;
   /** Raise a corrective action for a business–IT recovery gap and record it on the gap, so it is raised once only. */
@@ -102,6 +104,7 @@ export const useBcm = create<BcmState>()(
         log({ action: "started impact analysis", object: res.analysis.id, category: "Record created", dept: res.analysis.dept, detail: `Impact analysis started for ${res.analysis.dept}` });
         return { ok: true, id: res.analysis.id };
       },
+      renameDivision: (from, to) => set((s) => ({ analyses: s.analyses.map((a) => (a.division === from ? { ...a, division: to } : a)) })),
       analysisCommand: (id, cmd) => {
         const a = get().analyses.find((x) => x.id === id);
         if (!a) return gone("impact analysis");

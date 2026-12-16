@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
-import { BookOpen, ChevronDown, ChevronRight, PenLine, Plus, RefreshCw, UserCog } from "lucide-react";
+import { BookOpen, Building2, ChevronDown, ChevronRight, List, ListOrdered, PenLine, Plus, RefreshCw, UserCog } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { CardBand } from "@/components/ui/CardBand";
 import { InfoTip, MoreInfo } from "@/components/ui/InfoTip";
@@ -11,12 +11,14 @@ import {
   type AnalysisCommand, type ProcessInput,
 } from "@/lib/continuity";
 import { annualBia } from "@/lib/annual";
+import { divisionOfDept, divisionsOf } from "@/lib/settings";
 import { dayText } from "@/lib/competence";
 import { BIA_IMPACT_CATS, BIA_MATRIX_DEFS, BIA_TF, calcMTPD, calcRTO, catMTPD, catRTO, critFromRTO, rtoPriority, tfLabel } from "@/lib/methodology";
 import { CaptureTab, NextStep, StepGuide } from "@/modules/bcm/BIACapture";
 import { AllProcesses, CriticalProcesses, DepartmentsView, StepSwitch, TierBoard, type StepItem } from "@/modules/bcm/BIAViews";
 import { Checks, Chip, CritPill, Fact, Field, HistoryFold, HoursInput, ReasonBox, ReviewChip, RoutePanel, StagePill, VersionList, ghostBtn, hoursText, inputCls, linkBtn, primaryBtn, say, selectCls, smallBtn, smallGhost, useActor, when } from "@/modules/bcm/ui";
 import { useBcm } from "@/store/bcm";
+import { useGrc } from "@/store/grc";
 import { SCORE_CHIP, impactLevel } from "@/styles/theme";
 import type { ContinuityProcess, ImpactAnalysis, ImpactMatrix, ProcessCriticality, Risk } from "@/types/domain";
 
@@ -434,9 +436,9 @@ const AnnualBiaStrip = ({ analyses, depts, onOpen }: { analyses: ImpactAnalysis[
 
 type OrgStep = "processes" | "priorities" | "departments";
 const ORG_STEPS: readonly StepItem<OrgStep>[] = [
-  { key: "processes", n: 1, title: "All processes", hint: "Every process captured, with the result of its impact assessment." },
-  { key: "priorities", n: 2, title: "Priorities", hint: "Critical and high processes across departments, in recovery order." },
-  { key: "departments", n: 3, title: "By department", hint: "Each department's critical processes with their IT services, resources and risks." },
+  { key: "processes", icon: List, title: "All processes", hint: "Every process captured, with the result of its impact assessment." },
+  { key: "priorities", icon: ListOrdered, title: "Priorities", hint: "Critical and high processes across departments, in recovery order." },
+  { key: "departments", icon: Building2, title: "By department", hint: "Each department's critical processes with their IT services, resources and risks." },
 ];
 
 /**
@@ -456,6 +458,9 @@ export const BIAModule = ({ deptScope, openRisk, risks }: { deptScope: string | 
   const [starting, setStarting] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [toCapture, setToCapture] = useState(false);
+  const divisions = divisionsOf(useGrc((s) => s.settings));
+  /** The department's division on the chart, when it is still on the list. */
+  const divisionFor = (dept: string) => { const d = divisionOfDept(dept); return d && divisions.includes(d) ? d : ""; };
   const [form, setForm] = useState({ dept: deptScope ?? "", division: "", nature: "Initial analysis" });
 
   const list = analyses.filter((x) => !deptScope || x.dept === deptScope);
@@ -475,10 +480,10 @@ export const BIAModule = ({ deptScope, openRisk, risks }: { deptScope: string | 
   return (
     <div className="space-y-4" data-bia-org>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <StartHere>Work through the three steps: {rows.length} {rows.length === 1 ? "process" : "processes"} in {list.length} impact {list.length === 1 ? "analysis" : "analyses"}{deptScope ? ` for ${deptScope}` : " across the organization"}.</StartHere>
+        <StartHere>Three views of the same analyses: {rows.length} {rows.length === 1 ? "process" : "processes"} in {list.length} impact {list.length === 1 ? "analysis" : "analyses"}{deptScope ? ` for ${deptScope}` : " across the organization"}.</StartHere>
         <div className="flex flex-wrap items-center gap-2">
           {list.length > 0 && <button type="button" data-cmd="updateAnalysis" onClick={() => { setStarting(false); setUpdating((v) => !v); }} className={ghostBtn}><RefreshCw size={14} /> Update an impact analysis</button>}
-          {free.length > 0 && <button type="button" data-cmd="startAnalysis" onClick={() => { setUpdating(false); setForm((f) => ({ ...f, dept: deptScope ?? free[0] })); setStarting((v) => !v); }} className={primaryBtn}><Plus size={14} /> Start an impact analysis</button>}
+          {free.length > 0 && <button type="button" data-cmd="startAnalysis" onClick={() => { setUpdating(false); setForm((f) => ({ ...f, dept: deptScope ?? free[0], division: divisionFor(deptScope ?? free[0]) })); setStarting((v) => !v); }} className={primaryBtn}><Plus size={14} /> Start an impact analysis</button>}
         </div>
       </div>
 
@@ -488,10 +493,16 @@ export const BIAModule = ({ deptScope, openRisk, risks }: { deptScope: string | 
         <Card className="p-5">
           <CardBand title="Start an impact analysis" hint="For a department that has none yet. It starts as a draft in your name: you capture the processes, assess them, then send it to the Department Head to sign off." />
           <div className="grid md:grid-cols-3 gap-3">
-            <Field label="Department"><select value={form.dept} onChange={(e) => setForm((f) => ({ ...f, dept: e.target.value }))} className={selectCls}>{free.map((d) => <option key={d}>{d}</option>)}</select></Field>
-            <Field label="Division"><input value={form.division} onChange={(e) => setForm((f) => ({ ...f, division: e.target.value }))} className={inputCls} placeholder="For example: Corporate Services" /></Field>
+            <Field label="Department"><select data-field="dept" value={form.dept} onChange={(e) => setForm((f) => ({ ...f, dept: e.target.value, division: divisionFor(e.target.value) }))} className={selectCls}>{free.map((d) => <option key={d}>{d}</option>)}</select></Field>
+            <Field label="Division">
+              <select data-field="division" value={form.division} onChange={(e) => setForm((f) => ({ ...f, division: e.target.value }))} className={selectCls}>
+                <option value="">Choose a division</option>
+                {divisions.map((d) => <option key={d}>{d}</option>)}
+              </select>
+            </Field>
             <Field label="What this analysis is for"><input value={form.nature} onChange={(e) => setForm((f) => ({ ...f, nature: e.target.value }))} className={inputCls} /></Field>
           </div>
+          <p className="text-[11px] text-slate-500 mt-2" data-division-note>The division is chosen from one list so it is always written the same way. If yours is missing, the Risk Specialist adds it under Administration, Divisions &amp; departments.</p>
           <div className="flex justify-end gap-2 mt-4">
             <button type="button" onClick={() => setStarting(false)} className={ghostBtn}>Cancel</button>
             <button type="button" onClick={start} disabled={!form.dept} className={primaryBtn}>Start the draft</button>

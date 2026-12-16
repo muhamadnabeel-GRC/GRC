@@ -55,15 +55,31 @@ const SystemCard = ({ sys, delay, onOpen }: { sys: SystemCompliance; delay: numb
 
       <div className="flex items-center gap-4">
         <ArcGauge pct={sys.pct} size={150} from={c.from} to={c.to} delay={delay} label={`${sys.name}: ${sys.pct}%`} />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="text-[11px] uppercase tracking-wide text-slate-500">Measured against</div>
-          {sys.standards.map((s) => (
-            <div key={s.id} className="flex items-baseline justify-between gap-2 text-sm">
-              <span className="text-slate-300 truncate">{s.name}</span>
-              <span className="font-semibold text-slate-100 tabular-nums">{s.tally.pct}%</span>
-            </div>
-          ))}
-          {sys.standards.length > 1 && <div className="text-[11px] text-slate-500 leading-snug">{sys.pct}% is the average of the {sys.standards.length} standards.</div>}
+        <div className="min-w-0 flex-1" data-measured-against>
+          {sys.standards.length === 1 ? (
+            <>
+              <div className="text-[11px] uppercase tracking-wide text-slate-500">Measured against</div>
+              <div className="text-sm font-medium text-slate-100 mt-1">{sys.standards[0].name}</div>
+            </>
+          ) : (
+            <>
+              <div className="text-[11px] uppercase tracking-wide text-slate-500">Score for each standard</div>
+              <ul className="mt-2 space-y-2.5">
+                {sys.standards.map((s) => (
+                  <li key={s.id} data-standard-score={s.tally.pct}>
+                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="text-slate-300 truncate">{s.name}</span>
+                      <span className="font-semibold text-slate-100 tabular-nums">{s.tally.pct}%</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-inset-2 overflow-hidden mt-1" aria-hidden="true">
+                      <div className="h-full rounded-full" style={{ width: `${s.tally.pct}%`, background: `linear-gradient(90deg, ${c.from}, ${c.to})` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="text-[11px] text-slate-500 leading-snug mt-2">The gauge shows their average: {sys.pct}%.</div>
+            </>
+          )}
         </div>
       </div>
 

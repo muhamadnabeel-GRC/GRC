@@ -38,7 +38,7 @@ const IT = "Information Technology", OPS = "Operations", FINANCE = "Finance", HC
 /** Impact analyses, one per department. */
 export const SEED_ANALYSES: ImpactAnalysis[] = [
   {
-    id: "BIA-IT", dept: IT, division: "Technology Division", stage: "Approved", version: 2, nature: "Yearly review", createdAt: "2025-10-06", preparedBy: `${IT} Champion`,
+    id: "BIA-IT", dept: IT, division: "Technology & Security", stage: "Approved", version: 2, nature: "Yearly review", createdAt: "2025-10-06", preparedBy: `${IT} Champion`,
     submittedBy: `${IT} Champion`, submittedAt: "2026-05-11T10:15", headApprovedBy: `Head of ${IT}`, headApprovedAt: "2026-05-15T14:00", nextReview: "2027-05-22",
     versions: [
       { version: 1, approvedAt: "2025-11-20", approvedBy: SPECIALIST, headApprovedBy: `Head of ${IT}`, note: "Initial analysis" },
@@ -95,7 +95,7 @@ export const SEED_ANALYSES: ImpactAnalysis[] = [
     ],
   },
   {
-    id: "BIA-OPS", dept: OPS, division: "Operations Division", stage: "Approved", version: 1, nature: "Initial analysis", createdAt: "2025-11-03", preparedBy: `${OPS} Champion`,
+    id: "BIA-OPS", dept: OPS, division: "Operations & Delivery", stage: "Approved", version: 1, nature: "Initial analysis", createdAt: "2025-11-03", preparedBy: `${OPS} Champion`,
     submittedBy: `${OPS} Champion`, submittedAt: "2025-12-08T09:40", headApprovedBy: `Head of ${OPS}`, headApprovedAt: "2025-12-12T13:20", nextReview: "2026-12-20",
     versions: [{ version: 1, approvedAt: "2025-12-20", approvedBy: SPECIALIST, headApprovedBy: `Head of ${OPS}`, note: "Initial analysis" }],
     processes: [

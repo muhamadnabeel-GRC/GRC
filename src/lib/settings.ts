@@ -3,8 +3,12 @@
  * for treatment, how long an acceptance can run and how often risks are
  * reviewed. Every change is versioned and kept in the settings history.
  */
+import { ORG } from "@/data/org";
 import { ATTENTION_LEVELS } from "@/lib/methodology";
 import type { ChangeEntry, GrcSettings, ResidualClass } from "@/types/domain";
+
+/** The opening list of divisions: the ones on the organization chart. */
+export const DEFAULT_DIVISIONS: string[] = ORG.filter((n) => n.type === "Division").map((n) => n.name);
 
 export const DEFAULT_SETTINGS: GrcSettings = {
   appetiteLimit: "Periodic Monitoring",
@@ -14,6 +18,7 @@ export const DEFAULT_SETTINGS: GrcSettings = {
   reviewMonths: { "Active Management": 6, "Continuous Review": 6, "Periodic Monitoring": 6, "No Major Concern": 12 },
   headReminderDays: 3,
   rcaBusinessDays: 7,
+  divisions: DEFAULT_DIVISIONS,
   version: 1,
   history: [],
 };
@@ -105,4 +110,58 @@ export const changeSettings = (
   if (!changes.length) return { ok: false, error: "Nothing was changed." };
   const entry: ChangeEntry = { at: now, by: actor.name, role: actor.title, action: "Rules changed", reason: reason.trim(), changes, from: `Version ${s.version}`, to: `Version ${s.version + 1}` };
   return { ok: true, settings: { ...s, ...patch, version: s.version + 1, history: [...s.history, entry] } };
+};
+
+/* ─────────────────────────── Divisions ─────────────────────────── */
+
+/** The divisions to offer in a drop-down. */
+export const divisionsOf = (s: Pick<GrcSettings, "divisions">): string[] => (s.divisions?.length ? s.divisions : DEFAULT_DIVISIONS);
+
+/** The division a department sits under on the organization chart, to pre-select it. */
+export const divisionOfDept = (dept: string): string | undefined =>
+  ORG.find((d) => d.type === "Division" && d.children?.some((c) => c.dept === dept || c.name === dept))?.name;
+
+export type DivisionCommand = { type: "add"; name: string } | { type: "rename"; from: string; to: string } | { type: "remove"; name: string };
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Adds, renames or removes a division. Only the administrator keeps the list.
+ * A name cannot be blank or used twice, the last division cannot be removed,
+ * and a division that records still use cannot be removed (rename it instead).
+ */
+export const changeDivisions = (
+  s: GrcSettings,
+  cmd: DivisionCommand,
+  actor: { name: string; title: string; role: string },
+  now: string,
+  inUse: string[] = [],
+): { ok: true; settings: GrcSettings } | { ok: false; error: string } => {
+  if (actor.role !== "GRC Administrator") return { ok: false, error: "Only the Risk Specialist (administrator) keeps the list of divisions." };
+  const list = divisionsOf(s);
+  let next: string[];
+  let action: string;
+  if (cmd.type === "add") {
+    const name = cmd.name.trim();
+    if (!name) return { ok: false, error: "Enter the name of the division." };
+    if (list.some((d) => same(d, name))) return { ok: false, error: `“${name}” is already on the list.` };
+    next = [...list, name];
+    action = `Division added: ${name}`;
+  } else if (cmd.type === "rename") {
+    const to = cmd.to.trim();
+    if (!list.includes(cmd.from)) return { ok: false, error: "That division is no longer on the list." };
+    if (!to) return { ok: false, error: "Enter the new name of the division." };
+    if (to === cmd.from) return { ok: false, error: "Nothing was changed." };
+    if (list.some((d) => d !== cmd.from && same(d, to))) return { ok: false, error: `“${to}” is already on the list.` };
+    next = list.map((d) => (d === cmd.from ? to : d));
+    action = `Division renamed: ${cmd.from} to ${to}`;
+  } else {
+    if (!list.includes(cmd.name)) return { ok: false, error: "That division is no longer on the list." };
+    if (list.length === 1) return { ok: false, error: "At least one division has to stay on the list." };
+    if (inUse.includes(cmd.name)) return { ok: false, error: `“${cmd.name}” is used by existing records, so it cannot be removed. Rename it instead.` };
+    next = list.filter((d) => d !== cmd.name);
+    action = `Division removed: ${cmd.name}`;
+  }
+  const entry: ChangeEntry = { at: now, by: actor.name, role: actor.title, action, changes: [{ field: "Divisions", before: list.join(", "), after: next.join(", ") }] };
+  return { ok: true, settings: { ...s, divisions: next, history: [...s.history, entry] } };
 };

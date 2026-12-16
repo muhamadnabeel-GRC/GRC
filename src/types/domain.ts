@@ -272,6 +272,8 @@ export interface GrcSettings {
   headReminderDays: number;
   /** Working days to send the incident report and root cause to the Risk Specialist. */
   rcaBusinessDays: number;
+  /** The divisions offered wherever one is chosen. Kept by the administrator; data saved before the list existed has none and falls back to the opening list. */
+  divisions?: string[];
   version: number;
   history: ChangeEntry[];
 }
